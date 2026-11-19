@@ -57,7 +57,7 @@ class GlassesReadyService : Service() {
                 enableVibration(false)
             },
         )
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(this, 0, openIntent(this), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(GlassesReady.NOTIFICATION_TEXT)
@@ -75,6 +75,21 @@ class GlassesReadyService : Service() {
         private const val CHANNEL = "glasses_ready"
         private const val NOTIFICATION_ID = 8
         private const val ACTION_EXIT = "com.hayeco.flipspaces.EXIT"
+
+        /** Marks the trackpad opened from this notification, for its FlipSpaces/Trackpad line. */
+        const val EXTRA_READY = "com.hayeco.flipspaces.extra.GLASSES_READY"
+
+        /**
+         * 1.5.6: the notification's tap opens the trackpad itself, in the trackpad's own task, as the update notification
+         * does. It used to open [MainActivity], which hands over to the trackpad; but a notification's start always has
+         * NEW_TASK, so Android looked for a task with the app's default affinity and brought it to the phone. When a Pocket XR
+         * screen with that affinity was in a panel (the PC screen proof, 18 Nov 2026), Android moved its task off the
+         * panel's display to the phone: the panel had no task left, showed App closed and needed Reopen. The trackpad's
+         * affinity is its own, so no panel's task is touched.
+         */
+        fun openIntent(context: Context): Intent = Intent(context, TrackpadActivity::class.java)
+            .putExtra(EXTRA_READY, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
 
         /** 1.1.10: Exit Pocket XR, for a notification action ([AppExit]). */
         fun exitIntent(context: Context): PendingIntent = PendingIntent.getService(

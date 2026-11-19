@@ -459,6 +459,10 @@ class TrackpadActivity : Activity(), PadHost {
             Log.i(TAG, "opened from the update notification (banner for ${UpdateChecker.banner.value?.version ?: "nothing newer now"})")
         }
         refreshUpdate()
+        if (intent?.getBooleanExtra(GlassesReadyService.EXTRA_READY, false) == true) {
+            intent.removeExtra(GlassesReadyService.EXTRA_READY)
+            Log.i(TAG, "opened from the glasses ready notification (Space ${if (SpaceSession.active) "up, left as it is" else "not up"})")
+        }
         // 0.5.55: each show logs its `trackpad buffer:` line once (relayout's refresh, or the first size).
         frame.forgetReport()
         // 0.5.17 cover screen: back in front (a move, or Samsung resuming it after a fold): the layout for this screen.
