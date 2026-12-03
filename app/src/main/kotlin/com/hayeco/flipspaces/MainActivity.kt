@@ -240,6 +240,16 @@ class MainActivity : ComponentActivity() {
         if (byAttach) {
             val device = androidx.core.content.IntentCompat.getParcelableExtra(intent, android.hardware.usb.UsbManager.EXTRA_DEVICE, android.hardware.usb.UsbDevice::class.java)
             com.hayeco.flipspaces.hands.UsbPrompt.openedByAttach(device?.deviceName)
+            // XREAL Eye test build 3: the Eye's camera came on because hands turned it on; its OK (or "Always") gave
+            // Pocket XR the camera, so the phone screen goes away again and the trackpad stays in front.
+            if (device != null && com.hayeco.flipspaces.hands.GlassesCameraProvider.running &&
+                com.hayeco.flipspaces.core.uvc.XrealEyeCamera.isOneSeries(device.vendorId, device.productId) &&
+                com.hayeco.flipspaces.hands.GlassesUsbAccess.hasVideo(device)
+            ) {
+                Log.i("FlipSpacesHands", "Pocket XR opened by the XREAL Eye camera's USB prompt while hands run: closing the phone screen again")
+                finish()
+                return
+            }
         }
         val where = if (byAttach) "the glasses' USB prompt" else "the phone screen"
         com.hayeco.flipspaces.hands.HandInputManager.autoStart(this, where)

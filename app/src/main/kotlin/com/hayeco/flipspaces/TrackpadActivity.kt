@@ -914,6 +914,12 @@ class TrackpadActivity : Activity(), PadHost {
             val problem = HandInputManager.startHands(this)
             if (problem != null) {
                 screen.showToast(problem)
+                // XREAL Eye test build (MrPopkorn, 1 December 2026): from the Space's Hands button the camera permission was
+                // only named; now Android's prompt for it opens on the phone, and hands start once it is allowed.
+                if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    Log.i(TAG, "hands need the camera permission: asking (the gesture button or the Space's Hands button)")
+                    requestPermissions(arrayOf(android.Manifest.permission.CAMERA), REQUEST_HANDS_CAMERA)
+                }
             } else {
                 gestureLoadingUntil = SystemClock.uptimeMillis() + GESTURE_LOADING_MS
                 settings = prefs.update { it.copy(gestures = true) }
@@ -1336,6 +1342,12 @@ class TrackpadActivity : Activity(), PadHost {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_HANDS_CAMERA) {
+            val granted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
+            Log.i(TAG, "camera permission for hands ${if (granted) "granted: starting hands" else "declined"}")
+            if (granted && gestureState() != 2) gestureClicked()
+            return
+        }
         if (requestCode != REQUEST_NOTIFICATIONS) return
         val granted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
         Log.i(TAG, "notification permission for updates ${if (granted) "granted" else "declined: the banner only"}")
@@ -2291,6 +2303,7 @@ class TrackpadActivity : Activity(), PadHost {
 
         /** 1.1.15: the notification permission's ask, with the first update banner. */
         private const val REQUEST_NOTIFICATIONS = 1115
+        private const val REQUEST_HANDS_CAMERA = 1116
 
         /** 1.1.9: how often the plugged-in glasses and the Anchor signal are looked at. */
         private const val GLASSES_CHECK_MS = 1_000L

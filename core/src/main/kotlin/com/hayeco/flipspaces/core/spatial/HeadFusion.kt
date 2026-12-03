@@ -787,7 +787,14 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
         val dtRaw = (timestampNs - lastNs) / 1e9f
         lastNs = timestampNs
         // Device timestamps can jump on reconnect; ignore steps that are not plausible.
-        if (dtRaw <= 0f || dtRaw > 0.1f) return pose(timestampNs)
+        if (dtRaw <= 0f || dtRaw > 0.1f) {
+            // XREAL Eye (MrPopkorn's One, 1 December 2026): the camera-on set took the glasses off USB for 13 s, the
+            // head moved meanwhile, and the view came back tilted 54 degrees off gravity until head tracking restarted
+            // 3.5 minutes later. A real gap (or the clock going back) re-arms the start gate, so roll and pitch are
+            // aligned from gravity again as at a start; yaw is kept.
+            if (dtRaw < 0f || dtRaw > REARM_GAP_S) rearmStartGate(dtRaw)
+            return pose(timestampNs)
+        }
         val dt = dtRaw
 
         if (settings.legacyBias) {
@@ -812,7 +819,7 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
                 fallbackSpread = w.accelSpread
             }
             val fb = fallbackWorld
-            if (!startGate.passed && settings.startStrict && fb != null && runS >= settings.startFallbackS) {
+            if (!startGate.passed && settings.startStrict && fb != null && runS - gateFromS >= settings.startFallbackS) {
                 val mean = q.conjugate().rotate(fb)
                 startGate.passFallback(mean, fallbackScore, fallbackSpread)
                 restGravity = GravityAxes.Rest(settings.axes.unapply(mean), "start", tableStill = fallbackScore < settings.staticPeakToPeak)
@@ -854,6 +861,33 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
         settledS = 0f
         // 0.5.14: the gate's mean is gravity's size from now on (0.5.13: the first raw sample).
         if (settings.gravityRefFromGate) gravityNorm = mean.length
+    }
+
+    /** When the start gate was (re-)armed, in [runS]: its fallback waits [FusionSettings.startFallbackS] from here. */
+    private var gateFromS = 0f
+
+    /** The gap (s, negative when the clock went back) that last re-armed the start gate, or null; for the log. */
+    var lastGapS: Float? = null
+        private set
+
+    /** How often a gap in the sensor stream re-armed the start gate. */
+    var gapRearms = 0
+        private set
+
+    /**
+     * A gap in the sensor stream (a reconnect): the start gate runs again, as at a start, so the next still window
+     * (or the stillest one after [FusionSettings.startFallbackS]) aligns roll and pitch; yaw is kept. Only once the
+     * gate had passed, and only with the gate in use.
+     */
+    private fun rearmStartGate(gapS: Float) {
+        if (!settings.startGate || settings.legacyBias || !startGate.passed) return
+        startGate.reset()
+        fallbackWorld = null
+        fallbackScore = Float.MAX_VALUE
+        fallbackSpread = 0f
+        gateFromS = runS
+        lastGapS = gapS
+        gapRearms++
     }
 
     /** 0.5.15: the stillest start window within the fallback limits, in the room's axes. */
@@ -1033,7 +1067,7 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
             fullForS = 0f
             slideKp(0f, dt)
             // 1.6.33: no window to align from yet, so a gentle pull keeps the view near level meanwhile ([FusionSettings.preGateKp]).
-            if (s.preGateKp > 0f && runS >= s.startFallbackS) {
+            if (s.preGateKp > 0f && runS - gateFromS >= s.startFallbackS) {
                 val off = abs(gn - StartGate.GRAVITY) / StartGate.GRAVITY
                 val change = HeadMath.distance(shortW, gw) / StartGate.GRAVITY
                 if (off <= s.gravityWide && change <= s.gravityWide) {
@@ -1867,7 +1901,8 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
             java.util.Locale.ROOT,
             "start gate: passed at sample %d after %d windows%s; roll and pitch aligned from its mean (size %.3f m/s2, the gravity reference from now on; gyro peak to peak %.4f rad/s, accel spread %.2f %% of g)",
             startGate.passedAtSample, startGate.windowsTried,
-            if (startGate.passedByFallback) " by the fallback (no still window in %.0f s; the stillest one)".format(java.util.Locale.ROOT, settings.startFallbackS) else "",
+            (if (startGate.passedByFallback) " by the fallback (no still window in %.0f s; the stillest one)".format(java.util.Locale.ROOT, settings.startFallbackS) else "") +
+                (lastGapS?.let { gap -> if (gap < 0f) ", again after the sensor clock went back (a reconnect)" else ", again after a %.1f s gap in the sensor stream (a reconnect)".format(java.util.Locale.ROOT, gap) } ?: ""),
             startGate.passedMean.length, startGate.passedGyroPeakToPeak, startGate.passedAccelSpread * 100,
         )
     } else {
@@ -2254,6 +2289,9 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
     private companion object {
         /** 1.2.13: past this pitch a recentre takes its heading from the head's right side, not its forward. */
         const val NEAR_VERTICAL_DEG = 80f
+
+        /** A gap in the sensor stream at least this long (s) re-arms the start gate (a reconnect, not a late read). */
+        const val REARM_GAP_S = 0.5f
     }
 }
 

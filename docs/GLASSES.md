@@ -8,8 +8,8 @@ set on the glasses themselves, and what to send when something is wrong.
 | Glasses | Status | Hand tracking | Notes |
 | --- | --- | --- | --- |
 | XREAL Aura | Tested | Yes, through its camera | The model the app was built on. |
-| XREAL One | Tested (30 October 2026) | Not yet: possible with the XREAL Eye add-on (help wanted) | Use **Follow mode** with **Stabilizer off**, see below. |
-| XREAL One Pro | Community testing | Not yet: possible with the XREAL Eye add-on (help wanted) | Treated as a One with a 57 degree view. Not run by the project yet. |
+| XREAL One | Tested (30 October 2026) | With the XREAL Eye add-on: Pocket XR turns its camera on from Start; untested (docs/HAND-TRACKING.md) | Use **Follow mode** with **Stabilizer off**, see below. |
+| XREAL One Pro | Community testing | With the XREAL Eye add-on: Pocket XR turns its camera on from Start; untested (docs/HAND-TRACKING.md) | Treated as a One with a 57 degree view. Not run by the project yet. |
 | XREAL One Pro+ (sold as the 1 Pro+) | Community testing | Not yet | Treated as a One Pro (the One's sensor axes). Its tester watched with the head about 40 degrees up; recenter now follows head tilt. See Discussion #81 below. |
 | XREAL 1S | Community testing | No | Treated as a One. Its view is not published, so the One's 50 degrees is used. |
 | VITURE (Beast seen) | Community testing, partly working | No | The Space works head locked. Head tracking isn't supported yet; an experimental reader is off by default. See "VITURE glasses" below. |

@@ -127,7 +127,7 @@ class HandsActivity : ComponentActivity() {
                     },
                     onGetAddon = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AddonLink.getUrl(this)))) },
                     onAskCamera = { askPermissions.launch(runtimePermissions()) },
-                    onAskUsb = { GlassesUsbAccess.find(this)?.let { GlassesUsbAccess.requestPermission(this, it) } },
+                    onAskUsb = { GlassesUsbAccess.findForHands(this)?.let { GlassesUsbAccess.requestPermission(this, it) } },
                     onDownloadModel = { downloadModel() },
                     onReadFormats = {
                         Thread {
@@ -216,7 +216,7 @@ class HandsActivity : ComponentActivity() {
     }
 
     private fun checks(): Checks {
-        val device = GlassesUsbAccess.find(this)
+        val device = GlassesUsbAccess.findForHands(this)
         return Checks(
             addonInstalled = AddonLink.isInstalled(this),
             serviceEnabled = PointerHub.enabledInSettings(this),

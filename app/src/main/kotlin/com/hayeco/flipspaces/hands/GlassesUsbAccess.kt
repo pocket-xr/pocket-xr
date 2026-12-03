@@ -7,6 +7,7 @@ import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import com.hayeco.flipspaces.core.hands.GlassesUsb
+import com.hayeco.flipspaces.core.uvc.XrealEyeCamera
 
 /**
  * Finds the glasses' USB device and asks the user for access to it with Android's own USB
@@ -25,6 +26,17 @@ object GlassesUsbAccess {
             ?: devices.firstOrNull { GlassesUsb.isXreal(it.vendorId) && hasVideo(it) }
             ?: devices.firstOrNull { hasVideo(it) }
     }
+
+    /**
+     * XREAL One series glasses that list no camera yet: the XREAL Eye's camera is off until Pocket XR turns it on
+     * (only on a tap of Start, see [GlassesCameraProvider]). Never the Aura ([XrealEyeCamera.isOneSeries]).
+     */
+    fun findEyeGlasses(context: Context): UsbDevice? =
+        runCatching { manager(context).deviceList.values.toList() }.getOrDefault(emptyList())
+            .firstOrNull { XrealEyeCamera.isOneSeries(it.vendorId, it.productId) && !hasVideo(it) }
+
+    /** For the Hands screen's checks: a camera as [find] sees it, else One series glasses whose Eye is still off. */
+    fun findForHands(context: Context): UsbDevice? = find(context) ?: findEyeGlasses(context)
 
     fun hasVideo(device: UsbDevice): Boolean =
         (0 until device.interfaceCount).any { device.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_VIDEO }

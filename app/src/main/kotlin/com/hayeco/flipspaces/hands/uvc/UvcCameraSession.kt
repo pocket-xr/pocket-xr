@@ -30,7 +30,17 @@ import java.util.concurrent.TimeoutException
  * control requests, then bulk IN transfers split into payloads and frames by core. Only
  * requests from the public UVC specification are sent; nothing vendor specific.
  */
-class UvcCameraSession(private val usb: UsbManager, private val device: UsbDevice) : Closeable {
+class UvcCameraSession(
+    private val usb: UsbManager,
+    private val device: UsbDevice,
+    /**
+     * Select the bulk streaming interface's alternate setting 0 before the probe and commit, not after. The XREAL Eye
+     * streamed only this way (eye-camera-test 0.5, MrPopkorn's One, 30 November 2026): selecting alternate setting 0
+     * is how UVC says "stop streaming", so selecting it after the commit stopped the stream it had just started.
+     * Off for every other camera, which keeps the order proven on the Aura.
+     */
+    private val altZeroBeforeProbe: Boolean = false,
+) : Closeable {
     private var connection: UsbDeviceConnection? = null
     private val claimed = mutableListOf<UsbInterface>()
     private var endpoint: UsbEndpoint? = null
@@ -91,6 +101,10 @@ class UvcCameraSession(private val usb: UsbManager, private val device: UsbDevic
         claim(c, camera.controlInterface)
         val vs = claim(c, streaming.interfaceNumber)
 
+        if (altZeroBeforeProbe) {
+            Log.i(TAG, "Alternate setting 0 of interface ${vs.id} before the probe: " + if (c.setInterface(vs)) "set" else "not set")
+        }
+
         val length = UvcStreamControl.lengthFor(camera.uvcVersion)
         val want = UvcStreamControl(
             hint = 1,
@@ -102,8 +116,9 @@ class UvcCameraSession(private val usb: UsbManager, private val device: UsbDevic
         agreed = result
         Log.i(TAG, "Committed $result")
 
-        // Bulk streaming runs on alternate setting 0 (UVC 1.5, 2.4.3.2.2): select it explicitly.
-        c.setInterface(vs)
+        // Bulk streaming runs on alternate setting 0 (UVC 1.5, 2.4.3.2.2): select it explicitly. For the Eye it was
+        // selected before the probe, and selecting it again here would stop the stream.
+        if (!altZeroBeforeProbe) c.setInterface(vs)
         val usbEp = (0 until vs.endpointCount).map { vs.getEndpoint(it) }.firstOrNull { it.address == ep.address }
             ?: throw IOException("Endpoint 0x%02X not found on interface ${vs.id}".format(ep.address))
         endpoint = usbEp
@@ -119,6 +134,24 @@ class UvcCameraSession(private val usb: UsbManager, private val device: UsbDevic
 
         running = true
         val requests = ArrayList<UsbRequest>(plan.requests)
+        // XREAL Eye test build (MrPopkorn, 1 December 2026): with a USB camera app Android had opened holding the camera,
+        // requestWait did not return for 34 s (no frame, and not even the 6 s first-frame check below ran). A watchdog
+        // closes the connection when the loop has not come round for [STUCK_MS], so the read gives up and says why.
+        loopAt = SystemClock.uptimeMillis()
+        stuck = false
+        val watchdog = Thread({
+            while (running) {
+                SystemClock.sleep(500)
+                if (running && SystemClock.uptimeMillis() - loopAt > STUCK_MS) {
+                    stuck = true
+                    Log.w(TAG, "USB reads have not returned for ${STUCK_MS / 1000} s: closing the camera connection (another app may have the camera)")
+                    running = false
+                    runCatching { c.close() }
+                    break
+                }
+            }
+        }, "FlipSpacesUvcWatch").apply { isDaemon = true }
+        watchdog.start()
         try {
             repeat(plan.requests) {
                 val r = UsbRequest()
@@ -146,6 +179,7 @@ class UvcCameraSession(private val usb: UsbManager, private val device: UsbDevic
             var errors = 0L
             var errorRun = 0
             while (running) {
+                loopAt = SystemClock.uptimeMillis()
                 var timedOut = false
                 val done: UsbRequest? = try {
                     c.requestWait(WAIT_MS)
@@ -193,11 +227,20 @@ class UvcCameraSession(private val usb: UsbManager, private val device: UsbDevic
                     )
                 }
             }
+        } catch (e: Exception) {
+            if (stuck) throw UsbLinkLostException(STUCK_MESSAGE)
+            throw e
         } finally {
             running = false
-            requests.forEach { runCatching { it.cancel() } }
+            watchdog.interrupt()
+            if (stuck) {
+                // The connection is closed: nothing to cancel or reap, and close() has nothing left to do.
+                connection = null
+                claimed.clear()
+            }
+            if (!stuck) requests.forEach { runCatching { it.cancel() } }
             // Reap the cancelled requests before freeing them, so no transfer still points at their buffers.
-            var left = requests.size
+            var left = if (stuck) 0 else requests.size
             while (left > 0) {
                 val r = try {
                     c.requestWait(REAP_MS)
@@ -208,7 +251,16 @@ class UvcCameraSession(private val usb: UsbManager, private val device: UsbDevic
             }
             requests.forEach { runCatching { it.close() } }
         }
+        if (stuck) throw UsbLinkLostException(STUCK_MESSAGE)
     }
+
+    /** When the bulk read loop last came round, for the watchdog. */
+    @Volatile
+    private var loopAt = 0L
+
+    /** The watchdog closed the connection because the reads had stopped returning. */
+    @Volatile
+    private var stuck = false
 
     /**
      * 1.6.9: a camera with no bulk endpoint streams isochronously (the XREAL Air 2 Ultra's tracking cameras). The
@@ -378,6 +430,11 @@ class UvcCameraSession(private val usb: UsbManager, private val device: UsbDevic
         /** 1.6.9: isochronous transfers: 32 microframes each (4 ms at high speed), 8 queued. */
         private const val ISO_PACKETS = 32
         private const val ISO_URBS = 8
+
+        /** The read loop not coming round for this long means requestWait is stuck (another app has the camera). */
+        private const val STUCK_MS = 8000L
+
+        const val STUCK_MESSAGE = "USB reads stopped returning for 8 s: another app may have the glasses camera (a USB camera app Android opened by itself). Close it and hands carry on."
 
         /** No first frame for this long: the camera never streamed. */
         private const val FIRST_FRAME_MS = 6000L

@@ -100,6 +100,7 @@ object GlassesDisplayControl {
         // A display came up: a wait left from glasses that refused before must not hold this plug-in back (30 s, 6 November 2026).
         openBackoffMs = 0L
         nextOpenMs = 0L
+        ethernetTried = false
         if (stereoWant == sbs || stereoRefused == sbs) return
         // 1.4.2: nor while Steady mode is held, through a re-plug too: the new Space asked for 3D before the link was open,
         // which took the glasses out of Ultrawide, and that looked like their button pressed twice (10 November 2026).
@@ -139,6 +140,7 @@ object GlassesDisplayControl {
      */
     fun usbUnplugged(name: String) {
         usbUnpluggedMs = SystemClock.elapsedRealtime()
+        ethernetTried = false
         stereoAsked = false
         stereoRefused = null
         stereoWant = null
@@ -177,6 +179,13 @@ object GlassesDisplayControl {
 
     @Volatile private var link: GlassesNetwork.Duplex? = null
     @Volatile private var opening = false
+    /**
+     * 1.6.59 (MrPopkorn, S23 Ultra, eyetest8: the One stayed in 2D at every plug-in): his phone has Ethernet switched off,
+     * and only the head tracker switched it on. With Head tracking off in Settings the control link had no route, so 3D was
+     * never asked. With head tracking off, the link's first failed open on a plug-in brings Ethernet up here; the head
+     * tracker's stop (the Space closing) puts it back.
+     */
+    @Volatile private var ethernetTried = false
     @Volatile private var loop: Thread? = null
     @Volatile private var app: Context? = null
 
@@ -693,7 +702,21 @@ object GlassesDisplayControl {
     }
 
     private fun open() {
-        val (opened, how, _) = GlassesWarp.openControl(app)
+        var (opened, how, _) = GlassesWarp.openControl(app)
+        val context = app
+        if (opened == null && !ethernetTried && context != null && !SpaceStore(context).headTracking) {
+            ethernetTried = true
+            Log.i(TAG, "display control link not opened ($how) and head tracking is off: bringing up the glasses' USB Ethernet for the link")
+            val outcome = GlassesEthernetLink.bringUp(context) {}
+            Log.i(TAG, "USB Ethernet for the display control link: $outcome")
+            // NOT_REACHED too: on his phone (30 November) the bring-up's probe said no on eth0, and the shell helper's
+            // route there opened the link a second later.
+            if (outcome == GlassesEthernetLink.Outcome.REACHED || outcome == GlassesEthernetLink.Outcome.NOT_REACHED) {
+                val again = GlassesWarp.openControl(context)
+                opened = again.first
+                how = again.second
+            }
+        }
         opening = false
         if (opened == null) {
             openBackoffMs = (openBackoffMs * 2).coerceIn(1000L, 30_000L)

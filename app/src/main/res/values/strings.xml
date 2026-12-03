@@ -681,7 +681,16 @@
     <string name="hands_download_failed">Download failed: %1$s</string>
 
     <!-- Hand tracking status and notification -->
-    <string name="hands_no_camera">These glasses have no camera for hand tracking (the XREAL Aura has one). The trackpad and Spatial Mouse work as usual.</string>
+    <string name="hands_no_camera">These glasses have no camera for hand tracking (the XREAL Aura has one, and so does an XREAL One or One Pro with the XREAL Eye). The trackpad and Spatial Mouse work as usual.</string>
+    <string name="hands_eye_turning_on">Turning on the XREAL Eye camera. The glasses leave USB for a few seconds and come back with it.</string>
+    <string name="hands_eye_not_turned_on">The XREAL Eye camera could not be turned on (%1$s)</string>
+    <string name="hands_eye_settling">The XREAL Eye camera is on. Letting it settle for a few seconds before hand tracking starts.</string>
+    <string name="hands_eye_restarting">The XREAL Eye camera stopped sending pictures. If a USB camera app is open, close it. Turning the camera off and on again; the glasses leave USB for a few seconds.</string>
+    <string name="hands_glasses_eye_on">Hand tracking: turning on the XREAL Eye</string>
+    <string name="hands_glasses_starting">Hand tracking starts in %1$d s</string>
+    <string name="hands_glasses_ready">Hand tracking ready</string>
+    <string name="hands_eye_replug">The XREAL Eye camera stopped, and the glasses did not come back on USB after it was turned off. Unplug the glasses, plug them in again, then start hands.</string>
+    <string name="hands_eye_no_camera_came">The XREAL Eye camera did not appear within %1$d s after it was turned on</string>
     <string name="hands_needs_camera_permission">Camera permission (Android requires it before granting a USB camera)</string>
     <!-- %1$s: the USB camera's name and id -->
     <string name="hands_needs_usb_access">USB access to %1$s</string>
@@ -1526,6 +1535,8 @@
     <string name="spatial_full_view_two_d" formatted="false">Full view: glasses 3D mode, Display size 100 %</string>
     <!-- Short hint on the glasses; %1$.0f is a percent -->
     <string name="spatial_full_view_size">Glasses screen %1$.0f %%: set Display size 100 %% on them</string>
+    <!-- Short hint on the glasses, at most about 50 characters; %1$.0f is a percent; Settings and Spatial windows are Pocket XR's own screens -->
+    <string name="spatial_screen_over_full">Pocket XR draws for %1$.0f %%: Settings, Spatial windows</string>
     <!-- Short hint on the glasses, at most about 50 characters -->
     <string name="spatial_full_view_unconfirmed" formatted="false">For the full view: Display size 100 % on the glasses</string>
     <!-- Window shape 16:9, a short word under the ratio -->
