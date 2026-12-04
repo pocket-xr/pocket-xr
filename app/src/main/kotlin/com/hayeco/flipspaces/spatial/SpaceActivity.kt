@@ -951,6 +951,17 @@ class SpaceActivity : Activity() {
     /** "Open Space" tapped again while the Space is open: maximize it again on resume. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Unreleased: a display plugged in while the Space was on the phone's screen (brought back by Android after an
+        // update, for one). The Space is single task, so the plug-in check's start for a Presentation came here instead
+        // of opening a new one, and the display kept mirroring: it is made again, presented.
+        val presentOn = intent.getIntExtra(EXTRA_PRESENT_ON, PresentedSpace.NONE)
+        if (presentOn >= 0 && presentOn != presentedOn && display?.displayId == Display.DEFAULT_DISPLAY) {
+            Log.i(MODE_TAG, "the Space on the phone's screen (${if (presented) "presented on $presentedOn" else "not presented"}) is made again, presented on display $presentOn")
+            setIntent(intent)
+            presentedOn = presentOn
+            recreate()
+            return
+        }
         // Unreleased: opened again in Presentation mode (the plug-in check, Open Space): the trackpad comes to the front.
         if (presented) main.post { openTrackpad() }
         maximizeRequested = false
