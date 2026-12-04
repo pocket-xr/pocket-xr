@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: Presentation mode, the Space's own window on the phone (PresentedPhoneScreen). -->
+<resources>
+    <string name="presented_phone_title">Der Space ist auf deiner Brille</string>
+    <string name="presented_phone_body">Dieses Handy spiegelt seinen Bildschirm nur auf die Brille, deshalb zeichnet Pocket XR den Space vom Handy aus dorthin. Lass Pocket XR auf dem Handy offen: Mit dem Trackpad steuerst du den Space.</string>
+    <string name="presented_open_trackpad">Trackpad öffnen</string>
+    <string name="presented_close_space">Space schließen</string>
+</resources>

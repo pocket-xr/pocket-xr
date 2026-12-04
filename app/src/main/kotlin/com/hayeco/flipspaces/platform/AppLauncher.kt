@@ -12,6 +12,8 @@ import com.hayeco.flipspaces.core.AppEntry
 import com.hayeco.flipspaces.core.Bounds
 import com.hayeco.flipspaces.GlassesHomeActivity
 import com.hayeco.flipspaces.core.DesktopFullscreen
+import com.hayeco.flipspaces.core.FailureKind
+import com.hayeco.flipspaces.core.spatial.PresentedSpace
 import com.hayeco.flipspaces.core.LaunchFailure
 import com.hayeco.flipspaces.core.LaunchFlag
 import com.hayeco.flipspaces.core.LaunchSpec
@@ -86,11 +88,43 @@ object AppLauncher {
      */
     fun openSpace(context: Context, displayId: Int): LaunchFailure? {
         val running = SpaceActivity.runningOn(displayId)
+        // Unreleased: a presented Space is on the phone's screen; starting it again brings its task (and trackpad) forward.
+        if (running?.presented == true) return openPresented(context, displayId, "asked to open again")
         if (SpaceStart.decide(running != null) == SpaceStartStep.BRING_FORWARD) {
             running!!.runOnUiThread { running.bringForward("asked to open again") }
             return null
         }
-        return openFullscreen(context, Intent(context, SpaceActivity::class.java), displayId)
+        // Unreleased (Presentation mode, [PresentedSpace]): glasses Android only mirrors to get the Space drawn from the phone.
+        if (presentsSpace(context, displayId, refused = false)) return openPresented(context, displayId, "Android only mirrors the phone to it")
+        val failure = openFullscreen(context, Intent(context, SpaceActivity::class.java), displayId) ?: return null
+        if (failure.kind == FailureKind.DISPLAY_DENIED && presentsSpace(context, displayId, refused = true)) {
+            return openPresented(context, displayId, "Android refused the Space there: ${failure.message}")
+        }
+        return failure
+    }
+
+    /**
+     * Unreleased: whether the Space for [displayId] is drawn from the phone in a Presentation ([PresentedSpace.wanted]):
+     * the glasses are in mirror mode (or Android just [refused] the Space there) and take a Presentation.
+     */
+    fun presentsSpace(context: Context, displayId: Int, refused: Boolean): Boolean {
+        val display = context.getSystemService(DisplayManager::class.java)?.getDisplay(displayId) ?: return false
+        val mirror = !refused && com.hayeco.flipspaces.GlassesAutoOpen.mirrorOnly(context, displayId)
+        return PresentedSpace.wanted(mirror, refused, display.flags)
+    }
+
+    /**
+     * Unreleased (Presentation mode): the Space opened on the phone's own screen, drawing on [glassesId] in a
+     * Presentation ([SpaceActivity.EXTRA_PRESENT_ON]). A Space already presented comes to the front with its trackpad.
+     */
+    fun openPresented(context: Context, glassesId: Int, why: String): LaunchFailure? {
+        val intent = Intent(context, SpaceActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(SpaceActivity.EXTRA_PRESENT_ON, glassesId)
+        val options = ActivityOptions.makeBasic().setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY)
+        val failure = start(context, intent, options)
+        if (failure == null) Log.i(TAG, PresentedSpace.line(glassesId, why)) else Log.w(TAG, "Presentation mode: the Space would not open on the phone for display $glassesId ($why): ${failure.message}")
+        return failure
     }
 
     /**

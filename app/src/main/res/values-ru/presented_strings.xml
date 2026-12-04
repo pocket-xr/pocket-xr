@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: Presentation mode, the Space's own window on the phone (PresentedPhoneScreen). -->
+<resources>
+    <string name="presented_phone_title">Space на ваших очках</string>
+    <string name="presented_phone_body">Этот телефон может только дублировать свой экран на очки, поэтому Pocket XR рисует там Space с телефона. Не закрывайте Pocket XR на телефоне: трекпад управляет Space.</string>
+    <string name="presented_open_trackpad">Открыть трекпад</string>
+    <string name="presented_close_space">Закрыть Space</string>
+</resources>

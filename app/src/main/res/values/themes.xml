@@ -13,4 +13,10 @@
         <item name="android:windowBackground">@color/pad_background</item>
         <item name="android:colorAccent">#FFFFFFFF</item>
     </style>
+
+    <!-- Unreleased (Presentation mode): the same trackpad, see-through to Android, so the Space under it in its task
+         stays started and keeps its Presentation on the glasses. Its own page is still drawn opaque. -->
+    <style name="Theme.FlipSpaces.Trackpad.Presented">
+        <item name="android:windowIsTranslucent">true</item>
+    </style>
 </resources>

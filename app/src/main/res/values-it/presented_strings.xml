@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: Presentation mode, the Space's own window on the phone (PresentedPhoneScreen). -->
+<resources>
+    <string name="presented_phone_title">Lo Space è sui tuoi occhiali</string>
+    <string name="presented_phone_body">Questo telefono duplica soltanto il suo schermo sugli occhiali, quindi Pocket XR vi disegna lo Space dal telefono. Tieni Pocket XR aperto sul telefono: il trackpad controlla lo Space.</string>
+    <string name="presented_open_trackpad">Apri trackpad</string>
+    <string name="presented_close_space">Chiudi lo Space</string>
+</resources>

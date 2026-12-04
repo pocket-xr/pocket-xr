@@ -147,7 +147,7 @@ class MainActivity : ComponentActivity() {
                     } else if (!com.hayeco.flipspaces.core.OpenOnPlugIn.mainScreenOpens(GlassesReadyService.openOnPlugIn(this@MainActivity))) {
                         // Unreleased (the Beam Pro tester): the switch is off; the Open button still opens them.
                         Log.i("FlipSpaces/Mode", "main screen plug-in step, display ${connected.display.id}: Open on the glasses when plugged in is off; not opened")
-                    } else if (assessment?.mode != ContentMode.MIRROR && GlassesAutoOpen.claim(PlugIn.key(connected.display.id, surface))) {
+                    } else if ((assessment?.mode != ContentMode.MIRROR || presentsSpace(connected.display.id, surface)) && GlassesAutoOpen.claim(PlugIn.key(connected.display.id, surface))) {
                         // Shared with GlassesAutoOpen, which opens the glasses from any other
                         // Pocket XR screen or the background: each display and surface once.
                         message = openHome(connected, "plug-in")
@@ -299,6 +299,11 @@ class MainActivity : ComponentActivity() {
         }
         return getString(R.string.home_basic_surface_instead, error)
     }
+
+    /** Unreleased (Presentation mode): a mirrored display that still gets the Space, drawn from the phone. */
+    private fun presentsSpace(displayId: Int, surface: com.hayeco.flipspaces.core.spatial.GlassesSurface): Boolean =
+        surface == com.hayeco.flipspaces.core.spatial.GlassesSurface.SPACE &&
+            com.hayeco.flipspaces.platform.AppLauncher.presentsSpace(this, displayId, refused = false)
 
     private fun dismissPresentation() {
         presentation?.dismiss()

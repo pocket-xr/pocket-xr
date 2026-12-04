@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: Presentation mode, the Space's own window on the phone (PresentedPhoneScreen). -->
+<resources>
+    <string name="presented_phone_title">Space はグラスに表示されています</string>
+    <string name="presented_phone_body">このスマートフォンはグラスに画面をミラーリングすることしかできないため、Pocket XR がスマートフォンから Space をグラスに描画します。スマートフォンで Pocket XR を開いたままにしてください。トラックパッドで Space を操作できます。</string>
+    <string name="presented_open_trackpad">トラックパッドを開く</string>
+    <string name="presented_close_space">Space を閉じる</string>
+</resources>
