@@ -98,7 +98,7 @@ import com.hayeco.flipspaces.spatial.SpaceSession
  * 0.4.8: while the Space is up a [KeySink] window takes the keys sent to the phone (phone Back
  * goes to the Space). The sink takes no touches, so the trackpad stays not focusable.
  */
-class TrackpadActivity : Activity(), PadHost {
+open class TrackpadActivity : Activity(), PadHost {
     private val keySink by lazy { KeySink(this) { PointerHub.submit(PointerSignal.Back, HandProviderKind.TRACKPAD) } }
     private var resumed = false
     private lateinit var prefs: TrackpadPrefs

@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
                     } else if (SpaceActivity.runningOn(connected.display.id) != null) {
                         // 0.4.3: a Space already up stays (with Shizuku down it shows placeholders), never swapped for the flat home.
                         Log.i("FlipSpaces/Mode", "main screen plug-in step, display ${connected.display.id}: the Space is already up; kept")
-                    } else if (assessment?.mode != ContentMode.MIRROR && GlassesAutoOpen.claim(PlugIn.key(connected.display.id, surface))) {
+                    } else if ((assessment?.mode != ContentMode.MIRROR || presentsSpace(connected.display.id, surface)) && GlassesAutoOpen.claim(PlugIn.key(connected.display.id, surface))) {
                         // Shared with GlassesAutoOpen, which opens the glasses from any other
                         // Pocket XR screen or the background: each display and surface once.
                         message = openHome(connected, "plug-in")
@@ -284,6 +284,11 @@ class MainActivity : ComponentActivity() {
         }
         return getString(R.string.home_basic_surface_instead, error)
     }
+
+    /** Unreleased (Presentation mode): a mirrored display that still gets the Space, drawn from the phone. */
+    private fun presentsSpace(displayId: Int, surface: com.hayeco.flipspaces.core.spatial.GlassesSurface): Boolean =
+        surface == com.hayeco.flipspaces.core.spatial.GlassesSurface.SPACE &&
+            com.hayeco.flipspaces.platform.AppLauncher.presentsSpace(this, displayId, refused = false)
 
     private fun dismissPresentation() {
         presentation?.dismiss()

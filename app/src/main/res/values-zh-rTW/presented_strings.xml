@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: Presentation mode, the Space's own window on the phone (PresentedPhoneScreen). -->
+<resources>
+    <string name="presented_phone_title">Space 已顯示在眼鏡上</string>
+    <string name="presented_phone_body">這支手機只能將螢幕鏡像到眼鏡，因此 Pocket XR 會從手機把 Space 繪製到眼鏡上。請在手機上保持 Pocket XR 開啟：用觸控板操控 Space。</string>
+    <string name="presented_open_trackpad">開啟觸控板</string>
+    <string name="presented_close_space">關閉 Space</string>
+</resources>

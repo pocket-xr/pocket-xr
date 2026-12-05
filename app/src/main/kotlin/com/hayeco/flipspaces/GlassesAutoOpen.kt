@@ -18,6 +18,7 @@ import com.hayeco.flipspaces.core.spatial.PanelServiceReturn
 import com.hayeco.flipspaces.core.spatial.PlugIn
 import com.hayeco.flipspaces.core.spatial.PlugInBranch
 import com.hayeco.flipspaces.core.spatial.PlugInCheck
+import com.hayeco.flipspaces.core.spatial.PresentedSpace
 import com.hayeco.flipspaces.core.spatial.PlugInFacts
 import com.hayeco.flipspaces.core.spatial.ServiceReturn
 import com.hayeco.flipspaces.core.spatial.ShellOutcome
@@ -237,6 +238,16 @@ object GlassesAutoOpen {
     /** 0.5.17 cover screen: the glasses' display, so the fold watcher never takes it for a phone screen. */
     fun glassesDisplayId(): Int? = glassesId()
 
+    /**
+     * Unreleased (Presentation mode): whether the hosting assessment calls display [displayId] mirror only. Read from a
+     * snapshot of its own when the watcher has not started yet.
+     */
+    fun mirrorOnly(context: Context, displayId: Int): Boolean {
+        val displays = monitor?.snapshot() ?: com.hayeco.flipspaces.platform.DisplayMonitor(context).snapshot()
+        val display = displays.firstOrNull { it.id == displayId } ?: return false
+        return SpacesLauncher.assess(context, display).mode == ContentMode.MIRROR
+    }
+
     private fun glassesId(): Int? {
         val displays = monitor?.snapshot() ?: return null
         return (DisplaySelector.state(displays, SpacesState.choices.value.preferredDisplayId) as? GlassesState.Connected)?.display?.id
@@ -279,10 +290,12 @@ object GlassesAutoOpen {
             glassesDisplayId = display?.id,
             spaceOnGlasses = display != null && SpaceActivity.runningOn(display.id) != null,
             // A Space opened on the glasses that is now elsewhere (Android moves it to the phone on unplug).
-            spaceOffGlasses = alive != null && alive.openedOffPhone && (display == null || alive.display?.displayId != display.id),
+            spaceOffGlasses = alive != null && alive.openedOffPhone && (display == null || alive.drawnOn != display.id),
             opener = opener,
             // Only asked with glasses there: the assessment needs their display.
-            mirrorOnly = display != null && SpacesLauncher.assess(context, display).mode == ContentMode.MIRROR,
+            // Unreleased: a mirrored display that takes a Presentation still gets the Space, drawn from the phone.
+            mirrorOnly = display != null && SpacesLauncher.assess(context, display).mode == ContentMode.MIRROR &&
+                !(surface == GlassesSurface.SPACE && AppLauncher.presentsSpace(context, display.id, refused = false)),
             surface = surface,
             alreadyOpened = display != null && PlugIn.key(display.id, surface) in opened,
         )
@@ -450,6 +463,16 @@ object GlassesAutoOpen {
         val space = "${context.packageName}/${SpaceActivity::class.java.name}"
         val entry = "${context.packageName}/${GlassesEntryActivity::class.java.name}"
         val where = "plug-in in the background, display ${display.id}"
+        // Unreleased (Presentation mode): the shell starts the Space on the phone's screen, drawing on the glasses.
+        if (surface == GlassesSurface.SPACE && SpaceActivity.runningOn(display.id) == null && AppLauncher.presentsSpace(context, display.id, refused = false)) {
+            Thread {
+                val r = ShizukuBridge.shell(PresentedSpace.shellCommand(display.id, space, SpaceActivity.EXTRA_PRESENT_ON))
+                val outcome = if (PlugInCheck.shellStarted(r.exitCode, r.output)) PresentedSpace.line(display.id, "started by the shell")
+                else "Presentation mode: the shell could not start the Space on the phone (am: ${r.exitCode}, ${r.output.trim().ifEmpty { "no output" }})"
+                main.post { ModeLog.decided(where, choice, outcome) }
+            }.start()
+            return
+        }
         // 0.5.2: never a second start of a Space already up there (it put the held task back in the DeX Desk).
         val running = if (surface == GlassesSurface.SPACE) SpaceActivity.runningOn(display.id) else null
         if (running != null) {

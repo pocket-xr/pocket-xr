@@ -46,6 +46,7 @@ import com.hayeco.flipspaces.core.spatial.PhoneBack
 import com.hayeco.flipspaces.core.spatial.PhoneKeyRoute
 import com.hayeco.flipspaces.core.spatial.SearchEdit
 import com.hayeco.flipspaces.core.spatial.SpaceUnplug
+import com.hayeco.flipspaces.core.spatial.PresentedSpace
 import com.hayeco.flipspaces.hands.HandInputManager
 import com.hayeco.flipspaces.platform.AppLauncher
 import com.hayeco.flipspaces.platform.DesktopWindow
@@ -94,6 +95,26 @@ class SpaceActivity : Activity() {
 
     /** Opened on the glasses (any display but the phone's), so an unplug closes it. */
     val openedOffPhone: Boolean get() = SpaceUnplug.openedOffPhone(openedOn)
+
+    /**
+     * Unreleased: in Presentation mode ([PresentedSpace]) the glasses display the Space is drawn on from the phone,
+     * otherwise [PresentedSpace.NONE]. [openedOn] is that display too, so the glasses' own handling (unplug, 3D, warp,
+     * calibration) is as on the glasses, while everything that moves the Space's task ([taskOn]) is skipped.
+     */
+    private var presentedOn = PresentedSpace.NONE
+
+    /** Unreleased: opened on the phone's screen and drawn in a Presentation on the glasses. */
+    val presented: Boolean get() = presentedOn >= 0
+
+    /** Unreleased: the display whose tasks the Space holds and moves; none in Presentation mode. */
+    private val taskOn: Int get() = PresentedSpace.taskDisplay(openedOn, presentedOn)
+
+    /** Unreleased: the display the Space is drawn on, the glasses in Presentation mode (the activity is on the phone). */
+    private fun spaceDisplay(): Display? =
+        if (presented) presentation?.display ?: getSystemService(DisplayManager::class.java)?.getDisplay(presentedOn) else display
+
+    /** Unreleased: the display id the Space is drawn on ([runningOn]). */
+    val drawnOn: Int? get() = PresentedSpace.drawnOn(display?.displayId, presentedOn)
 
     /** Its own display's removal, seen before Android moves the Space to the phone (0.4.4). */
     private val displays = object : DisplayManager.DisplayListener {
@@ -177,15 +198,19 @@ class SpaceActivity : Activity() {
         opaqueWindow(window)
         renderer = SpaceRenderer(this)
         view = newGlView(this)
-        setContentView(view)
+        // Unreleased: Presentation mode, asked for by the intent (or kept by a re-created Space).
+        presentedOn = savedInstanceState?.getInt(KEY_PRESENTED_ON, PresentedSpace.NONE)?.takeIf { it >= 0 }
+            ?: intent?.getIntExtra(EXTRA_PRESENT_ON, PresentedSpace.NONE) ?: PresentedSpace.NONE
+        if (presented && !presentOnGlasses()) return
+        if (!presented) setContentView(view)
         hideBars()
         // 1.6.3 (Mike's Play fold test: Recent apps brought the Space's task to the phone, and Android re-created it there
         // because the glasses' colour mode differs; the new one took the phone for where it was opened and stayed): a
         // re-created Space keeps the display it was opened on, so closeIfMovedToPhone below still sees the move.
-        openedOn = savedInstanceState?.getInt(KEY_OPENED_ON, Display.INVALID_DISPLAY)?.takeIf { it != Display.INVALID_DISPLAY }
+        openedOn = if (presented) presentedOn else savedInstanceState?.getInt(KEY_OPENED_ON, Display.INVALID_DISPLAY)?.takeIf { it != Display.INVALID_DISPLAY }
             ?: display?.displayId ?: Display.INVALID_DISPLAY
         // 0.5.9: started by the plain display session: its checks report to the session.
-        sessionToken = PlainDisplaySession.claim(openedOn)
+        if (!presented) sessionToken = PlainDisplaySession.claim(openedOn)
         getSystemService(DisplayManager::class.java)?.registerDisplayListener(displays, Handler(Looper.getMainLooper()))
         reportDisplaySize()
         loadApps()
@@ -203,6 +228,48 @@ class SpaceActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_OPENED_ON, openedOn)
+        outState.putInt(KEY_PRESENTED_ON, presentedOn)
+    }
+
+    /**
+     * Unreleased (Presentation mode, [PresentedSpace]): the GL view goes into a Presentation on the glasses, and the
+     * phone's screen shows a short note under the trackpad, which is started over it in this task. Returns false, with
+     * the Space finished, when the glasses display is gone or refuses the Presentation. onCreate only.
+     */
+    private fun presentOnGlasses(): Boolean {
+        val d = getSystemService(DisplayManager::class.java)?.getDisplay(presentedOn)
+        val p = d?.let { SpacePresentation(this, it, View(this).apply { setBackgroundColor(Color.BLACK) }) }
+        val shown = p?.let { runCatching { it.show() } }
+        if (p == null || shown?.isFailure != false) {
+            val e = shown?.exceptionOrNull()
+            Log.w(MODE_TAG, "Presentation mode: no Presentation on display $presentedOn (" + (if (d == null) "it is gone" else "${e?.javaClass?.simpleName}: ${e?.message}; flags ${DisplayFlags.describe(d.flags)}") + "); the Space closes")
+            runCatching { p?.dismiss() }
+            presentedOn = PresentedSpace.NONE
+            finish()
+            return false
+        }
+        presentation = p
+        p.showSpace(view)
+        setContentView(PresentedPhoneScreen(this, ::openTrackpad) { finish() })
+        Log.i(MODE_TAG, "Presentation mode: the Space is drawn in a Presentation on display $presentedOn (${d.mode.physicalWidth}x${d.mode.physicalHeight}@%.0f); its activity is on the phone's display ${display?.displayId}".format(d.mode.refreshRate))
+        main.post { openTrackpad() }
+        return true
+    }
+
+    /**
+     * Unreleased (Presentation mode): the trackpad over the Space on the phone, in the Space's own task and see-through
+     * ([com.hayeco.flipspaces.PresentedTrackpadActivity]), so Android keeps the Space started and its Presentation on
+     * the glasses. A trackpad already in the task comes to the front instead.
+     */
+    fun openTrackpad() {
+        if (!presented || isFinishing || isDestroyed) return
+        if (com.hayeco.flipspaces.AppExit.exited) return
+        val intent = Intent(this, com.hayeco.flipspaces.PresentedTrackpadActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            .putExtra(com.hayeco.flipspaces.TrackpadActivity.EXTRA_AUTO, true)
+        runCatching { startActivity(intent) }
+            .onSuccess { Log.i(MODE_TAG, "Presentation mode: trackpad opened over the Space on the phone") }
+            .onFailure { Log.w(MODE_TAG, "Presentation mode: the trackpad would not open over the Space: ${it.message}") }
     }
 
     private fun newGlView(context: android.content.Context): GLSurfaceView = GLSurfaceView(context).apply {
@@ -270,7 +337,7 @@ class SpaceActivity : Activity() {
 
     /** 0.5.10: [surface] at the glasses' current refresh rate, every frame shown ([FrameRateVote]). */
     private fun voteFrameRate(surface: android.view.Surface, why: String) {
-        val d = display ?: return
+        val d = spaceDisplay() ?: return
         val hz = com.hayeco.flipspaces.core.spatial.FrameRateVote.rateFor(d.mode.refreshRate)
         renderer.setRefreshRate(d.mode.refreshRate)
         glassesPeriodNs = (1e9 / hz).toLong()
@@ -342,7 +409,7 @@ class SpaceActivity : Activity() {
      * still freeform (the desktop shell's caption and taskbar) moves the Space into a Presentation.
      */
     private fun checkSurface(why: String) {
-        if (isFinishing || isDestroyed || presentation != null) return
+        if (isFinishing || isDestroyed || presentation != null || presented) return
         val freeform = DesktopWindow.isFreeform(this)
         val flags = display?.flags ?: 0
         val takes = DisplayFlags.takesPresentation(flags)
@@ -433,6 +500,11 @@ class SpaceActivity : Activity() {
      */
     fun leavePresentation(why: String) {
         val p = presentation ?: return
+        // Unreleased: in Presentation mode the Space has no window on the glasses to go back to.
+        if (presented) {
+            Log.i(MODE_TAG, "the Space stays in its Presentation on display $openedOn ($why): Presentation mode, its own window is on the phone")
+            return
+        }
         // Off the Presentation first, so its GL thread has ended before the window's starts.
         p.showSpace(View(this).apply { setBackgroundColor(Color.BLACK) })
         val fresh = newGlView(this)
@@ -512,7 +584,8 @@ class SpaceActivity : Activity() {
         SpaceSession.closeProtected = ::closeProtectedApp
         com.hayeco.flipspaces.pointer.MouseRoute.release(view)
         Log.i(MODE_TAG, "$label full screen: the mouse is not captured by the Space meanwhile, so DeX's own arrow can click in it")
-        PanelHost.lowerSpace(openedOn, "$label full screen")
+        // Unreleased: in Presentation mode the Space's task is on the phone: nothing to lower on the glasses.
+        if (!presented) PanelHost.lowerSpace(openedOn, "$label full screen")
         main.removeCallbacks(protectedCheck)
         // 1.6.33 (Crr66, 1.6.31: Netflix "starting still show the small white bar"): DeX's title bar stays on the app's
         // freeform window until a check makes its task full screen, and the first came 2 s after the start (2.2 to 4.2 s
@@ -626,7 +699,7 @@ class SpaceActivity : Activity() {
                         flatDone(pkg, "$pkg closed")
                         com.hayeco.flipspaces.pointer.MouseRoute.capture(view)
                         Log.i(MODE_TAG, "$pkg has no task left on display $openedOn: the Space is held in front again")
-                        PanelHost.holdSpace(openedOn, true, "$pkg closed") { reply ->
+                        if (!presented) PanelHost.holdSpace(openedOn, true, "$pkg closed") { reply ->
                             main.post { if (!isFinishing) Log.i(MODE_TAG, "the Space back in front after $pkg: $reply") }
                         }
                         // 1.6.29 (Crr66: swiping Netflix away brought the white bar back over the Space): it left its
@@ -741,7 +814,7 @@ class SpaceActivity : Activity() {
     fun bringForward(why: String) {
         Log.i(MODE_TAG, "the Space is already up on display $openedOn ($why): brought to the front, not started again")
         maximizeRequested = false
-        if (PanelHost.ready && SpaceUnplug.holdOnOpen(openedOn)) {
+        if (PanelHost.ready && SpaceUnplug.holdOnOpen(taskOn)) {
             // 1.6.63 (Matas: the Spatial windows button brought the Space over Chrome full screen, which stayed noted
             // over it): its task is moved in front of the app, so the app is behind it now.
             spaceOverProtected("the Space was brought to the front ($why)")
@@ -761,6 +834,8 @@ class SpaceActivity : Activity() {
      * (0.4.3). A Space opened on the phone's own display stays.
      */
     private fun closeIfMovedToPhone(): Boolean {
+        // Unreleased: in Presentation mode the Space is on the phone's screen by design.
+        if (presented) return false
         val now = display?.displayId ?: return false
         if (isFinishing || !SpaceUnplug.closeOnMove(openedOn, now)) return false
         closeForUnplug("moved from display $openedOn to the phone's screen")
@@ -797,6 +872,19 @@ class SpaceActivity : Activity() {
     /** "Open Space" tapped again while the Space is open: maximize it again on resume. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Unreleased: a display plugged in while the Space was on the phone's screen (brought back by Android after an
+        // update, for one). The Space is single task, so the plug-in check's start for a Presentation came here instead
+        // of opening a new one, and the display kept mirroring: it is made again, presented.
+        val presentOn = intent.getIntExtra(EXTRA_PRESENT_ON, PresentedSpace.NONE)
+        if (presentOn >= 0 && presentOn != presentedOn && display?.displayId == Display.DEFAULT_DISPLAY) {
+            Log.i(MODE_TAG, "the Space on the phone's screen (${if (presented) "presented on $presentedOn" else "not presented"}) is made again, presented on display $presentOn")
+            setIntent(intent)
+            presentedOn = presentOn
+            recreate()
+            return
+        }
+        // Unreleased: opened again in Presentation mode (the plug-in check, Open Space): the trackpad comes to the front.
+        if (presented) main.post { openTrackpad() }
         maximizeRequested = false
         takeTestCardExtra(intent)
         takeEdgeFadeExtra(intent)
@@ -809,7 +897,7 @@ class SpaceActivity : Activity() {
         presentation?.let { runCatching { it.show() } }
         view.onResume()
         // 0.5.13: the display delay saved for these glasses (EDID name and product id).
-        display?.takeIf { openedOffPhone }?.let { d ->
+        spaceDisplay()?.takeIf { openedOffPhone }?.let { d ->
             val store = SpaceStore(this)
             store.useCalibrationFor(SpaceStore.glassesId(d))?.let { Log.i(MODE_TAG, it) }
             renderer.setGlasses(store.glasses)
@@ -849,7 +937,7 @@ class SpaceActivity : Activity() {
             it.addThermalStatusListener(mainExecutor, thermal)
         }
         // 0.5.18: watched for 3 s for DeX's launcher coming over it.
-        if (openedOffPhone && !coverRestart) coverWatch.started(SystemClock.uptimeMillis())
+        if (openedOffPhone && !presented && !coverRestart) coverWatch.started(SystemClock.uptimeMillis())
         coverRestart = false
     }
 
@@ -900,7 +988,7 @@ class SpaceActivity : Activity() {
      */
     private fun covered(how: String) {
         // One hold at a time.
-        if (!openedOffPhone || isFinishing || coverRestart) return
+        if (!openedOffPhone || presented || isFinishing || coverRestart) return
         // 0.5.19 (stopped 0.6 s after the start, the service ready 1.3 s later,
         // and the watch had returned at once): remembered, and held the moment the service is ready if
         // that is still within the watch's 3 s.
@@ -975,9 +1063,11 @@ class SpaceActivity : Activity() {
 
     /** Hand positions arrive in display pixels; the renderer maps them onto its surface. */
     private fun reportDisplaySize() {
-        val bounds = windowManager.maximumWindowMetrics.bounds
+        // Unreleased: in Presentation mode the glasses' size, not the phone window's.
+        val shown = presentation?.takeIf { presented }
+        val bounds = shown?.window?.windowManager?.maximumWindowMetrics?.bounds ?: windowManager.maximumWindowMetrics.bounds
         renderer.setDisplaySize(bounds.width(), bounds.height())
-        display?.let { renderer.setDisplayId(it.displayId) }
+        spaceDisplay()?.let { renderer.setDisplayId(it.displayId) }
     }
 
     /**
@@ -987,7 +1077,7 @@ class SpaceActivity : Activity() {
      * (it may have restarted); a Space already held stays as it is.
      */
     private val holdOnGlasses: () -> Unit = {
-        if (SpaceUnplug.holdOnOpen(openedOn)) {
+        if (SpaceUnplug.holdOnOpen(taskOn)) {
             guardedHold("the Space is on the glasses") { reply ->
                 // 0.5.1: give the shell's transition a moment, then see whether the window is full screen.
                 main.postDelayed({
@@ -1336,7 +1426,9 @@ class SpaceActivity : Activity() {
      * log says whether the Aura offers it over USB-C at all.
      */
     private fun askForStereoMode() {
-        val d = display ?: return
+        val d = spaceDisplay() ?: return
+        // Unreleased: in Presentation mode the glasses' mode is asked for by the Presentation's window.
+        val modeWindow = if (presented) presentation?.window ?: return else window
         if (!openedOffPhone) return
         val modes = d.supportedModes.toList()
         if (loggedModes != d.displayId) {
@@ -1367,7 +1459,7 @@ class SpaceActivity : Activity() {
                 Log.i(MODE_TAG, "view switched to ${next.label} (the glasses' own 3D switch: Pocket XR did not ask for it; modes ${triples.joinToString { "${it.first}x${it.second}" }}); remembered for the next plug-in")
             }
         }
-        val attrs = window.attributes
+        val attrs = modeWindow.attributes
         val currentIndex = modes.indexOfFirst { it.modeId == d.mode.modeId }
         // 0.5.14: side by side 3D at 3840x1080@60 unless 2D is chosen (1920x1080@120), only
         // from the modes Android offers; nothing is sent to the glasses. 0.5.12: the
@@ -1405,7 +1497,7 @@ class SpaceActivity : Activity() {
             loggedView = plan.line
             Log.i(MODE_TAG, plan.line + if (wanted != 0) "; asking for mode id $wanted" else "; no display mode asked for")
         }
-        if (attrs.preferredDisplayModeId != wanted) window.attributes = attrs.apply { preferredDisplayModeId = wanted }
+        if (attrs.preferredDisplayModeId != wanted) modeWindow.attributes = attrs.apply { preferredDisplayModeId = wanted }
     }
 
     private var loggedView: String? = null
@@ -1468,7 +1560,7 @@ class SpaceActivity : Activity() {
 
     /** Once per glasses display: what Android says of it, for the log. */
     private fun logDisplay() {
-        val d = display ?: return
+        val d = spaceDisplay() ?: return
         if (!openedOffPhone || loggedDisplay == d.displayId) return
         loggedDisplay = d.displayId
         Log.i(
@@ -1570,9 +1662,9 @@ class SpaceActivity : Activity() {
         if (isFinishing) {
             // Closed with the glasses still there: no empty root task is left on them.
             val stillThere = getSystemService(DisplayManager::class.java)?.getDisplay(openedOn) != null
-            if (SpaceUnplug.releaseOnClose(openedOn, stillThere)) {
+            if (SpaceUnplug.releaseOnClose(taskOn, stillThere)) {
                 PanelHost.holdSpace(openedOn, false, "the Space closed")
-            } else if (SpaceUnplug.sweepPhoneOnClose(openedOn, stillThere)) {
+            } else if (SpaceUnplug.sweepPhoneOnClose(taskOn, stillThere)) {
                 // 0.5.21: unplugged, the held task went to the phone's display; it is swept there.
                 PanelHost.holdSpace(openedOn, false, "the Space closed after the glasses went")
             }
@@ -1676,6 +1768,10 @@ class SpaceActivity : Activity() {
     companion object {
         /** 1.6.3: the display the Space was opened on, kept across a re-creation (onSaveInstanceState). */
         private const val KEY_OPENED_ON = "opened_on"
+        private const val KEY_PRESENTED_ON = "presented_on"
+
+        /** Unreleased: Presentation mode ([PresentedSpace]): the glasses display to draw the Space on from the phone. */
+        const val EXTRA_PRESENT_ON = "com.hayeco.flipspaces.extra.PRESENT_ON"
 
         private const val MODE_TAG = "FlipSpaces/Mode"
 
@@ -1775,13 +1871,16 @@ class SpaceActivity : Activity() {
 
         /** The Space if it is alive on [displayId]: app launches there become panels. */
         fun runningOn(displayId: Int): SpaceActivity? =
-            current?.get()?.takeIf { !it.isFinishing && !it.isDestroyed && it.display?.displayId == displayId }
+            current?.get()?.takeIf { !it.isFinishing && !it.isDestroyed && it.drawnOn == displayId }
 
         /** The Space if it is alive on any display (0.4.3: after an unplug, Android may have moved it to the phone). */
         fun alive(): SpaceActivity? = current?.get()?.takeIf { !it.isFinishing && !it.isDestroyed }
 
-        /** The Space an OpenXR game can draw over: one that is open on the glasses, not on the phone. */
-        fun forGame(): SpaceActivity? = alive()?.takeIf { (it.display?.displayId ?: Display.DEFAULT_DISPLAY) != Display.DEFAULT_DISPLAY }
+        /**
+         * The Space an OpenXR game can draw over: one that is open on the glasses, not on the phone. Unreleased: not a
+         * presented one yet, as the game's layer is placed by the Space's own display, which is the phone's then.
+         */
+        fun forGame(): SpaceActivity? = alive()?.takeIf { !it.presented && (it.display?.displayId ?: Display.DEFAULT_DISPLAY) != Display.DEFAULT_DISPLAY }
     }
 }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: Presentation mode, the Space's own window on the phone (PresentedPhoneScreen). -->
+<resources>
+    <string name="presented_phone_title">Space가 안경에 표시되고 있어요</string>
+    <string name="presented_phone_body">이 휴대폰은 안경에 화면을 미러링만 할 수 있어서 Pocket XR이 휴대폰에서 Space를 안경에 그립니다. 휴대폰에서 Pocket XR을 열어 두세요. 트랙패드로 Space를 조작할 수 있어요.</string>
+    <string name="presented_open_trackpad">트랙패드 열기</string>
+    <string name="presented_close_space">Space 닫기</string>
+</resources>

@@ -197,6 +197,22 @@
                 android:value="true" />
         </activity>
 
+        <!-- Unreleased (Presentation mode, for glasses a phone only mirrors to): the trackpad over the Space on the
+             phone, started by the Space in its own task (no task affinity of its own is used, as it is never started
+             as a new task), see-through so the Space stays started under it. -->
+        <activity
+            android:name=".PresentedTrackpadActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode|fontScale|fontWeightAdjustment"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/manifest_trackpad"
+            android:resizeableActivity="true"
+            android:screenOrientation="unspecified"
+            android:showWhenLocked="true"
+            android:supportsPictureInPicture="false"
+            android:theme="@style/Theme.FlipSpaces.Trackpad.Presented"
+            android:windowSoftInputMode="adjustNothing|stateHidden" />
+
         <!-- M3-spatial setup on the phone: mode, Shizuku setup, app panels, Space settings. -->
         <activity
             android:name=".SpatialActivity"

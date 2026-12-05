@@ -284,6 +284,15 @@ class PointerSession(private val context: Context) {
         )
         // The display's own density: what the add-on's cursor window draws the dock at.
         density = chosen.densityDpi / 160f
+        // Unreleased (an Oppo Find N5 on ColorOS): a display the phone only mirrors gets no cursor window. It shows the
+        // phone's own screen, touched directly, or the Space in a Presentation with its own pointer, so the cursor has
+        // nothing to point at there. ColorOS also takes an accessibility service's full screen window for a scam app's
+        // black floating window ("trigger_black_floating_window") and turns the add-on's pointer service off at once.
+        if (com.hayeco.flipspaces.GlassesAutoOpen.mirrorOnly(context, chosen.id)) {
+            Log.i(TAG, "display ${chosen.id} only mirrors the phone: no cursor window from the add-on there")
+            AddonLink.call(Unit) { it.overlayOn(-1) }
+            return
+        }
         AddonLink.call(Unit) { it.overlayOn(chosen.id) }
         controller?.cursor?.let { c -> AddonLink.call(Unit) { it.cursor(c.x, c.y, -1, false) } }
     }
