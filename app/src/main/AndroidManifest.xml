@@ -47,6 +47,8 @@
         android:label="@string/manifest_addon_link_permission"
         android:protectionLevel="signature" />
     <uses-permission android:name="${applicationId}.permission.ADDON_LINK" />
+    <!-- 1.6.42: the link to the Pocket XR Glasses Bridge, declared by the bridge (signature, or Pocket XR's certificates). -->
+    <uses-permission android:name="com.hayeco.pocketxr.bridge.permission.LINK" />
 
     <!-- 1.1.11 (Google Play): LiteRT brings Play's asset pack library, whose extraction service is a dataSync foreground
          service (disabled in its own manifest). Pocket XR has no asset packs, so neither it nor its permission is
@@ -74,6 +76,8 @@
         <package android:name="moe.shizuku.privileged.api" />
         <!-- 1.1.0: the Pocket XR add-on, bound for the DeX cursor and the Notifications page. -->
         <package android:name="com.hayeco.flipspaces.addon" />
+        <!-- 1.6.42: the Pocket XR Glasses Bridge (VITURE glasses through VITURE's SDK, a separate Apache-2.0 app). -->
+        <package android:name="com.hayeco.pocketxr.bridge" />
         <intent>
             <action android:name="android.settings.SETTINGS" />
         </intent>

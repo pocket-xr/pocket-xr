@@ -1009,6 +1009,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private fun screenHint(screen: com.hayeco.flipspaces.core.spatial.GlassesScreen, sbs: Boolean) {
         // Not over the view's own hint (the glasses' 3D button), which comes first. Nothing about 3D in Ultrawide.
         if (viewPlan?.met == false || ultrawide) return
+        // Bridge test 4 (Crr66, VITURE Luma XR: "Volle Ansicht: 3D-Modus" in 2D, and which 3D is meant): the hint is about
+        // XREAL's own menu (their 2D screen is smaller than their 3D one, Display size); other glasses have neither.
+        if (!store.model.isXreal) return
         // 0.5.27: in 2D, once, how to get the full view (their 3D mode at 100 %); in 3D, the
         // size to set on them while it is under 100 % or only the phone's default ([com.hayeco.flipspaces.core.spatial.FullViewHint]).
         val text = com.hayeco.flipspaces.core.spatial.FullViewHint.hint(sbs, screen, store.screenSet(sbs)) ?: return
@@ -3053,6 +3056,14 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 logLauncher(line)
             }
         }
+        // Bridge test 5: Home closed a protected app; the launcher opens once the Space is back and nothing covers it.
+        val homeMs = SpaceSession.launcherAfterHomeMs
+        if (homeMs != 0L && SpaceSession.protectedOver == null) {
+            SpaceSession.launcherAfterHomeMs = 0L
+            if (SystemClock.elapsedRealtime() - homeMs <= SpaceSession.LAUNCHER_AFTER_HOME_MS && !xr.isOpen) {
+                setLauncherOpen(true, "Home over the protected app")
+            }
+        }
         SpaceSession.launcherOpenAtEnd = xr.isOpen
     }
 
@@ -4034,7 +4045,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 1.6.42 (Mike's Aura in 3D: Netflix across the whole 3840x1080, a different half in each eye): 2D first.
         if (!flatChecked) {
             val sideBySide = viewPlan?.draws == com.hayeco.flipspaces.core.spatial.StereoMode.SIDE_BY_SIDE
-            when (com.hayeco.flipspaces.core.spatial.ProtectedFlat.onOpen(sideBySide, store.model.isXreal && store.autoGlassesView)) {
+            // Bridge test 4 (Crr66: Netflix opened across both halves of his Luma XR in 3D): VITURE glasses through the Pocket XR
+            // Glasses Bridge are switched to 2D too.
+            val switchable = (store.model.isXreal || GlassesBridgeStereo.available(context, store.model)) && store.autoGlassesView
+            when (com.hayeco.flipspaces.core.spatial.ProtectedFlat.onOpen(sideBySide, switchable)) {
                 com.hayeco.flipspaces.core.spatial.ProtectedFlat.Step.SWITCH_TO_2D_FIRST -> {
                     activity.runOnUiThread { activity.flatForProtected(app, why) }
                     return
@@ -4151,6 +4165,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     /** 0.5.25: what the launcher asks for: an app into a window where it was, a button, App Info, a pin. */
     private fun launcherActions(actions: List<com.hayeco.flipspaces.core.spatial.XrLauncherAction>) {
+        var keepForView = false
         for (action in actions) when (action) {
             // The PC VR tile: the stream over the Space, not an app in a window.
             is com.hayeco.flipspaces.core.spatial.XrLauncherAction.Launch if com.hayeco.flipspaces.pcvr.PcVrSession.isTile(action.app) -> {
@@ -4200,8 +4215,14 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     }
                     com.hayeco.flipspaces.core.spatial.LauncherButton.RECENTRE -> recentre()
                     com.hayeco.flipspaces.core.spatial.LauncherButton.STEADY -> GlassesDisplayControl.userSteady(context, !GlassesDisplayControl.steadyOn, "the launcher's button")
-                    com.hayeco.flipspaces.core.spatial.LauncherButton.VIEW -> SpaceActivity.alive()?.let { a -> a.runOnUiThread { a.switchView("the launcher's 3D / 2D button") } }
-                        ?: Log.w(tag, "3D / 2D button: no Space activity to ask for the display mode")
+                    com.hayeco.flipspaces.core.spatial.LauncherButton.VIEW -> {
+                        // Bridge test 7 (Crr66: "if there is no open window to show, shouldn't the launcher then apear
+                        // again after switching?"): with no windows the launcher stays open, so the Space the re-plug
+                        // brings opens it again ([com.hayeco.flipspaces.core.spatial.LauncherAtStart.Why.KEPT]).
+                        keepForView = layout.panels.isEmpty()
+                        SpaceActivity.alive()?.let { a -> a.runOnUiThread { a.switchView("the launcher's 3D / 2D button") } }
+                            ?: Log.w(tag, "3D / 2D button: no Space activity to ask for the display mode")
+                    }
                     // 0.5.45 (Mike: the Calibrate Hands button becomes Window Presets): the Control Center, whose bottom row is the presets.
                     // 0.5.46 (Mike: Window presets opened the same card as Control panel): Notifications in its place.
                     com.hayeco.flipspaces.core.spatial.LauncherButton.NOTIFICATIONS -> openControls("the launcher's Notifications button", com.hayeco.flipspaces.core.spatial.ControlPage.NOTIFICATIONS)
@@ -4209,6 +4230,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 }
             }
         }
+        if (keepForView && !xr.isOpen) setLauncherOpen(true, "the 3D / 2D button with no windows open")
     }
 
     /**

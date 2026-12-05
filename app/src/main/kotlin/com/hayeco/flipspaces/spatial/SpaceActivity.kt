@@ -343,6 +343,15 @@ class SpaceActivity : Activity() {
      */
     private fun checkSurface(why: String) {
         if (isFinishing || isDestroyed || presentation != null) return
+        // Bridge test 6 (Crr66's VITURE Luma XR, 2 Dec 2026: "In 3D netflix still starts a black screen with white circle
+        // cursor"): the 2D switch gave the glasses a new display while Netflix opened, and the Space, still starting
+        // there, opened a Presentation, which covers its whole display and so Netflix too. Not while the protected app
+        // Pocket XR opened is in front; once it closes the Space looks again ([protectedCheck]).
+        if (protectedOver != null) {
+            if (!presentationHeldForProtected) Log.i(MODE_TAG, "no Presentation on display $openedOn ($why): $protectedOver, which Pocket XR opened, is in front and a Presentation would cover it; looked at again once it closes")
+            presentationHeldForProtected = true
+            return
+        }
         val freeform = DesktopWindow.isFreeform(this)
         val flags = display?.flags ?: 0
         val takes = DisplayFlags.takesPresentation(flags)
@@ -381,6 +390,9 @@ class SpaceActivity : Activity() {
             }
         }
     }
+
+    /** Bridge test 6: a Presentation was held back while a protected app was in front ([checkSurface]). */
+    private var presentationHeldForProtected = false
 
     private fun enterPresentation(why: String, freeform: Boolean) {
         // 0.5.19: the display looked up again now (DeX's display change may have
@@ -530,7 +542,9 @@ class SpaceActivity : Activity() {
     fun closeProtectedApp(how: String) {
         main.post {
             val pkg = protectedOver ?: return@post
-            Log.i(MODE_TAG, "$how over $pkg: its tasks on display $openedOn are closed, so the Space comes back")
+            Log.i(MODE_TAG, "$how over $pkg: its tasks on display $openedOn are closed, so the Space comes back, with its launcher open")
+            // Bridge test 5: Home means the launcher, so the Space opens it once it is back ([SpaceSession.launcherAfterHomeMs]).
+            SpaceSession.launcherAfterHomeMs = SystemClock.elapsedRealtime()
             PanelHost.closeApp(openedOn, pkg, how) { closed ->
                 // 1.6.45: and the tasks it was seen in, which Android may have renamed (its sign-in picker in Netflix's).
                 val known = SpaceSession.protectedTasks[pkg].orEmpty()
@@ -562,6 +576,7 @@ class SpaceActivity : Activity() {
         SpaceSession.flatFor = SpaceSession.FlatFor(app, why, SystemClock.elapsedRealtime())
         Log.i(MODE_TAG, "${app.label} protects its video and the glasses show 3D side by side, which would put a different half of it in each eye: the glasses are asked for 2D first, and it opens once they show it ($why)")
         GlassesDisplayControl.userWantsStereo("${app.label} opens in 2D")
+        GlassesBridgeStereo.userAsked()
         askForStereoMode()
         // If the glasses never switch, it opens anyway after the wait, on whichever Space is up then.
         main.postDelayed({ alive()?.recheckFlat() }, com.hayeco.flipspaces.core.spatial.ProtectedFlat.WAIT_MS + 200)
@@ -577,6 +592,7 @@ class SpaceActivity : Activity() {
             SpaceSession.flatFor = null
             Log.i(MODE_TAG, "${p.app.label} is no longer over the Space: the 2D held for it is let go")
             GlassesDisplayControl.userWantsStereo("${p.app.label} is gone: back to the view")
+            GlassesBridgeStereo.userAsked()
             return null
         }
         return p
@@ -588,6 +604,7 @@ class SpaceActivity : Activity() {
         SpaceSession.flatFor = null
         Log.i(MODE_TAG, "$why: the 2D held for ${p.app.label} is let go, and the view's ${SpaceStore(this).view.label} is asked for again")
         GlassesDisplayControl.userWantsStereo("$why: back to the view")
+        GlassesBridgeStereo.userAsked()
         askForStereoMode()
     }
 
@@ -631,7 +648,9 @@ class SpaceActivity : Activity() {
                         }
                         // 1.6.29 (Crr66: swiping Netflix away brought the white bar back over the Space): it left its
                         // Presentation for the app's window ([leavePresentation]); with the app gone it may go back.
-                        if (presentation == null && presentationTried.remove(openedOn)) {
+                        val held = presentationHeldForProtected
+                        presentationHeldForProtected = false
+                        if (presentation == null && (presentationTried.remove(openedOn) || held)) {
                             surfaceLogged = false
                             checkSurface("$pkg closed: the Space may take its Presentation again, with no DeX title bar over it")
                         }
@@ -874,6 +893,8 @@ class SpaceActivity : Activity() {
             val how = coverPending ?: return@post
             coverPending = null
             if (isFinishing || isDestroyed || coverRestart) return@post
+            // Bridge test 5: as in [covered], not over the protected app Pocket XR opened.
+            if (protectedOver != null) return@post
             val there = getSystemService(DisplayManager::class.java)?.getDisplay(openedOn) != null
             when (val s = coverWatch.lostTop(coverPendingMs, there, isFinishing)) {
                 is com.hayeco.flipspaces.core.spatial.SpaceCoverWatch.Step.HoldAgain -> {
@@ -901,6 +922,14 @@ class SpaceActivity : Activity() {
     private fun covered(how: String) {
         // One hold at a time.
         if (!openedOffPhone || isFinishing || coverRestart) return
+        // Bridge test 5 (Crr66's VITURE Luma XR, 2 Dec 2026: Netflix in 3D showed for half a second, then black): the
+        // switch to 2D gave the glasses a new display, Netflix opened 0.3 s after the Space started on it, and this watch
+        // took Netflix for DeX's launcher and held the Space over it; Netflix closed and the Space was left empty. A stop
+        // by the protected app Pocket XR itself opened over the Space is expected, so the Space stays behind it.
+        protectedOver?.let { pkg ->
+            Log.i(MODE_TAG, "the Space $how on display $openedOn: $pkg, which Pocket XR opened over it, is in front, so the Space stays behind it")
+            return
+        }
         // 0.5.19 (stopped 0.6 s after the start, the service ready 1.3 s later,
         // and the watch had returned at once): remembered, and held the moment the service is ready if
         // that is still within the watch's 3 s.
@@ -939,7 +968,8 @@ class SpaceActivity : Activity() {
         // Nothing of the Space covers the glasses while it is not in front.
         presentation?.let { runCatching { it.hide() } }
         runCatching { getSystemService(PowerManager::class.java)?.removeThermalStatusListener(thermal) }
-        dexPointerBack("the Space stopped")
+        // Bridge test 6: stopped because the protected app Pocket XR opened came over it; that app keeps the pointer.
+        if (protectedOver == null) dexPointerBack("the Space stopped")
         SpaceSession.active = false
         SpaceSession.aim = null
         // 0.5.21: Pocket XR in the background: scene mode 0 back to the glasses if it was changed.
@@ -1355,7 +1385,8 @@ class SpaceActivity : Activity() {
         // 1.6.42: a protected app waiting for 2D, or open in it, holds the glasses in 2D; the remembered view is untouched.
         val flat = heldFlatFor()
         // 1.6.29: the glasses' own 3D button (glasses Pocket XR cannot switch): the view follows it, remembered.
-        if (flat == null) com.hayeco.flipspaces.core.spatial.ViewModeChoice.followGlasses(store.view, triples, wideKind(store), !store.model.isXreal)?.let { next ->
+        // 1.6.42: on VITURE glasses through the bridge, not while a switch Pocket XR just asked for is still under way.
+        if (flat == null) com.hayeco.flipspaces.core.spatial.ViewModeChoice.followGlasses(store.view, triples, wideKind(store), !store.model.isXreal && !(bridgeStereo(store) && GlassesBridgeStereo.askedRecently()))?.let { next ->
             store.view = next
             Log.i(MODE_TAG, "view switched to ${next.label} (the glasses' own 3D switch: modes ${triples.joinToString { "${it.first}x${it.second}" }}); remembered for the next plug-in")
         }
@@ -1375,7 +1406,7 @@ class SpaceActivity : Activity() {
         // 1.2.8 (Discussion #24): what these glasses' wide mode is, and whether only their own menu switches them to 3D.
         val plan = com.hayeco.flipspaces.core.spatial.ViewModeChoice.plan(
             com.hayeco.flipspaces.core.spatial.ProtectedFlat.view(store.view, flat != null), triples, fastestAllowed = store.fastestRefresh && !thermalHot,
-            wide = wideKind(store), glassesMenuOnly = !store.model.isXreal,
+            wide = wideKind(store), glassesMenuOnly = glassesMenuOnly(store),
         )
         renderer.setViewPlan(plan)
         // 1.6.42: the waiting protected app opens once the glasses show 2D (or the wait is over).
@@ -1390,7 +1421,16 @@ class SpaceActivity : Activity() {
         // 0.5.65 (Mike's go): the view needs the glasses' own 2D / 3D state changed: ask them over the
         // control link (the command seen in our own captures of the glasses' USB traffic); Android then offers the
         // wanted mode and this picks it.
-        if (plan.needsGlasses != null && store.autoGlassesView) {
+        // Bridge test 3 (Crr66, 1 Dec 2026: 3D turned on but not off): VITURE glasses through the Pocket XR Glasses Bridge
+        // are asked from what they offer ([ViewModeChoice.bridgeAsk]), not from [plan]'s text, which reads a 2D view on
+        // their 3D mode as one wide canvas and asks nothing.
+        if (bridgeStereo(store)) {
+            val ask = com.hayeco.flipspaces.core.spatial.ViewModeChoice.bridgeAsk(plan.wanted, triples)
+            if (ask != null && store.autoGlassesView) {
+                GlassesBridgeStereo.request(this, ask, "the Space's view is ${plan.wanted.label}, the glasses show ${if (ask) "2D" else "3D"}") { why -> renderer.say(why, DEPTH_NOTICE_MS) }
+            }
+        } else if (plan.needsGlasses != null && store.autoGlassesView) {
+            // XREAL's over their control link.
             GlassesDisplayControl.requestStereo(this, plan.wanted == com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D)
         }
         val refreshLine = com.hayeco.flipspaces.core.spatial.RefreshChoice.line(triples, currentIndex, plan.modeIndex?.takeIf { modes[it].modeId != d.mode.modeId })
@@ -1414,6 +1454,12 @@ class SpaceActivity : Activity() {
     private fun wideKind(store: SpaceStore): com.hayeco.flipspaces.core.spatial.WideKind =
         com.hayeco.flipspaces.core.spatial.WideCanvas.kind(store.model, store.glasses?.productId)
 
+    /** 1.6.42: VITURE glasses with the Pocket XR Glasses Bridge installed: Pocket XR switches their 2D / 3D through it. */
+    private fun bridgeStereo(store: SpaceStore): Boolean = GlassesBridgeStereo.available(this, store.model)
+
+    /** Only the glasses' own button switches their 3D: every glasses but XREAL's, and VITURE's with the bridge. */
+    private fun glassesMenuOnly(store: SpaceStore): Boolean = !store.model.isXreal && !bridgeStereo(store)
+
     /** 0.5.14: the 3D / 2D switch (the launcher tile or the phone's setting): saved, then asked for. UI thread. */
     fun switchView(why: String) {
         val store = SpaceStore(this)
@@ -1421,8 +1467,9 @@ class SpaceActivity : Activity() {
         // glasses Pocket XR cannot switch say what to do on the glasses instead.
         val modes = display?.supportedModes.orEmpty().map { Triple(it.physicalWidth, it.physicalHeight, it.refreshRate) }
         val press = com.hayeco.flipspaces.core.spatial.DepthPress.decide(
-            store.view, com.hayeco.flipspaces.core.spatial.StereoLayout.pickSbsMode(modes) != null, wideKind(store), GlassesDisplayControl.linkOpen,
-            glassesMenuOnly = !store.model.isXreal,
+            store.view, com.hayeco.flipspaces.core.spatial.StereoLayout.pickSbsMode(modes) != null, wideKind(store),
+            GlassesDisplayControl.linkOpen || bridgeStereo(store),
+            glassesMenuOnly = glassesMenuOnly(store),
         )
         if (press is com.hayeco.flipspaces.core.spatial.DepthPress.Result.AskGlasses) {
             renderer.say(press.text, DEPTH_NOTICE_MS)
@@ -1444,6 +1491,7 @@ class SpaceActivity : Activity() {
         // was logged, then "3D was asked for on this plug-in: the glasses' mode is left as the user set it", and nothing was
         // sent): the press is the user's own ask, so the once-a-plug-in guard, meant for the automatic ask, must not hold it.
         if (next == com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D) GlassesDisplayControl.userWantsStereo()
+        GlassesBridgeStereo.userAsked()
         askForStereoMode()
     }
 
@@ -1458,6 +1506,7 @@ class SpaceActivity : Activity() {
             Log.i(MODE_TAG, "view switched to 3D side by side ($why); remembered for the next plug-in")
         }
         GlassesDisplayControl.userWantsStereo()
+        GlassesBridgeStereo.userAsked()
         askForStereoMode()
     }
 

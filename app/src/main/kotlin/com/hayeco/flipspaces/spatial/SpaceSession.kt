@@ -253,6 +253,16 @@ object SpaceSession {
     @Volatile var spaceFrameMs: Long = 0L
     @Volatile var launcherOpenAtEnd: Boolean = false
 
+    /**
+     * Bridge test 5 (Crr66, 2 Dec 2026: "Home/Launcher button doesn't open launcher when you are in netflix, it just returns
+     * to empty space"): when Home closed a protected app (elapsedRealtime), or 0. The Space opens its launcher once it is
+     * back and settled ([SpaceRenderer]), in the same Space or the one a 2D / 3D re-plug brings.
+     */
+    @Volatile var launcherAfterHomeMs: Long = 0L
+
+    /** How long a Home press over a protected app may wait for the Space to come back and open the launcher. */
+    const val LAUNCHER_AFTER_HOME_MS = 20_000L
+
     /** 0.5.19: packages that crashed on a panel, and when (uptime), across Space starts. */
     val crashedApps = java.util.concurrent.ConcurrentHashMap<String, Long>()
 

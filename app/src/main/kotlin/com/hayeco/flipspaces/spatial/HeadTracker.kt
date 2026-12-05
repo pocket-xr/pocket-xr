@@ -544,14 +544,16 @@ object HeadTracker {
      */
     /** 1.6.12: taps on the glasses ([GlassesTaps]), read on the head reader's thread; set from [SpaceStore.glassesTaps]. */
     @Volatile var glassesTaps = false
-    // 1.6.17: every jolt logged, with why it did or didn't count.
-    private val taps = com.hayeco.flipspaces.core.spatial.GlassesTaps { Log.i(TAG, it) }
+    // 1.6.17: every jolt logged, with why it did or didn't count. Bridge test 5 (Crr66): a fast left-right head shake
+    // recenters too, while taps are on. 1.6.64: both read together in core ([GlassesGestures]).
+    private val gestures = com.hayeco.flipspaces.core.spatial.GlassesGestures { Log.i(TAG, it) }
 
     /** 1.6.17: Tap sensitivity, percent (25 to 300); 100 is the Deck's tuned values. */
     fun setTapSensitivity(context: Context, percent: Int) {
         SpaceStore(context).tapSensitivity = percent
-        taps.sensitivity = percent
-        Log.i(TAG, "tap sensitivity ${taps.sensitivity} %")
+        gestures.sensitivity = percent
+        val shake = gestures.shake
+        Log.i(TAG, "tap sensitivity ${gestures.sensitivity} %% (a head shake needs four swings past %.0f deg/s within %.1f s, or three past %.0f deg/s)".format(java.util.Locale.ROOT, Math.toDegrees(shake.swingRad), shake.windowS, Math.toDegrees(shake.hardRad)))
     }
 
     fun setGlassesTaps(context: Context, on: Boolean) {
@@ -725,7 +727,7 @@ object HeadTracker {
             // glasses have no USB network. With the experimental reader on, their HID is read; otherwise the status says
             // plainly that they are not supported yet, and nothing is opened on them.
             glassesTaps = SpaceStore(context).glassesTaps
-            taps.sensitivity = SpaceStore(context).tapSensitivity
+            gestures.sensitivity = SpaceStore(context).tapSensitivity
             // 1.6.21: RayNeo glasses (USB 1BBB:AF50, the Air 4 Pro and Air 3S Pro) read the same way as VITURE's, with
             // their own reader ([RayNeoLink]); there is no switch for them, it is their only head tracking.
             val rayneo = RayNeoLink.find(context)
@@ -735,6 +737,12 @@ object HeadTracker {
                 continue
             }
             val viture = VitureImuLink.find(context)
+            // 1.6.42: with the Pocket XR Glasses Bridge installed, VITURE glasses are read through it (VITURE's own SDK, in
+            // a separate app: GlassesBridgeLink), whatever the experimental reader's switch says; the Luma Ultra not yet.
+            if (viture != null && GlassesBridgeLink.takes(context, viture.productId)) {
+                if (!streamBridge(viture, context, fusion, backoff)) return
+                continue
+            }
             val vitureOn = SpaceStore(context).vitureHeadTracking
             synchronized(vitureReconnect) { vitureReconnect.setEnabled(vitureOn) }
             if (viture != null) {
@@ -1117,6 +1125,49 @@ object HeadTracker {
         return waitFor(delay, print, context)
     }
 
+    /**
+     * 1.6.42: VITURE glasses through the Pocket XR Glasses Bridge ([GlassesBridgeLink]). The bridge asks for USB access
+     * itself and says, word for word, why it cannot start; Pocket XR shows that and tries again with the backoff. Its
+     * samples go into the same [stream] as every reader's, with the VITURE axis switches.
+     */
+    private fun streamBridge(device: android.hardware.usb.UsbDevice, context: Context, fusion: HeadFusion, backoff: HeadRetryBackoff): Boolean {
+        val name = VitureImuLink.glassesName(device)
+        val print = GlassesNetwork.scan(context).fingerprint
+        val link = try {
+            GlassesBridgeLink.open(context, SpaceStore(context).vitureAxes, READ_TIMEOUT_MS)
+        } catch (e: Exception) {
+            if (Thread.currentThread().isInterrupted) return false
+            val error = e.message ?: e.javaClass.simpleName
+            val delay = backoff.nextDelayMs()
+            report(HeadTrackingStatus.UsbFailed(name, error))
+            _attempts.value = listOf("$name through the Pocket XR Glasses Bridge: $error")
+            Log.w(TAG, "head tracking: $name through the Pocket XR Glasses Bridge did not start: $error; next try in ${delay / 1000} s")
+            return waitFor(delay, print, context)
+        }
+        synchronized(vitureReconnect) { vitureLink = link }
+        _attempts.value = listOf("${link.label}: ${link.startLine}")
+        _route.value = link.label
+        sourceLine = link.label
+        Log.i(TAG, "head tracking route: ${link.label}; ${link.axes.line()}")
+        val opened = SystemClock.elapsedRealtime()
+        val streamed = try {
+            stream(link, link.label, fusion)
+        } finally {
+            synchronized(vitureReconnect) { if (vitureLink === link) vitureLink = null }
+            link.close()
+            sourceLine = null
+            _route.value = null
+        }
+        Log.i(TAG, "head tracking through the bridge ended after ${(SystemClock.elapsedRealtime() - opened) / 1000.0} s: ${_status.value.summary}; ${link.clockLine}")
+        if (Thread.currentThread().isInterrupted) return false
+        if (streamed) backoff.reset()
+        val delay = backoff.nextDelayMs()
+        val why = if (streamed) FlipSpacesApp.text(R.string.head_stream_stopped) else link.noReportsHint
+        _answer.value = why
+        report(HeadTrackingStatus.RetryLater(why, (delay / 1000).toInt()))
+        return waitFor(delay, print, context)
+    }
+
     // ---- 1.1.12: the once a second PocketXR-Tracking line ----
 
     private const val TRACK_TAG = "PocketXR-Tracking"
@@ -1448,7 +1499,9 @@ object HeadTracker {
                     if (r.type != ImuReportType.IMU) continue
                     fusion.update(r)?.let { fused += it }
                     if (tapsOn) {
-                        val n = taps.feed(r.timestampNs / 1e9, r.gyro, r.accel)
+                        // Bridge test 5: a fast head shake recenters, as two taps do. Bridge test 6: a shake's own
+                        // jolts are not taps ([GlassesGestures]).
+                        val n = gestures.feed(r.timestampNs / 1e9, r.gyro, r.accel)
                         if (n != 0) tapped(n)
                     }
                 }
