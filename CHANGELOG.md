@@ -2,8 +2,13 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 1.6.76: A 3D button on each window, and switching windows from the keyboard
 
+- **A 3D button on each window.** While the Space is in 3D, each app window has a 3D button next to Back. It turns
+  side by side 3D on or off for that app, the same as the Menu does. Thanks to a tester with VITURE Pro glasses.
+- **Full side by side.** Some 3D videos put each eye's whole picture side by side, and they looked stretched. Under
+  **Side by side 3D** in the Menu, **Full side by side** now shows them in their own shape. It is remembered for each
+  app.
 - **Switch windows from the keyboard.** On a hardware keyboard, Ctrl+Alt+Right goes to the window on the right and
   Ctrl+Alt+Left to the one on the left, wrapping round at the ends. The window takes focus and the view turns to it.
   The arrows on their own still move the cursor and scroll pages. The full list is now Ctrl+Alt with R to recenter, A
