@@ -2,6 +2,16 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+- **Switch windows from the keyboard.** On a hardware keyboard, Ctrl+Alt+Right goes to the window on the right and
+  Ctrl+Alt+Left to the one on the left, wrapping round at the ends. The window takes focus and the view turns to it.
+  The arrows on their own still move the cursor and scroll pages. The full list is now Ctrl+Alt with R to recenter, A
+  for Adjust all, G to arrange, L for Apps, W to close the window and Left or Right to switch windows. Like the others
+  they work while the Space has the keyboard, not while an app you clicked into has it.
+
+Checked with unit tests and builds; not yet run on a phone with glasses.
+
 ## 1.6.75: Open the Space and Wallpaper, easy to find
 
 - **Open the Space from the trackpad.** When your glasses are connected the trackpad says so, with an **Open the
