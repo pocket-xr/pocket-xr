@@ -79,17 +79,38 @@ class XrealEyeCameraTest {
 
     // ---- The mode ----
 
-    @Test fun choosesHevc1080pAt30() {
+    @Test fun choosesMjpeg1080pAt30() {
         val c = XrealEyeCamera.choose(eyeFormats)!!
+        assertEquals("MJPG", c.format.fourcc)
+        assertEquals(1920, c.frame.width)
+        assertEquals(1080, c.frame.height)
+        assertEquals(333_333L, c.intervalUnits)
+    }
+
+    @Test fun choosesHevc1080pAt30WhenAsked() {
+        val c = XrealEyeCamera.choose(eyeFormats, hevc = true)!!
         assertEquals("HEVC", c.format.fourcc)
         assertEquals(1920, c.frame.width)
         assertEquals(1080, c.frame.height)
         assertEquals(333_333L, c.intervalUnits)
     }
 
+    @Test fun tallChoosesHevc2048x1512At30() {
+        val c = XrealEyeCamera.choose(eyeFormats, tall = true)!!
+        assertEquals("HEVC", c.format.fourcc)
+        assertEquals(2048, c.frame.width)
+        assertEquals(1512, c.frame.height)
+        assertEquals(333_333L, c.intervalUnits)
+    }
+
+    @Test fun tallFallsBackTo1080pWhenThe43ModeIsMissing() {
+        val formats = listOf(UvcFormat(1, UvcFormatKind.FRAME_BASED, "HEVC", 16, listOf(frame(2, 1920, 1080, 333_333L))))
+        assertEquals(1080, XrealEyeCamera.choose(formats, tall = true)!!.frame.height)
+    }
+
     @Test fun anotherHevcSizeWhen1080pIsMissing() {
         val formats = listOf(UvcFormat(1, UvcFormatKind.FRAME_BASED, "H265", 16, listOf(frame(1, 1080, 1920), frame(2, 2048, 1512, 333_333L))))
-        val c = XrealEyeCamera.choose(formats)!!
+        val c = XrealEyeCamera.choose(formats, hevc = true)!!
         assertEquals(2048, c.frame.width)
     }
 
@@ -214,5 +235,32 @@ class XrealEyeCameraTest {
         assertEquals(1, XrealEyeCamera.secondsLeft(1_000L))
         assertEquals(13, XrealEyeCamera.secondsLeft(12_597L))
         assertEquals(13, XrealEyeCamera.secondsLeft(XrealEyeCamera.SETTLE_MS))
+    }
+
+    // ---- Exposure (8 December 2026) ----
+
+    @Test fun backlightGoesToItsMaximumAndBrightnessAThirdUp() {
+        val e = XrealEyeCamera.exposure(
+            XrealEyeCamera.ControlRange(0, 2, 1, 1),
+            XrealEyeCamera.ControlRange(-64, 64, 0, 0),
+        )
+        assertEquals(2, e.backlight)
+        assertEquals(21, e.brightness)
+    }
+
+    @Test fun overridesAreClampedToTheRange() {
+        val e = XrealEyeCamera.exposure(
+            XrealEyeCamera.ControlRange(0, 2, 1, 1),
+            XrealEyeCamera.ControlRange(-64, 64, 0, 0),
+            backlight = 5, brightness = -100,
+        )
+        assertEquals(2, e.backlight)
+        assertEquals(-64, e.brightness)
+    }
+
+    @Test fun aControlTheCameraDidNotAnswerIsLeftAlone() {
+        val e = XrealEyeCamera.exposure(null, null)
+        assertNull(e.backlight)
+        assertNull(e.brightness)
     }
 }

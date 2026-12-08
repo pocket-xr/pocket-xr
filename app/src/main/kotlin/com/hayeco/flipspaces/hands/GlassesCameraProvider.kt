@@ -280,7 +280,12 @@ object GlassesCameraProvider {
     /** XREAL Eye: HEVC 1920x1080 at 30 fps, the mode the Eye camera test proved ([XrealEyeCamera.choose]). */
     private fun chooseFormat(device: UsbDevice, formats: List<com.hayeco.flipspaces.core.uvc.UvcFormat>) = when {
         XrealUltraCamera.isUltra(device.vendorId, device.productId) -> XrealUltraCamera.choose(formats)
-        XrealEyeCamera.isOneSeries(device.vendorId, device.productId) -> XrealEyeCamera.choose(formats)
+        XrealEyeCamera.isOneSeries(device.vendorId, device.productId) ->
+            XrealEyeCamera.choose(
+                formats,
+                tall = appContext?.let { com.hayeco.flipspaces.hands.uvc.EyeFrameDump.tall(it) } == true,
+                hevc = appContext?.let { com.hayeco.flipspaces.hands.uvc.EyeFrameDump.flag(it, "hevc") } == true,
+            )
         else -> UvcFormatChooser.choose(formats)
     }
 
@@ -610,7 +615,12 @@ object GlassesCameraProvider {
                 XrealEyeCamera.isOneSeries(device.vendorId, device.productId) -> " (XREAL Eye on a One series pair)"
                 else -> ""
             })
+            val eye = XrealEyeCamera.isOneSeries(device.vendorId, device.productId)
+            if (eye) Log.i(TAG, "XREAL Eye formats: " + streaming.formats.joinToString(" | ") { f -> f.label + ": " + f.frames.joinToString(", ") { it.label } })
+            // 8 December 2026: the XREAL Eye gets its own low hand and far hand limits (HandFeed).
+            HandFeed.eyeCamera = eye
             val frameDecoder = FrameDecoder.forChoice(choice, xrealUltra = ultra).also { decoder = it }
+            var statsLoggedAt = SystemClock.uptimeMillis()
             val box = LatestFrameMailbox<Captured> { stale ->
                 stale.recycle()
                 tracking.dropped()
@@ -698,7 +708,16 @@ object GlassesCameraProvider {
                         "${box.dropped} stale skipped, ${link.reconnects} reconnects" +
                         (agreed?.let { "; camera agreed to format ${it.formatIndex} frame ${it.frameIndex}, ${"%.0f".format(it.fps)} fps, payload ${it.maxPayloadTransferSize} B" } ?: "")
                     publishStats()
+                    // 8 December 2026: the link's and the decoder's counts in the log every 30 s (they were on the
+                    // setup screen only), so broken pictures can be traced to where they came from.
+                    val nowStats = SystemClock.uptimeMillis()
+                    if (nowStats - statsLoggedAt >= 30_000L) {
+                        statsLoggedAt = nowStats
+                        Log.i(TAG, usbLine + (frameDecoder.statsLine()?.let { "; $it" } ?: ""))
+                    }
                 },
+                // 8 December 2026: the Eye's exposure for hands, not the window (EyeExposure).
+                afterCommit = { session -> if (eye) com.hayeco.flipspaces.hands.uvc.EyeExposure.apply(context, session) },
             )
             if (!stopRequested) throw UsbLinkLostException("The camera stream ended")
         } finally {
@@ -827,6 +846,7 @@ object GlassesCameraProvider {
                     }
                     previewFrame = PreviewFrame(Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true), item.capturedAtMs)
                 }
+                com.hayeco.flipspaces.hands.uvc.EyeFrameDump.offer(context, bitmap, rotation)
                 val view = synchronized(cycle) { cycle.current }
                 val window = square.place(bitmap, rotation, view)
                 // 0.5.55: the Camera line only when what it says changes, or every 30 s. 1.1.15: led by "opened",

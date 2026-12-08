@@ -41,6 +41,9 @@ interface FrameDecoder : Closeable {
      */
     fun recycle(bitmap: Bitmap) = Unit
 
+    /** What the decoder saw since it started, for the log; null when there is nothing to say. */
+    fun statsLine(): String? = null
+
     override fun close() = Unit
 
     companion object {
@@ -52,8 +55,8 @@ interface FrameDecoder : Closeable {
                 choice.format.kind == UvcFormatKind.MJPEG -> MjpegDecoder(w, h)
                 choice.format.fourcc == "YUY2" -> YuvDecoder(w, h, nv12 = false)
                 choice.format.fourcc == "NV12" -> YuvDecoder(w, h, nv12 = true)
-                choice.format.kind == UvcFormatKind.H264 || choice.format.fourcc == "H264" -> CodecDecoder(MediaFormat.MIMETYPE_VIDEO_AVC, w, h)
-                choice.format.fourcc == "HEVC" || choice.format.fourcc == "H265" -> CodecDecoder(MediaFormat.MIMETYPE_VIDEO_HEVC, w, h)
+                choice.format.kind == UvcFormatKind.H264 || choice.format.fourcc == "H264" -> CodecDecoder(MediaFormat.MIMETYPE_VIDEO_AVC, w, h, ::avcKeyframe)
+                choice.format.fourcc == "HEVC" || choice.format.fourcc == "H265" -> CodecDecoder(MediaFormat.MIMETYPE_VIDEO_HEVC, w, h) { d, n -> com.hayeco.flipspaces.core.uvc.HevcNal.isKeyframe(d, n) }
                 else -> throw IllegalArgumentException("No decoder for ${choice.format.label}")
             }
         }
@@ -103,8 +106,57 @@ private class YuvDecoder(private val width: Int, private val height: Int, privat
  * H.264 or HEVC frame based streams through MediaCodec, which uses the phone's hardware
  * decoder. Frames carry their parameter sets in band (Annex B), so no codec config is set.
  */
-private class CodecDecoder(mime: String, private val width: Int, private val height: Int) : FrameDecoder {
+/** Whether an H.264 access unit (Annex B) holds an IDR slice (NAL type 5). */
+private fun avcKeyframe(data: ByteArray, size: Int): Boolean {
+    var i = 0
+    val end = minOf(size, data.size)
+    while (i + 3 < end) {
+        if (data[i].toInt() == 0 && data[i + 1].toInt() == 0 && data[i + 2].toInt() == 1) {
+            if (data[i + 3].toInt() and 0x1F == 5) return true
+            i += 3
+        } else {
+            i++
+        }
+    }
+    return false
+}
+
+private class CodecDecoder(
+    mime: String,
+    private val width: Int,
+    private val height: Int,
+    private val keyframe: (ByteArray, Int) -> Boolean,
+) : FrameDecoder {
     override val needsEveryFrame: Boolean get() = true
+
+    // 8 December 2026 (XREAL Eye, Find N5): about 1 in 10 kept pictures were grey blocks. A frame the codec had no input
+    // buffer for within 10 ms was dropped without a word, and every picture after it, until a keyframe, was decoded
+    // from a missing one. Now the wait is longer, and after a missing frame the pictures are held back (by their
+    // timestamps, as the codec answers several frames late) until a keyframe, or [MAX_HELD_BACK_FRAMES].
+    private var waitingForKey = false
+    private var heldInARow = 0
+    private val brokenPts = HashSet<Long>()
+    private var fed = 0L
+    private var notFed = 0L
+    private var gaps = 0L
+    private var heldBack = 0L
+    private var keyframes = 0L
+    private var lastKeyAt = -1L
+    private var keyInterval = -1L
+    private var gaveUp = 0L
+
+    // A frame that never reached the codec. Only the decoder's own misses count: the stream's broken-frame count comes
+    // up to a second late, and acting on it would hold back good pictures after a keyframe that came in that second.
+    private fun gap() {
+        gaps++
+        waitingForKey = true
+        heldInARow = 0
+    }
+
+    override fun statsLine(): String =
+        "Decoder: $fed frames fed, $notFed with no input buffer, $gaps gaps, $heldBack pictures held back for a keyframe" +
+            (if (gaveUp > 0) " ($gaveUp waits given up)" else "") +
+            ", $keyframes keyframes" + (if (keyInterval > 0) ", the last $keyInterval frames apart" else "")
 
     private val codec = MediaCodec.createDecoderByType(mime).apply {
         val format = MediaFormat.createVideoFormat(mime, width, height)
@@ -137,22 +189,47 @@ private class CodecDecoder(mime: String, private val width: Int, private val hei
     override fun decode(frame: UvcVideoFrame): Bitmap? = decode(frame, picture = true)
 
     override fun decode(frame: UvcVideoFrame, picture: Boolean): Bitmap? {
-        val input = codec.dequeueInputBuffer(10_000)
+        val input = codec.dequeueInputBuffer(INPUT_WAIT_US)
         if (input >= 0) {
             val buffer = codec.getInputBuffer(input) ?: return null
             buffer.clear()
             if (frame.size > buffer.capacity()) {
                 codec.queueInputBuffer(input, 0, 0, ptsUs, 0)
+                notFed++
+                gap()
                 return null
             }
             buffer.put(frame.data, 0, frame.size)
             ptsUs += 33_333
+            if (keyframe(frame.data, frame.size)) {
+                keyframes++
+                if (lastKeyAt >= 0) keyInterval = fed - lastKeyAt
+                lastKeyAt = fed
+                waitingForKey = false
+            } else if (waitingForKey) {
+                if (++heldInARow > MAX_HELD_BACK_FRAMES) {
+                    waitingForKey = false
+                    gaveUp++
+                } else {
+                    if (brokenPts.size > 256) brokenPts.clear()
+                    brokenPts += ptsUs
+                }
+            }
+            fed++
             codec.queueInputBuffer(input, 0, frame.size, ptsUs, 0)
+        } else {
+            notFed++
+            gap()
         }
         var latest: Bitmap? = null
         while (true) {
             val output = codec.dequeueOutputBuffer(info, 2_000)
             if (output < 0) break
+            if (brokenPts.remove(info.presentationTimeUs)) {
+                heldBack++
+                codec.releaseOutputBuffer(output, false)
+                continue
+            }
             if (!picture) {
                 codec.releaseOutputBuffer(output, false)
                 continue
@@ -182,6 +259,17 @@ private class CodecDecoder(mime: String, private val width: Int, private val hei
             codec.releaseOutputBuffer(output, false)
         }
         return latest
+    }
+
+    private companion object {
+        /** 8 December 2026: 30 ms (was 10); a frame that still finds no buffer is counted and held back as a gap. */
+        const val INPUT_WAIT_US = 30_000L
+
+        /**
+         * The longest a run of pictures is held back waiting for a keyframe after a missing frame: an encoder that sends
+         * keyframes only at the start would otherwise stop the pictures for good.
+         */
+        const val MAX_HELD_BACK_FRAMES = 30
     }
 
     override fun close() {

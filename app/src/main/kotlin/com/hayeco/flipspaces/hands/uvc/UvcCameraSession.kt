@@ -64,6 +64,7 @@ class UvcCameraSession(
         val raw = c.rawDescriptors ?: throw IOException("The device returned no USB descriptors")
         // 1.4.7: with the device's version and USB setup names, which differ between Aura firmwares (16.1.03 lists a
         // "uvc_bulk" function, 16.1.04 on a Fold4 showed no camera).
+        UvcDescriptorParser.videoControlLines(raw).forEach { com.hayeco.flipspaces.Log.i("FlipSpacesHands", "UVC $it") }
         camera = UvcDescriptorParser.parse(raw) ?: throw IOException(
             "No USB Video Class interface on this device (USB version ${device.version}, setups: " +
                 (0 until device.configurationCount).joinToString("; ") { device.getConfiguration(it).name ?: "unnamed" } + ")",
@@ -91,6 +92,7 @@ class UvcCameraSession(
         allocate: (Int) -> ByteArray,
         onFrame: (frame: UvcVideoFrame, capturedAtMs: Long) -> Unit,
         onStats: (Stats) -> Unit,
+        afterCommit: (UvcCameraSession) -> Unit = {},
     ) {
         val c = connection ?: throw IOException("Camera not open")
         val ep = streaming.bulkEndpoint
@@ -115,6 +117,7 @@ class UvcCameraSession(
         val result = negotiate(c, streaming.interfaceNumber, want, length)
         agreed = result
         Log.i(TAG, "Committed $result")
+        runCatching { afterCommit(this) }.onFailure { Log.w(TAG, "Camera controls not set: ${it.message}") }
 
         // Bulk streaming runs on alternate setting 0 (UVC 1.5, 2.4.3.2.2): select it explicitly. For the Eye it was
         // selected before the probe, and selecting it again here would stop the stream.
@@ -376,6 +379,36 @@ class UvcCameraSession(
         c.close()
         connection = null
     }
+
+    /**
+     * One of a unit's controls read with [request] (GET_CUR, GET_MIN, GET_MAX or GET_DEF), [length] bytes, little endian,
+     * signed when [signed]; null when the camera did not answer. 8 December 2026, for the XREAL Eye's exposure.
+     */
+    fun readControl(unitId: Int, selector: Int, length: Int, request: Int, signed: Boolean = false): Int? {
+        val c = connection ?: return null
+        if (unitId < 0) return null
+        val buf = ByteArray(length)
+        val got = c.controlTransfer(UvcRequest.TYPE_GET, request, UvcRequest.value(selector), UvcRequest.unitIndex(unitId, camera.controlInterface), buf, length, 500)
+        if (got != length) return null
+        var v = 0
+        for (i in length - 1 downTo 0) v = (v shl 8) or (buf[i].toInt() and 0xFF)
+        if (signed && length < 4) {
+            val bits = length * 8
+            if (v and (1 shl (bits - 1)) != 0) v -= 1 shl bits
+        }
+        return v
+    }
+
+    /** Sets one of a unit's controls (SET_CUR, [length] bytes little endian); true when the camera took it. */
+    fun writeControl(unitId: Int, selector: Int, length: Int, value: Int): Boolean {
+        val c = connection ?: return false
+        if (unitId < 0) return false
+        val buf = ByteArray(length) { ((value shr (8 * it)) and 0xFF).toByte() }
+        return c.controlTransfer(UvcRequest.TYPE_SET, UvcRequest.SET_CUR, UvcRequest.value(selector), UvcRequest.unitIndex(unitId, camera.controlInterface), buf, length, 500) == length
+    }
+
+    val cameraTerminalId: Int get() = camera.cameraTerminalId
+    val processingUnitId: Int get() = camera.processingUnitId
 
     private fun claim(c: UsbDeviceConnection, number: Int): UsbInterface {
         val iface = (0 until device.interfaceCount).map { device.getInterface(it) }

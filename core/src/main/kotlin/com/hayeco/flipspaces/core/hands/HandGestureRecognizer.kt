@@ -523,13 +523,19 @@ class HandGestureRecognizer(
      */
     fun update(hand: HandFrame?, nowMs: Long, latencyMs: Float? = null): HandUpdate {
         if (hand == null) return missing(nowMs)
-        lowInPicture = hand.nearBottom()
+        lowInPicture = hand.nearBottom(lowHintFrom)
         val u = seen(hand, nowMs, latencyMs)
         return if (lowInPicture) u.copy(status = u.status.copy(nearBottom = true)) else u
     }
 
     /** 0.5.8: the last frame with a hand had it near the bottom of the picture; kept through a gap. */
     private var lowInPicture = false
+
+    /**
+     * Where a hand counts as low in the camera's picture (its share of the height), for the "Hand low in the camera" hint.
+     * 8 December 2026: the XREAL Eye sets its own ([com.hayeco.flipspaces.core.uvc.XrealEyeCamera.LOW_HINT_FROM]).
+     */
+    var lowHintFrom: Float = HandFrame.NEAR_BOTTOM
 
     private fun seen(hand: HandFrame, nowMs: Long, latencyMs: Float?): HandUpdate {
         val signals = mutableListOf<PointerSignal>()
