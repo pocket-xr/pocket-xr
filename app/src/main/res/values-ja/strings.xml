@@ -149,6 +149,8 @@
     <string name="pad_shape_of">%1$s の形</string>
     <string name="pad_side_by_side_in">%1$s で 3D サイドバイサイド</string>
     <string name="pad_side_by_side_subtitle">左右 2 つに分かれた動画向け。それぞれの目に片方が見えます。</string>
+    <string name="pad_side_by_side_full">フル サイドバイサイド</string>
+    <string name="pad_side_by_side_full_subtitle">引き伸ばされて見えるフル SBS 動画向け。それぞれの半分が元の形を保ちます</string>
     <string name="pad_swipe_scroll_in">%1$s でスワイプしてスクロール</string>
     <string name="pad_swipe_scroll_subtitle">スクロールでアプリ上を指でなぞります。動画のミニプレーヤーやタブの切り替えなどのスワイプ操作向けです。</string>
     <string name="space_swipe_scroll_on">スワイプしてスクロール オン</string>
@@ -1176,6 +1178,8 @@
     <string name="spatial_sbs_mono_notice">3D サイドバイサイド: 奥行きを見るにはグラスを 3D に切り替えてください</string>
     <string name="spatial_sbs_switching_notice">3D サイドバイサイド: グラスを 3D に切り替えています</string>
     <string name="spatial_sbs_off_notice">3D サイドバイサイド オフ</string>
+    <string name="spatial_sbs_half_notice">ハーフ サイドバイサイド: それぞれの半分をウィンドウ全体に表示</string>
+    <string name="spatial_sbs_full_notice">フル サイドバイサイド: それぞれの半分が元の形を保ちます</string>
     <string name="spatial_panel_display_stopped">Android がパネルのディスプレイ %1$d を停止しました</string>
     <string name="spatial_panel_opening">%1$s を開いています</string>
     <string name="spatial_panel_opening_try">%1$s を開いています（%2$d/%3$d 回目）</string>

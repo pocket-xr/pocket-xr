@@ -149,6 +149,8 @@
     <string name="pad_shape_of">%1$s 的形狀</string>
     <string name="pad_side_by_side_in">%1$s 中的左右並排 3D</string>
     <string name="pad_side_by_side_subtitle">適用於分成左右兩半的影片，每隻眼睛各看一半。</string>
+    <string name="pad_side_by_side_full">完整左右並排</string>
+    <string name="pad_side_by_side_full_subtitle">適用於看起來被拉伸的完整左右並排影片：每一半保持原有比例</string>
     <string name="pad_swipe_scroll_in">在 %1$s 中滑動捲動</string>
     <string name="pad_swipe_scroll_subtitle">捲動時用手指在應用程式上拖曳，適用於影片子母畫面或切換分頁等滑動手勢。</string>
     <string name="space_swipe_scroll_on">滑動捲動已開啟</string>
@@ -1176,6 +1178,8 @@
     <string name="spatial_sbs_mono_notice">左右並排 3D：請將眼鏡切換為 3D 才能看到深度</string>
     <string name="spatial_sbs_switching_notice">左右並排 3D：正在將眼鏡切換為 3D</string>
     <string name="spatial_sbs_off_notice">左右並排 3D 已關閉</string>
+    <string name="spatial_sbs_half_notice">半寬左右並排：每一半鋪滿整個視窗</string>
+    <string name="spatial_sbs_full_notice">完整左右並排：每一半保持原有比例</string>
     <string name="spatial_panel_display_stopped">Android 停止了面板顯示器 %1$d</string>
     <string name="spatial_panel_opening">正在開啟 %1$s</string>
     <string name="spatial_panel_opening_try">正在開啟 %1$s (第 %2$d 次嘗試，共 %3$d 次)</string>

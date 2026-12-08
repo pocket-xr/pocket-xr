@@ -64,6 +64,9 @@ sealed interface SpaceCommand {
     /** 1.2.3 (issue 58): Side by side 3D on or off for the focused window's app. */
     data class SideBySide(val on: Boolean) : SpaceCommand
 
+    /** Unreleased (discussion 303): full ([full]) or half side by side for the focused window's app. */
+    data class SideBySideFormat(val full: Boolean) : SpaceCommand
+
     /** 1.2.3 (issue 58): 2D while moving for side by side windows, on or off. */
     data class SideBySideFlat(val on: Boolean) : SpaceCommand
 
@@ -192,6 +195,9 @@ object SpaceSession {
 
     /** 1.2.3 (issue 58): the focused window's label and whether its app shows Side by side 3D, for the trackpad's Menu. */
     @Volatile var focusedSideBySide: Pair<String, Boolean>? = null
+
+    /** Unreleased (discussion 303): the focused window's app shows full side by side. */
+    @Volatile var focusedSideBySideFull: Boolean = false
 
     /** 1.6.0 (issue 119): the focused window's label and whether its app has Scroll by swiping on, for the Menu. */
     @Volatile var focusedSwipeScroll: Pair<String, Boolean>? = null

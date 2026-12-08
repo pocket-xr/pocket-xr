@@ -157,6 +157,8 @@
     <string name="pad_shape_of">Format de %1$s</string>
     <string name="pad_side_by_side_in">3D côte à côte dans %1$s</string>
     <string name="pad_side_by_side_subtitle">Pour une vidéo coupée en deux moitiés. Chaque œil voit sa moitié.</string>
+    <string name="pad_side_by_side_full">Côte à côte complet</string>
+    <string name="pad_side_by_side_full_subtitle">Pour une vidéo SBS complète qui paraît étirée : chaque moitié garde sa forme</string>
     <string name="pad_swipe_scroll_in">Défiler en balayant dans %1$s</string>
     <string name="pad_swipe_scroll_subtitle">Le défilement fait glisser un doigt sur l\'appli, pour les gestes comme le mini-lecteur d\'une vidéo ou le passage d\'un onglet à l\'autre.</string>
     <string name="space_swipe_scroll_on">Défiler en balayant activé</string>
@@ -1196,6 +1198,8 @@
     <string name="spatial_sbs_mono_notice">3D côte à côte : passez les lunettes en 3D pour voir la profondeur</string>
     <string name="spatial_sbs_switching_notice">3D côte à côte : passage des lunettes en 3D</string>
     <string name="spatial_sbs_off_notice">3D côte à côte désactivée</string>
+    <string name="spatial_sbs_half_notice">Côte à côte demi-largeur : chaque moitié remplit toute la fenêtre</string>
+    <string name="spatial_sbs_full_notice">Côte à côte complet : chaque moitié garde sa forme</string>
     <string name="spatial_panel_display_stopped">Android a arrêté l\'écran du panneau %1$d</string>
     <string name="spatial_panel_opening">Ouverture de %1$s</string>
     <string name="spatial_panel_opening_try">Ouverture de %1$s (essai %2$d sur %3$d)</string>

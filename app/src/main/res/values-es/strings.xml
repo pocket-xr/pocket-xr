@@ -157,6 +157,8 @@
     <string name="pad_shape_of">Forma de %1$s</string>
     <string name="pad_side_by_side_in">3D lado a lado en %1$s</string>
     <string name="pad_side_by_side_subtitle">Para un video dividido en dos mitades. Cada ojo ve su mitad.</string>
+    <string name="pad_side_by_side_full">Lado a lado completo</string>
+    <string name="pad_side_by_side_full_subtitle">Para un video SBS completo que se ve estirado: cada mitad conserva su forma</string>
     <string name="pad_swipe_scroll_in">Desplazar deslizando en %1$s</string>
     <string name="pad_swipe_scroll_subtitle">Desplazar arrastra un dedo por la app, para gestos como el minirreproductor de un vídeo o pasar entre pestañas.</string>
     <string name="space_swipe_scroll_on">Desplazar deslizando activado</string>
@@ -1196,6 +1198,8 @@
     <string name="spatial_sbs_mono_notice">3D lado a lado: cambia las gafas a 3D para ver la profundidad</string>
     <string name="spatial_sbs_switching_notice">3D lado a lado: cambiando las gafas a 3D</string>
     <string name="spatial_sbs_off_notice">3D lado a lado desactivado</string>
+    <string name="spatial_sbs_half_notice">Lado a lado a media anchura: cada mitad ocupa toda la ventana</string>
+    <string name="spatial_sbs_full_notice">Lado a lado completo: cada mitad conserva su forma</string>
     <string name="spatial_panel_display_stopped">Android detuvo la pantalla del panel %1$d</string>
     <string name="spatial_panel_opening">Abriendo %1$s</string>
     <string name="spatial_panel_opening_try">Abriendo %1$s (intento %2$d de %3$d)</string>

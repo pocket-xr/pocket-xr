@@ -153,6 +153,8 @@
     <string name="pad_shape_of">Format von %1$s</string>
     <string name="pad_side_by_side_in">Side-by-Side-3D in %1$s</string>
     <string name="pad_side_by_side_subtitle">Für ein Video, das in zwei Hälften geteilt ist. Jedes Auge sieht seine Hälfte.</string>
+    <string name="pad_side_by_side_full">Volles Side-by-Side</string>
+    <string name="pad_side_by_side_full_subtitle">Für ein volles SBS-Video, das gestreckt aussieht: Jede Hälfte behält ihre Form</string>
     <string name="pad_swipe_scroll_in">Wischend scrollen in %1$s</string>
     <string name="pad_swipe_scroll_subtitle">Scrollen zieht einen Finger über die App, für Wischgesten wie den Mini-Player eines Videos oder den Wechsel zwischen Tabs.</string>
     <string name="space_swipe_scroll_on">Wischend scrollen an</string>
@@ -1186,6 +1188,8 @@
     <string name="spatial_sbs_mono_notice">Side-by-Side-3D: schalte die Brille auf 3D, um Tiefe zu sehen</string>
     <string name="spatial_sbs_switching_notice">Side-by-Side-3D: Brille wird auf 3D umgeschaltet</string>
     <string name="spatial_sbs_off_notice">Side-by-Side-3D aus</string>
+    <string name="spatial_sbs_half_notice">Halbes Side-by-Side: Jede Hälfte füllt das ganze Fenster</string>
+    <string name="spatial_sbs_full_notice">Volles Side-by-Side: Jede Hälfte behält ihre Form</string>
     <string name="spatial_panel_display_stopped">Android hat das Panel-Display %1$d beendet</string>
     <string name="spatial_panel_opening">%1$s wird geöffnet</string>
     <string name="spatial_panel_opening_try">%1$s wird geöffnet (Versuch %2$d von %3$d)</string>

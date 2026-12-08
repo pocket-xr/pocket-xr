@@ -208,6 +208,8 @@
     <!-- %1$s is an app's name -->
     <string name="pad_side_by_side_in">Side by side 3D in %1$s</string>
     <string name="pad_side_by_side_subtitle">For a video split into two halves. Each eye sees its half.</string>
+    <string name="pad_side_by_side_full">Full side by side</string>
+    <string name="pad_side_by_side_full_subtitle">For a full SBS video that looks stretched: each half keeps its shape</string>
     <string name="pad_swipe_scroll_in">Scroll by swiping in %1$s</string>
     <string name="pad_swipe_scroll_subtitle">Scrolling drags a finger across the app, for swipe gestures such as a video\'s mini player or sliding between tabs.</string>
     <string name="space_swipe_scroll_on">Scroll by swiping on</string>
@@ -1521,6 +1523,8 @@
     <string name="spatial_sbs_mono_notice">Side by side 3D: switch the glasses to 3D to see depth</string>
     <string name="spatial_sbs_switching_notice">Side by side 3D: switching the glasses to 3D</string>
     <string name="spatial_sbs_off_notice">Side by side 3D off</string>
+    <string name="spatial_sbs_half_notice">Half side by side: each half drawn across the window</string>
+    <string name="spatial_sbs_full_notice">Full side by side: each half keeps its shape</string>
     <!-- %1$d is a display number -->
     <string name="spatial_panel_display_stopped">Android stopped the panel display %1$d</string>
     <!-- %1$s is an app name -->

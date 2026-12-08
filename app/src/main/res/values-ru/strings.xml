@@ -161,6 +161,8 @@
     <string name="pad_shape_of">Форма %1$s</string>
     <string name="pad_side_by_side_in">3D бок о бок в %1$s</string>
     <string name="pad_side_by_side_subtitle">Для видео, разделённого на две половины. Каждый глаз видит свою половину.</string>
+    <string name="pad_side_by_side_full">Полный бок о бок</string>
+    <string name="pad_side_by_side_full_subtitle">Для полного SBS-видео, которое выглядит растянутым: каждая половина сохраняет свою форму</string>
     <string name="pad_swipe_scroll_in">Прокрутка свайпом в %1$s</string>
     <string name="pad_swipe_scroll_subtitle">Прокрутка ведёт пальцем по приложению: для жестов вроде мини-плеера видео или переключения вкладок.</string>
     <string name="space_swipe_scroll_on">Прокрутка свайпом включена</string>
@@ -1206,6 +1208,8 @@
     <string name="spatial_sbs_mono_notice">3D бок о бок: переключите очки на 3D, чтобы видеть глубину</string>
     <string name="spatial_sbs_switching_notice">3D бок о бок: переключаем очки на 3D</string>
     <string name="spatial_sbs_off_notice">3D бок о бок выключено</string>
+    <string name="spatial_sbs_half_notice">Половинный бок о бок: каждая половина на всё окно</string>
+    <string name="spatial_sbs_full_notice">Полный бок о бок: каждая половина сохраняет свою форму</string>
     <string name="spatial_panel_display_stopped">Android остановил дисплей панели %1$d</string>
     <string name="spatial_panel_opening">Открываем %1$s</string>
     <string name="spatial_panel_opening_try">Открываем %1$s (попытка %2$d из %3$d)</string>
