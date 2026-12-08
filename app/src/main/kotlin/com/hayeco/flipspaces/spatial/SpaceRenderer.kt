@@ -3215,7 +3215,32 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     removePanel(id)
                 }
             }
+            com.hayeco.flipspaces.core.spatial.KeyShortcut.PREVIOUS_WINDOW -> cycleWindow(-1, k.keys)
+            com.hayeco.flipspaces.core.spatial.KeyShortcut.NEXT_WINDOW -> cycleWindow(+1, k.keys)
         }
+    }
+
+    /**
+     * Unreleased (a tester: switch windows from the keyboard): Ctrl+Alt+Left or Right. The window on
+     * the left or right of the focused one ([com.hayeco.flipspaces.core.spatial.WindowCycle]) takes focus and is raised,
+     * as a click does, and the view turns so it is in front of the gaze. Android's key focus stays with the Space, so
+     * the next Ctrl+Alt+arrow still reaches it; the Space hands the window's typing on to it ([panelKey]).
+     */
+    private fun cycleWindow(step: Int, keys: String) {
+        val open = layout.panels.filter { it.id in panels }
+        val gazeYaw = gaze().first
+        val id = com.hayeco.flipspaces.core.spatial.WindowCycle.pick(open, focusedPanelId?.takeIf { it in panels }, gazeYaw, step)
+        val p = id?.let { panels[it] }
+        if (p == null) {
+            Log.i(PANEL_TAG, "$keys: no window to go to")
+            return
+        }
+        focus(p.panel.id, takeKeys = false)
+        val turn = com.hayeco.flipspaces.core.spatial.WindowCycle.turn(p.panel.yawDeg, gazeYaw)
+        // As Recenter: a head scroll still sliding would carry the view on past the window.
+        headScroll.stop()
+        manualYaw = com.hayeco.flipspaces.core.spatial.wrapDegrees(manualYaw + turn)
+        Log.i(PANEL_TAG, "$keys: panel ${p.panel.id} ${p.panel.label} focused, the view turned %.1f deg to it".format(java.util.Locale.ROOT, turn))
     }
 
     /**
@@ -3238,7 +3263,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      * The pointer pressed panel [id]: it takes input focus, and its display top focus so the
      * phone's keyboard and a hardware keyboard type into its app.
      */
-    private fun focus(id: Int) {
+    private fun focus(id: Int, takeKeys: Boolean = true) {
         val p = panels[id] ?: return
         if (focusedPanelId != id) Log.i(PANEL_TAG, "panel $id ${p.panel.label} has focus")
         focusedPanelId = id
@@ -3246,6 +3271,12 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         SpaceSession.focusKept = com.hayeco.flipspaces.core.spatial.FocusedWindow.keep(p.panel)
         // The focused panel is the front one among equals, for drawing and hit tests alike.
         if (layout.panels.lastOrNull()?.id != id) setLayout(layout.raise(id), commit = false)
+        // Ctrl+Alt+arrows ([cycleWindow]): the Space keeps the keys, so the next one reaches it too.
+        // A click's focus still waiting for the button's release is for the window left, so it is dropped.
+        if (!takeKeys) {
+            focusAfterClick = null
+            return
+        }
         val d = p.displayId ?: return
         // While a mouse's button is still down, the focus waits for its release ([focusAfterClick]).
         if (com.hayeco.flipspaces.pointer.MouseRoute.holding) {

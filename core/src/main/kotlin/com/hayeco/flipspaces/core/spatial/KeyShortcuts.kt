@@ -13,7 +13,7 @@ package com.hayeco.flipspaces.core.spatial
  *
  * Plain Kotlin, so the matching is tested on the JVM; the key codes and meta bits are Android's `KeyEvent` ones.
  */
-enum class KeyShortcut(val keyCode: Int, val label: String) {
+enum class KeyShortcut(val keyCode: Int, val label: String, private val keyName: String = ('A' + (keyCode - KEYCODE_A)).toString()) {
     /** Ctrl+Alt+R: the Space recentered on the gaze, as the trackpad's Recenter. */
     RECENTER(KEYCODE_R, "Recenter"),
 
@@ -28,10 +28,19 @@ enum class KeyShortcut(val keyCode: Int, val label: String) {
 
     /** Ctrl+Alt+W: the focused window closed, as its Close button does. */
     CLOSE_WINDOW(KEYCODE_W, "Close window"),
+
+    /**
+     * Unreleased (a tester: switch windows with the arrow keys): Ctrl+Alt+Left, the window on the left of
+     * the focused one focused and turned to ([WindowCycle]). Bare arrows, and Ctrl or Alt with an arrow, stay the app's.
+     */
+    PREVIOUS_WINDOW(KEYCODE_DPAD_LEFT, "Previous window", "Left"),
+
+    /** Ctrl+Alt+Right: the window on the right of the focused one, as [PREVIOUS_WINDOW]. */
+    NEXT_WINDOW(KEYCODE_DPAD_RIGHT, "Next window", "Right"),
     ;
 
-    /** How the keys are written for people: "Ctrl+Alt+R". */
-    val keys: String get() = "Ctrl+Alt+" + ('A' + (keyCode - KEYCODE_A))
+    /** How the keys are written for people: "Ctrl+Alt+R", "Ctrl+Alt+Right". */
+    val keys: String get() = "Ctrl+Alt+$keyName"
 
     companion object {
         /** The shortcut for a key's [keyCode] and [metaState], or null when it is a key for the app. */
@@ -52,6 +61,8 @@ enum class KeyShortcut(val keyCode: Int, val label: String) {
     }
 }
 
+private const val KEYCODE_DPAD_LEFT = 21
+private const val KEYCODE_DPAD_RIGHT = 22
 private const val KEYCODE_A = 29
 private const val KEYCODE_G = 35
 private const val KEYCODE_L = 40
