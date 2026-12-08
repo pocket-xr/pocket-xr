@@ -157,6 +157,8 @@
     <string name="pad_shape_of">Forma di %1$s</string>
     <string name="pad_side_by_side_in">3D side by side in %1$s</string>
     <string name="pad_side_by_side_subtitle">Per un video diviso in due metà. Ogni occhio vede la sua metà.</string>
+    <string name="pad_side_by_side_full">Side by side completo</string>
+    <string name="pad_side_by_side_full_subtitle">Per un video SBS completo che sembra allungato: ogni metà mantiene la sua forma</string>
     <string name="pad_swipe_scroll_in">Scorri con uno swipe in %1$s</string>
     <string name="pad_swipe_scroll_subtitle">Lo scorrimento trascina un dito sull\'app, per i gesti come il mini player di un video o il passaggio tra le schede.</string>
     <string name="space_swipe_scroll_on">Scorri con uno swipe attivo</string>
@@ -1196,6 +1198,8 @@
     <string name="spatial_sbs_mono_notice">3D side by side: passa gli occhiali al 3D per vedere la profondità</string>
     <string name="spatial_sbs_switching_notice">3D side by side: passaggio degli occhiali al 3D</string>
     <string name="spatial_sbs_off_notice">3D side by side disattivato</string>
+    <string name="spatial_sbs_half_notice">Side by side a metà larghezza: ogni metà occupa tutta la finestra</string>
+    <string name="spatial_sbs_full_notice">Side by side completo: ogni metà mantiene la sua forma</string>
     <string name="spatial_panel_display_stopped">Android ha fermato il display del pannello %1$d</string>
     <string name="spatial_panel_opening">Apertura di %1$s</string>
     <string name="spatial_panel_opening_try">Apertura di %1$s (tentativo %2$d di %3$d)</string>

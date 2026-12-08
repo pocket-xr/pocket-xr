@@ -149,6 +149,8 @@
     <string name="pad_shape_of">%1$s 화면 비율</string>
     <string name="pad_side_by_side_in">%1$s에서 SBS 3D</string>
     <string name="pad_side_by_side_subtitle">좌우 두 부분으로 나뉜 동영상용이에요. 각 눈이 한쪽씩 봐요.</string>
+    <string name="pad_side_by_side_full">풀 SBS</string>
+    <string name="pad_side_by_side_full_subtitle">늘어나 보이는 풀 SBS 동영상용이에요. 각 절반이 원래 모양을 유지해요</string>
     <string name="pad_swipe_scroll_in">%1$s에서 스와이프로 스크롤</string>
     <string name="pad_swipe_scroll_subtitle">스크롤하면 앱 위를 손가락으로 끌어요. 동영상 미니 플레이어나 탭 전환 같은 스와이프 동작에 사용하세요.</string>
     <string name="space_swipe_scroll_on">스와이프로 스크롤 켜짐</string>
@@ -1176,6 +1178,8 @@
     <string name="spatial_sbs_mono_notice">SBS 3D: 입체감을 보려면 글래스를 3D로 전환하세요</string>
     <string name="spatial_sbs_switching_notice">SBS 3D: 글래스를 3D로 전환하는 중</string>
     <string name="spatial_sbs_off_notice">SBS 3D 꺼짐</string>
+    <string name="spatial_sbs_half_notice">하프 SBS: 각 절반이 창 전체에 표시돼요</string>
+    <string name="spatial_sbs_full_notice">풀 SBS: 각 절반이 원래 모양을 유지해요</string>
     <string name="spatial_panel_display_stopped">Android가 패널 디스플레이 %1$d을(를) 중지했어요</string>
     <string name="spatial_panel_opening">%1$s 여는 중</string>
     <string name="spatial_panel_opening_try">%1$s 여는 중(%2$d/%3$d번째 시도)</string>
