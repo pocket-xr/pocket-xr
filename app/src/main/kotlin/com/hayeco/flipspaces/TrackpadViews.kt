@@ -734,6 +734,10 @@ interface PadHost {
     /** 1.2.3 (issue 58): 2D while moving for side by side windows (off by default). */
     fun sideBySideFlatOn(): Boolean
 
+    /** Unreleased (discussion 303): the focused window's app shows full side by side, and the Menu's switch for it. */
+    fun focusedSideBySideFull(): Boolean
+    fun sideBySideFormatChosen(full: Boolean)
+
     fun sideBySideFlatChosen(on: Boolean)
 
     /** 0.5.101: the Menu's settings back to Pocket XR's defaults (the pad type, presets and windows stay). */
@@ -2528,6 +2532,14 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                     host.sideBySideChosen(!on)
                 }.apply { tag = MENU_SIDE_BY_SIDE })
             }.orEmpty()
+            // Unreleased (discussion 303): half or full side by side, while the window shows Side by side 3D.
+            MenuItem.SIDE_BY_SIDE_FORMAT -> {
+                val full = host.focusedSideBySideFull()
+                listOf(row(R.drawable.ic_cover_view, onOff(c.getString(R.string.pad_side_by_side_full), full), tick = full, subtitle = c.getString(R.string.pad_side_by_side_full_subtitle)) {
+                    host.sideBySideFormatChosen(!full)
+                    postDelayed({ buildDrawer() }, SHAPE_REFRESH_MS)
+                })
+            }
             // 1.6.0 (issue 119): Scroll by swiping for the focused window's app.
             MenuItem.SWIPE_SCROLL -> host.focusedSwipeScroll()?.let { (label, on) ->
                 listOf(row(R.drawable.ic_scroll_right, onOff(c.getString(R.string.pad_swipe_scroll_in, label), on), tick = on, subtitle = c.getString(R.string.pad_swipe_scroll_subtitle)) {

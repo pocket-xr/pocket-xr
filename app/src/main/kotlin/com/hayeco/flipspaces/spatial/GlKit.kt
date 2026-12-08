@@ -441,7 +441,7 @@ internal class IconTexture(private val size: Int = 128) {
      * screen with a play triangle in it, a check at its lower right when on, a circle slash when off; the
      * unavailable one (an app that asks for landscape) is the on look, dimmed by the caller.
      */
-    enum class Icon { BACK, REFRESH, RESET, CLOSE, BROAD_ON, BROAD_OFF, FIT_ON, FIT_OFF, IMMERSIVE_ON, IMMERSIVE_OFF, SWITCH, LOCK, FULL_SCREEN }
+    enum class Icon { BACK, REFRESH, RESET, CLOSE, BROAD_ON, BROAD_OFF, FIT_ON, FIT_OFF, IMMERSIVE_ON, IMMERSIVE_OFF, SWITCH, LOCK, FULL_SCREEN, DEPTH_ON, DEPTH_OFF }
 
     var id = 0
         private set
@@ -607,6 +607,32 @@ internal class IconTexture(private val size: Int = 128) {
                 }
                 fill.color = if (icon == Icon.IMMERSIVE_ON) background or 0xFF000000.toInt() else foreground
                 canvas.drawPath(play, fill)
+            }
+            Icon.DEPTH_ON, Icon.DEPTH_OFF -> {
+                // Unreleased (discussion 303): 3D, written with strokes: a "3" of two bowls and a "D". On, it is cut out
+                // of a filled rounded tag, as Fit video and Immersive fill theirs.
+                stroke.strokeWidth = s * 0.06f
+                val glyph = android.graphics.Path().apply {
+                    // The 3: two bowls open to the left, meeting at the middle.
+                    arcTo(android.graphics.RectF(s * 0.25f, s * 0.33f, s * 0.47f, s * 0.5f), -160f, 250f, true)
+                    arcTo(android.graphics.RectF(s * 0.25f, s * 0.5f, s * 0.47f, s * 0.67f), -90f, 250f, true)
+                    // The D: an upright and a half round.
+                    moveTo(s * 0.54f, s * 0.33f)
+                    lineTo(s * 0.54f, s * 0.67f)
+                    moveTo(s * 0.54f, s * 0.33f)
+                    lineTo(s * 0.6f, s * 0.33f)
+                    arcTo(android.graphics.RectF(s * 0.5f, s * 0.33f, s * 0.77f, s * 0.67f), -90f, 180f, false)
+                    lineTo(s * 0.54f, s * 0.67f)
+                }
+                if (icon == Icon.DEPTH_ON) {
+                    fill.color = foreground
+                    canvas.drawRoundRect(android.graphics.RectF(s * 0.16f, s * 0.24f, s * 0.84f, s * 0.76f), s * 0.1f, s * 0.1f, fill)
+                    stroke.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+                    canvas.drawPath(glyph, stroke)
+                    stroke.xfermode = null
+                } else {
+                    canvas.drawPath(glyph, stroke)
+                }
             }
             Icon.FULL_SCREEN -> {
                 // Bridge test 10: Full screen: four corners pointing out, as video players draw it.

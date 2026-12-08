@@ -60,6 +60,8 @@ object TrackpadMenu {
         // 1.3.3: one tap to a common shape ([com.hayeco.flipspaces.core.spatial.WindowShape]).
         SHAPE(Section.THIS_WINDOW),
         SIDE_BY_SIDE(Section.THIS_WINDOW),
+        // Unreleased (discussion 303): half or full side by side, while the window shows Side by side 3D.
+        SIDE_BY_SIDE_FORMAT(Section.THIS_WINDOW),
         SIDE_BY_SIDE_FLAT(Section.THIS_WINDOW),
         // 1.6.0 (issue 119): the app's scrolls as a finger's swipe ([com.hayeco.flipspaces.core.spatial.SwipeScrollStore]).
         SWIPE_SCROLL(Section.THIS_WINDOW),
@@ -158,7 +160,7 @@ object TrackpadMenu {
         Item.TEXT_SIZE -> s.textSizeShown
         Item.SHAPE -> s.shapeShown
         Item.SIDE_BY_SIDE -> s.sideBySideShown
-        Item.SIDE_BY_SIDE_FLAT -> s.sideBySideShown && s.sideBySideOn
+        Item.SIDE_BY_SIDE_FORMAT, Item.SIDE_BY_SIDE_FLAT -> s.sideBySideShown && s.sideBySideOn
         Item.SWIPE_SCROLL -> s.swipeScrollShown
         // 1.3.4 (a tester: "a lot of redundancy in the menus / UIs (ie multiple ways to do the same thing)"): Tracking,
         // Snap windows and Cursor follows head are the Control Center's on the glasses, so the Menu leaves them out.

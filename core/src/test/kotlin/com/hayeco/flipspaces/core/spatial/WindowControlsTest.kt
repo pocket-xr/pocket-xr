@@ -4,6 +4,8 @@ import com.hayeco.flipspaces.core.spatial.WindowControls.Control
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import java.util.Locale
 
@@ -13,6 +15,17 @@ import java.util.Locale
  * Their layout relative to the window, flat, curved and resized, and the hit tests of each.
  */
 class WindowControlsTest {
+    // Unreleased (discussion 303): with the 3D button shown, as in the Space's 3D, so every control is laid out and checked.
+    @Before
+    fun depthOn() {
+        WindowControls.depthShown = true
+    }
+
+    @After
+    fun depthOff() {
+        WindowControls.depthShown = false
+    }
+
     private val base = SpacePanel(1, "Twitch", "tv.twitch", "a", yawDeg = 0f, pitchDeg = 0f)
     private val curves = listOf(0f, 0.1f, 0.35f, 0.6f, 1f)
 

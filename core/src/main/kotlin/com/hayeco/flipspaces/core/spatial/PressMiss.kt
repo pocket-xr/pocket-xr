@@ -34,6 +34,7 @@ object PressMiss {
         WindowControls.Control.FIT_VIDEO -> "Fit video"
         WindowControls.Control.IMMERSIVE -> "Immersive"
         WindowControls.Control.FULL_SCREEN -> "Full screen"
+        WindowControls.Control.DEPTH -> "3D"
     }
 
     /**

@@ -149,7 +149,7 @@ object PanelLimits {
  * are the window's Reset and Close buttons. 0.5.20: there is no title bar; [TITLE_BAR] is the Move pill in the
  * middle of the window's controls ([WindowControls]), which picks the window up as the bar did.
  */
-enum class PanelZone { BODY, TITLE_BAR, CORNER, BACK, REFRESH, RESET, CLOSE, WIDE_VIEW, FIT_VIDEO, IMMERSIVE, SWITCH_APP, FULL_SCREEN }
+enum class PanelZone { BODY, TITLE_BAR, CORNER, BACK, REFRESH, RESET, CLOSE, WIDE_VIEW, FIT_VIDEO, IMMERSIVE, SWITCH_APP, FULL_SCREEN, DEPTH }
 
 data class PanelHit(
     val panel: SpacePanel,
@@ -326,6 +326,7 @@ data class PressReport(
             PanelZone.FIT_VIDEO -> "Fit video button of %s (panel %d)".fmt(label, panelId)
             PanelZone.IMMERSIVE -> "Immersive button of %s (panel %d)".fmt(label, panelId)
             PanelZone.FULL_SCREEN -> "Full screen button of %s (panel %d)".fmt(label, panelId)
+            PanelZone.DEPTH -> "3D button of %s (panel %d)".fmt(label, panelId)
             null -> "nothing"
         }
         val nearest = when {

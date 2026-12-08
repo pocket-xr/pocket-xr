@@ -125,6 +125,9 @@ private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, bro
     /** Bridge test 10: the Full screen button, right of Fit video. */
     val fullScreen = IconTexture()
 
+    /** Unreleased (discussion 303): the 3D button, right of Back, while the Space is in 3D. */
+    val depth = IconTexture()
+
     /** 0.5.85: the Switch app button, and its card while it is up ([PanelCard.SwitchApp]) with its app tiles. */
     val switchApp = IconTexture()
     var switcher: PanelCard.SwitchApp? = null
@@ -1356,6 +1359,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val handsSeen = SpaceSession.hands
         for (side in pointer.activeHands) if (handsSeen[side]?.present != true) apply(pointer.dropHand(side, head, layout))
         // 0.5.2: with the frame's clock, so hand cursors move on every display frame.
+        // Unreleased (discussion 303): app windows get the 3D button while each eye has its own picture (not in Steady
+        // mode's Ultrawide canvas), set before the pointer's frame so its aim and the drawing agree.
+        com.hayeco.flipspaces.core.spatial.WindowControls.depthShown = eyes.size > 1 && !ultrawide
         apply(pointer.frame(head, layout, nowMs))
         SpaceSession.heldPanelId = pointer.heldPanelId
         // Unreleased (John Davis): the focused window worked out once, for the Game controller and the Menu's This window.
@@ -1367,6 +1373,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 1.2.3 (issue 58): 2D while moving, from the head's turn and the cursor shown in the last frame.
         sideBySideFlat = sideBySideFlatOn && sideBySideMotion.update(HeadTracker.turnSpeedDegS, headCursorAlpha > 0.02f, SystemClock.uptimeMillis())
         SpaceSession.focusedSideBySide = focused?.let { it.label to sideBySide.isOn(it.packageName) }
+        SpaceSession.focusedSideBySideFull = focused?.let { sideBySide.format(it.packageName) } == com.hayeco.flipspaces.core.spatial.SbsFormat.FULL
         SpaceSession.focusedSwipeScroll = focused?.takeIf { it.packageName.isNotEmpty() }?.let { it.label to swipeScroll.isOn(it.packageName) }
         pointer.swipePanels = layout.panels.filter { swipeScroll.isOn(it.packageName) }.mapTo(HashSet()) { it.id }
         SpaceSession.focusedShape = focused?.let { it.label to com.hayeco.flipspaces.core.spatial.PanelDisplaySize.aspect(it) }
@@ -2886,6 +2893,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             is SpaceAction.FitVideoPanel -> fitVideoPressed(a.panelId)
             is SpaceAction.ImmersivePanel -> immersivePressed(a.panelId)
             is SpaceAction.FullScreenPanel -> fullScreenPressed(a.panelId)
+            is SpaceAction.DepthPanel -> depthPressed(a.panelId)
             is SpaceAction.ThreeFinger -> threeFinger(a.direction)
         }
     }
@@ -3619,12 +3627,41 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      */
     private fun sideBySideChosen(on: Boolean) {
         val p = focusedPanelId?.let { panels[it] } ?: return
+        sideBySideSet(p, on, "the Menu")
+    }
+
+    /**
+     * Unreleased (discussion 303, VITURE Pro): the window's own 3D button ([WindowControls.Control.DEPTH]), Side
+     * by side 3D on or off for its app, as the Menu's row does for the focused window.
+     */
+    private fun depthPressed(id: Int) {
+        val p = panels[id] ?: return
+        if (p.panel.packageName.isEmpty()) return
+        sideBySideSet(p, !sideBySide.isOn(p.panel.packageName), "its 3D button")
+    }
+
+    /**
+     * Unreleased (discussion 303: "some YouTube videos are full SBS and look stretched"): the Menu's half or full side by
+     * side for the focused window's app, remembered for it ([com.hayeco.flipspaces.core.spatial.SbsFormat]).
+     */
+    private fun sideBySideFormatChosen(full: Boolean) {
+        val p = focusedPanelId?.let { panels[it] } ?: return
+        val pkg = p.panel.packageName
+        val format = if (full) com.hayeco.flipspaces.core.spatial.SbsFormat.FULL else com.hayeco.flipspaces.core.spatial.SbsFormat.HALF
+        if (pkg.isEmpty() || sideBySide.format(pkg) == format) return
+        sideBySide.setFormat(pkg, format)
+        store.sideBySide = sideBySide.encode()
+        Log.i(PANEL_TAG, "panel ${p.panel.id} ${p.panel.label}: Side by side 3D now ${if (full) "full" else "half"} side by side (remembered for $pkg)")
+        showNotice(p, com.hayeco.flipspaces.core.spatial.SideBySide.formatNotice(format), SystemClock.uptimeMillis())
+    }
+
+    private fun sideBySideSet(p: PanelGl, on: Boolean, from: String) {
         val pkg = p.panel.packageName
         if (pkg.isEmpty() || sideBySide.isOn(pkg) == on) return
         sideBySide.set(pkg, on)
         store.sideBySide = sideBySide.encode()
         val stereo = eyes.size > 1
-        Log.i(PANEL_TAG, "panel ${p.panel.id} ${p.panel.label}: Side by side 3D ${if (on) "on" else "off"} (remembered for $pkg)${if (on && !stereo) "; the glasses show 2D, so the left half shows alone" else ""}")
+        Log.i(PANEL_TAG, "panel ${p.panel.id} ${p.panel.label}: Side by side 3D ${if (on) "on" else "off"} from $from (remembered for $pkg)${if (on && !stereo) "; the glasses show 2D, so the left half shows alone" else ""}")
         // 1.2.3 (issue 58): turned on with the glasses in 2D, the Space switches to 3D, once, as the user's own choice.
         // Not in Steady mode: its Ultrawide canvas has no eyes, and leaving it is the user's call.
         val switching = on && !stereo && !ultrawide
@@ -4614,6 +4651,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 is SpaceCommand.PadTouches -> padTouches(c.events)
                 SpaceCommand.FocusWindow -> focusedPanelId?.let { panels[it] }?.displayId?.let { PanelHost.focus(it, "the Game controller's gamepad") }
                 is SpaceCommand.SideBySide -> sideBySideChosen(c.on)
+                is SpaceCommand.SideBySideFormat -> sideBySideFormatChosen(c.full)
                 is SpaceCommand.SwipeScroll -> swipeScrollChosen(c.on)
                 is SpaceCommand.Shape -> shapeChosen(c.ratio)
                 is SpaceCommand.SideBySideFlat -> {
@@ -5088,10 +5126,11 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // (another shape) is cropped about its centre to the window's, never stretched ([com.hayeco.flipspaces.core.spatial.PanelUv]).
             // 1.2.3 (issue 58): Side by side 3D: each eye's pass samples its own half of the picture.
             val sbs = sideBySide.isOn(panel.packageName)
+            val sbsFormat = sideBySide.format(panel.packageName) ?: com.hayeco.flipspaces.core.spatial.SbsFormat.HALF
             fun matrixFor(t: PanelSource): FloatArray {
                 val crop = com.hayeco.flipspaces.core.spatial.PanelUv.cover(t.texture.width, t.texture.height, com.hayeco.flipspaces.core.spatial.PanelDisplaySize.aspect(panel))
                 // 1.2.3: while 2D while moving holds it flat, both eyes take the left half.
-                val uv = if (sbs) com.hayeco.flipspaces.core.spatial.SideBySide.eyeUv(crop, if (sideBySideFlat) 0 else eyePass, eyes.size) else crop
+                val uv = if (sbs) com.hayeco.flipspaces.core.spatial.SideBySide.eyeUv(crop, if (sideBySideFlat) 0 else eyePass, eyes.size, sbsFormat) else crop
                 return if (uv[0] == 0f && uv[1] == 0f && uv[2] == 1f && uv[3] == 1f) GlKit.IDENTITY else com.hayeco.flipspaces.core.spatial.PanelUv.matrix(uv)
             }
             // 0.5.45: after a resize the picture from before stays under the new one while that fades in ([PanelGl.dropPrevious]).
@@ -5187,6 +5226,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 drawOn(r, viewProj, tex.id, a)
             }
             button(WindowControls.Control.BACK, p.back, IconTexture.Icon.BACK)
+            // Unreleased (discussion 303): 3D right of Back while the Space is in 3D, filled while the app shows Side by side 3D.
+            if (l.places.any { it.control == WindowControls.Control.DEPTH }) {
+                button(WindowControls.Control.DEPTH, p.depth, if (sideBySide.isOn(panel.packageName)) IconTexture.Icon.DEPTH_ON else IconTexture.Icon.DEPTH_OFF)
+            }
             if (panel.isApp) button(WindowControls.Control.SWITCH_APP, p.switchApp, IconTexture.Icon.SWITCH)
             button(WindowControls.Control.REFRESH, p.refresh, IconTexture.Icon.REFRESH)
             button(WindowControls.Control.RESET, p.reset, IconTexture.Icon.RESET)
@@ -5374,6 +5417,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 com.hayeco.flipspaces.core.spatial.WindowControls.Control.FIT_VIDEO -> R.string.space_tip_fit_video
                 com.hayeco.flipspaces.core.spatial.WindowControls.Control.IMMERSIVE -> R.string.space_tip_immersive
                 com.hayeco.flipspaces.core.spatial.WindowControls.Control.FULL_SCREEN -> R.string.space_tip_full_screen
+                com.hayeco.flipspaces.core.spatial.WindowControls.Control.DEPTH ->
+                    if (sideBySide.isOn(panel.packageName)) R.string.space_tip_depth_off else R.string.space_tip_depth_on
             },
         )
         if (firstEye) p.tipTex.set(listOf(text), 0xE6101418.toInt(), Look.INK, 44f, centred = true, medium = true, oneLine = true)

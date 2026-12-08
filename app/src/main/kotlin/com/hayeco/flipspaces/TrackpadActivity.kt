@@ -1160,6 +1160,12 @@ class TrackpadActivity : Activity(), PadHost {
         if (SpaceSession.active) SpaceSession.send(SpaceCommand.SideBySide(on))
     }
 
+    override fun focusedSideBySideFull(): Boolean = SpaceSession.active && SpaceSession.focusedSideBySideFull
+
+    override fun sideBySideFormatChosen(full: Boolean) {
+        if (SpaceSession.active) SpaceSession.send(SpaceCommand.SideBySideFormat(full))
+    }
+
     override fun sideBySideFlatOn(): Boolean = com.hayeco.flipspaces.spatial.SpaceStore(this).sideBySideFlat
 
     override fun sideBySideFlatChosen(on: Boolean) {
