@@ -11,7 +11,7 @@ import com.hayeco.flipspaces.core.spatial.PlugInBranch
  * had to be repeated every time.
  *
  * "Open on the glasses when plugged in", in the Menu's Windows and glasses section, on by default, so nothing changes for
- * anyone who leaves it. Off: the ready service never starts (from boot, an update, the app's start or a phone screen), a
+ * anyone who leaves it. Off: the ready service never starts (from an update, the app's start or a phone screen), a
  * running one stops with its notification, and a plug-in opens nothing. Opening the Space by hand still works, and the
  * plug-in check's other steps (closing the Space on unplug) are unchanged.
  */

@@ -469,7 +469,7 @@
             </intent-filter>
         </service>
 
-        <!-- 0.4.4: starts the glasses ready service after boot and after an update. -->
+        <!-- 0.4.4: starts the glasses ready service after an update. 1.6.80: no longer after boot (GlassesReady). -->
         <!-- 1.6.45: the Install add-on button of the notification a protected app full screen shows without the add-on. -->
         <activity
             android:name=".pointer.ProtectedAddonPrompt$InstallActivity"
@@ -482,7 +482,6 @@
             android:name=".GlassesReadyReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>

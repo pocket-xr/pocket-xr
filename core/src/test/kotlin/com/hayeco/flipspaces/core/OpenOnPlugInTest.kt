@@ -50,8 +50,8 @@ class OpenOnPlugInTest {
 
     @Test
     fun theLinesSayWhy() {
-        assertTrue(OpenOnPlugIn.notStartedLine(From.BOOT).contains("BOOT"))
-        assertTrue(OpenOnPlugIn.notStartedLine(From.BOOT).contains("is off"))
+        assertTrue(OpenOnPlugIn.notStartedLine(From.UPDATE).contains("UPDATE"))
+        assertTrue(OpenOnPlugIn.notStartedLine(From.UPDATE).contains("is off"))
         assertTrue(OpenOnPlugIn.notOpenedLine(12).contains("display 12"))
         assertTrue(OpenOnPlugIn.chosenLine(false).contains("off"))
     }
