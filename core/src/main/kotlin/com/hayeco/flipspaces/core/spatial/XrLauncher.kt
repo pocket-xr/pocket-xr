@@ -153,9 +153,14 @@ object LauncherGrid {
     const val PINNED_TOP = 350f
     const val PIN_LIMIT = 10
 
-    /** The keyboard focus' rounded cell. */
+    /**
+     * The keyboard focus' rounded cell. 1.6.78 (Vladyslav, issue #313: the selection is "very faint and barely
+     * noticeable"): near-black (0xFF0B0E13) on the launcher's clear background is see-through on the glasses, so it
+     * showed as nothing. Now a light tile with a bright rim, and the focused icon rises and glows as a hovered one does.
+     */
     const val FOCUS_RADIUS = 16f
-    const val FOCUS_COLOR = 0xFF0B0E13.toInt()
+    const val FOCUS_COLOR = 0x40FFFFFF
+    const val FOCUS_RIM = 0xF2FFFFFF.toInt()
 
     val widthM: Float get() = PANEL_W / DP_PER_M
     val heightM: Float get() = PANEL_H / DP_PER_M
