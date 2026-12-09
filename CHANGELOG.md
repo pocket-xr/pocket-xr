@@ -2,6 +2,18 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.79: Shizuku set up from the tour, and a warning for Shizuku as root
+
+- **The Shizuku steps are in the tour.** When Shizuku isn't installed or isn't running, the tour's setup checklist
+  now lists the steps to get it going with Wireless debugging. Before, it only said Shizuku's own app shows how. Once
+  Shizuku is ready the checklist also reminds you to start it again after every restart.
+- **Shizuku as root isn't called ready.** On Android 13 and older, Shizuku started as root can't open app windows. The
+  checklist used to tick it anyway, and then every window was refused. Now it says so and shows how to start Shizuku
+  with Wireless debugging instead. Thanks to a tester with a VITURE neckband.
+- The new lines are in every language Pocket XR speaks.
+
+Checked with unit tests and builds. Not yet run on a phone, and not tried on a rooted phone.
+
 ## 1.6.78: Keyboard shortcuts after a click on empty space, steadier VITURE Pro with the bridge
 
 - **Keyboard shortcuts after a click on empty space.** Clicking an empty part of the Space now gives the keyboard back
