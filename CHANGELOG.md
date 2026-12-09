@@ -2,6 +2,19 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.77: The Space comes back after the glasses' 3D button, and better hands with the XREAL Eye
+
+- **The glasses' own 3D button no longer closes the Space.** Some glasses, such as the VITURE Pro, drop their display
+  for a moment when you switch 2D and 3D with their own button. Pocket XR took that as an unplug and closed the Space,
+  and with **Open on the glasses when plugged in** off you had to open it again by hand. Now the Space comes straight
+  back in the new mode. Thanks to a tester with VITURE Pro glasses.
+- **Hand tracking with the XREAL Eye.** The Eye's camera is now read as MJPEG instead of HEVC, so every picture arrives
+  whole and hands are found far more often. Hands held at a comfortable height no longer count as too low, and your own
+  hand may read a little further away before it is taken for one on a screen. The Aura and other glasses are
+  unchanged. Thanks to jonasbark.
+
+Checked with unit tests and builds; the 3D button change is not yet run on a phone with glasses.
+
 ## 1.6.76: A 3D button on each window, and switching windows from the keyboard
 
 - **A 3D button on each window.** While the Space is in 3D, each app window has a 3D button next to Back. It turns
