@@ -53,11 +53,12 @@ object VitureGen1Protocol {
      * back up and tilted; without it, on this reader, it was "rock solid"): for these glasses the bridge passes on VITURE's
      * raw gyro, whose pitch axis read about 2.6 deg/s off at rest in his motion recording (-37.6 deg over 13.5 s while the
      * glasses' own pitch moved -2.0), far more than the fusion's bias anchor lets it learn. This reader takes the glasses'
-     * own corrected angles instead. So head tracking reads them here whenever the bridge is installed, whatever the
-     * experimental switch says; the bridge still switches 2D and 3D (its stereo asks bind
+     * own corrected angles instead. So with the experimental switch on ([experimentalOn]) head tracking reads them here even
+     * with the bridge installed (Mike: only then, so the Luma XR testers who use the bridge's taps keep them); the bridge still switches 2D and 3D (its stereo asks bind
      * it on their own). Taps on the frame are not readable this way. Other VITURE glasses still go through the bridge.
      */
-    fun ownReaderTracks(productId: Int?, bridgeTakes: Boolean): Boolean = bridgeTakes && isGen1(productId)
+    fun ownReaderTracks(productId: Int?, bridgeTakes: Boolean, experimentalOn: Boolean): Boolean =
+        bridgeTakes && experimentalOn && isGen1(productId)
 
     const val PACKET_BYTES = 64
     const val MCU_INTERFACE = 1
