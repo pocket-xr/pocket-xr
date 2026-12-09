@@ -52,7 +52,12 @@ keep what they have (the setup check, the notices).
   them in. Nothing waits for them.
 - **No Shizuku, not running, or not allowed:** the row says which, what Pocket XR does without it (apps open as
   ordinary desktop windows), and has the one button: get it, open it, or allow Pocket XR. The last step repeats what is
-  still open, with a button back to the checklist.
+  still open, with a button back to the checklist. Since 1.6.79 the row also lists the home screen's setup steps where
+  they are needed (install, Developer options, Wireless debugging, pairing, Start), and once Shizuku is ready it keeps
+  the reminder that it has to be started again after every restart.
+- **Shizuku running as root, below Android 14** (1.6.79, issue #273): the row is not ticked. It says root can't open
+  app windows there, lists the steps to start Shizuku with Wireless debugging instead, and its button opens Shizuku.
+  Android 14 and up are not flagged, because nobody has yet seen whether root works there.
 - **Glasses connected but no Space on them** (the Space was closed, another copy of Pocket XR has the glasses, or
   Android refused it): the last step does not say "You're set". It says the Space is not open yet and has an
   "Open the Space" button; once the Space is up the step turns to "You're set" by itself.

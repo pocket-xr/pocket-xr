@@ -6,6 +6,7 @@ import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import com.hayeco.flipspaces.Log
@@ -89,6 +90,11 @@ class TourActivity : ComponentActivity() {
                     onDispose { AddonInstaller.unlisten(changed) }
                 }
                 val shizuku = remember(asked) { debugShizuku() ?: ShizukuBridge.status(this@TourActivity) }
+                // 1.6.79 (issue #273): Shizuku as root is not Ready where root can open no window.
+                val shizukuRoot = remember(asked, shizuku) {
+                    debugShizukuRoot() ?: (shizuku == ShizukuStatus.READY && Tour.shizukuRootBlocks(ShizukuBridge.uid(), Build.VERSION.SDK_INT))
+                }
+                LaunchedEffect(shizukuRoot) { if (shizukuRoot) Log.i(TAG, "tour: Shizuku runs as root on Android ${Build.VERSION.SDK_INT}, so no window can open") }
                 val addon = remember(asked) { AddonInstaller.step(this@TourActivity) }
                 val model = remember(asked, glasses?.display?.id) { debugModel() ?: knownModel() }
                 // This copy's own Space on the glasses, asked again with the rest: another copy's Space does not count.
@@ -106,6 +112,7 @@ class TourActivity : ComponentActivity() {
                     glassesName = glasses?.display?.kindLabel.takeIf { debugConnected() != false },
                     model = model,
                     shizuku = shizuku,
+                    shizukuRoot = shizukuRoot,
                     spaceUp = spaceUp,
                     addon = addon,
                     spatialMouse = spatialMouse,
@@ -165,6 +172,9 @@ class TourActivity : ComponentActivity() {
     }
 
     // The tour's states for a screenshot on an emulator, where there are no glasses and no Shizuku. Debug builds only.
+    private fun debugShizukuRoot(): Boolean? =
+        if (BuildConfig.DEBUG && intent?.hasExtra("debug_shizuku_root") == true) intent.getBooleanExtra("debug_shizuku_root", false) else null
+
     private fun debugShizuku(): ShizukuStatus? =
         if (BuildConfig.DEBUG) intent?.getStringExtra("debug_shizuku")?.let { name -> ShizukuStatus.entries.firstOrNull { it.name == name } } else null
 
