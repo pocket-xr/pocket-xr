@@ -1006,7 +1006,7 @@
     <string name="spatial_arrange_kind_adjust_all">Настроить все</string>
     <string name="spatial_follow_smooth">Плавное следование</string>
     <string name="spatial_follow_body_anchor">Привязка к телу</string>
-    <string name="spatial_follow_space_locked">Привязка к пространству</string>
+    <string name="spatial_follow_space_locked">В пространстве</string>
     <string name="spatial_air_mode_unknown">режим %1$d (неизвестен)</string>
     <string name="spatial_air_mode_2d_60">2D, 60 Hz</string>
     <string name="spatial_air_mode_sbs_60">3D бок о бок, 60 Hz</string>
