@@ -60,6 +60,7 @@ import com.hayeco.flipspaces.core.pointer.TextOp
 import com.hayeco.flipspaces.core.pointer.ThumbFeel
 import com.hayeco.flipspaces.core.pointer.ThumbGuard
 import com.hayeco.flipspaces.core.pointer.TrackpadInterpreter
+import com.hayeco.flipspaces.core.pointer.TrackpadMouse
 import com.hayeco.flipspaces.core.pointer.TrackpadSettings
 import com.hayeco.flipspaces.core.pointer.UnlockHold
 import com.hayeco.flipspaces.core.pointer.WindowAction
@@ -99,7 +100,37 @@ import com.hayeco.flipspaces.spatial.SpaceSession
  * goes to the Space). The sink takes no touches, so the trackpad stays not focusable.
  */
 class TrackpadActivity : Activity(), PadHost {
-    private val keySink by lazy { KeySink(this) { PointerHub.submit(PointerSignal.Back, HandProviderKind.TRACKPAD) } }
+    private val keySink by lazy {
+        KeySink(this, takesMouse = { touchscreen }) { PointerHub.submit(PointerSignal.Back, HandProviderKind.TRACKPAD) }
+    }
+
+    /**
+     * 1.6.78 (a tester on a VITURE neckband, issue #273: a mouse and no touchscreen): whether a finger can work the
+     * trackpad. Without one the trackpad's screen leaves its arrow and clicks to Android ([TrackpadMouse.padTakesMouse]),
+     * so its own buttons (Menu, Send logs) can be reached with the mouse. Read on resume and as input devices come and go.
+     */
+    private var touchscreen = true
+
+    private fun readTouchscreen(): Boolean = TrackpadMouse.hasTouchscreen(
+        android.view.InputDevice.getDeviceIds().toList().mapNotNull { android.view.InputDevice.getDevice(it)?.sources },
+    )
+
+    private fun refreshTouchscreen() {
+        val now = readTouchscreen()
+        if (now == touchscreen) return
+        touchscreen = now
+        Log.i(TAG, if (now) "a touchscreen is here: a mouse on the trackpad moves the Space's pointer while the Space is up"
+            else "no touchscreen: the mouse keeps Android's arrow and clicks on the trackpad's screen; it reaches the Space on the glasses")
+        // The key sink takes the mouse (MouseRoute) only with a touchscreen: shown again, it is attached or not afresh.
+        keySink.hide()
+        updateFocusable()
+    }
+
+    private val inputDevices = object : android.hardware.input.InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = refreshTouchscreen()
+        override fun onInputDeviceRemoved(deviceId: Int) = refreshTouchscreen()
+        override fun onInputDeviceChanged(deviceId: Int) = refreshTouchscreen()
+    }
     private var resumed = false
     private lateinit var prefs: TrackpadPrefs
     private var settings = TrackpadSettings()
@@ -495,6 +526,8 @@ class TrackpadActivity : Activity(), PadHost {
         refreshSpacePrompt()
         SpaceSession.activeListeners += spaceActive
         SpaceSession.dexListeners += appOverChanged
+        getSystemService(android.hardware.input.InputManager::class.java)?.registerInputDeviceListener(inputDevices, main)
+        refreshTouchscreen()
         updateFocusable()
         HandInputManager.trackpadOpened(true)
         // The screen-lock overlay: back from the screen going off (a pocket), the pad is locked.
@@ -550,6 +583,7 @@ class TrackpadActivity : Activity(), PadHost {
         repeatAction = null
         updateSensor()
         keySink.hide()
+        getSystemService(android.hardware.input.InputManager::class.java)?.unregisterInputDeviceListener(inputDevices)
         SpaceSession.activeListeners -= spaceActive
         SpaceSession.dexListeners -= appOverChanged
         GlassesAutoOpen.paused(this)
@@ -588,7 +622,10 @@ class TrackpadActivity : Activity(), PadHost {
         // cover's own keyboard opens for it; the keys it types are sent on to the window.
         if (resumed && !typing && PanelFocus.trackpadKeySink(active, appOver)) keySink.show() else keySink.hide()
         // A mouse on the phone moves the Space's pointer while the Space is up (MouseRoute): Android's arrow is hidden over the pad.
-        frame.pointerIcon = if (active) android.view.PointerIcon.getSystemIcon(this, android.view.PointerIcon.TYPE_NULL) else null
+        // 1.6.78 (issue #273): not without a touchscreen, where the mouse is the only way to reach the trackpad's buttons.
+        frame.pointerIcon = if (TrackpadMouse.padTakesMouse(active, touchscreen)) {
+            android.view.PointerIcon.getSystemIcon(this, android.view.PointerIcon.TYPE_NULL)
+        } else null
         val flag = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         val focusable = typing || PanelFocus.trackpadFocusable(active, appOver)
         val now = window.attributes.flags and flag == 0
@@ -611,10 +648,14 @@ class TrackpadActivity : Activity(), PadHost {
     // While PC VR is on the glasses its card takes every touch, so nothing moves the Space's pointer underneath.
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean =
         if (com.hayeco.flipspaces.pcvr.PcVrSession.isOpen) super.dispatchTouchEvent(ev)
-        else MouseRoute.onMotion(ev) || super.dispatchTouchEvent(ev)
+        else padTakesMouse(ev) || super.dispatchTouchEvent(ev)
 
     /** A mouse's moves and wheel on the phone, likewise. */
-    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean = MouseRoute.onMotion(ev) || super.dispatchGenericMotionEvent(ev)
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean = padTakesMouse(ev) || super.dispatchGenericMotionEvent(ev)
+
+    /** 1.6.78 (issue #273): without a touchscreen the mouse's events on the trackpad stay Android's, for its buttons. */
+    private fun padTakesMouse(ev: MotionEvent): Boolean =
+        TrackpadMouse.padTakesMouse(SpaceSession.routesToSpace, touchscreen) && MouseRoute.onMotion(ev)
 
     private fun submit(signal: PointerSignal) {
         PointerHub.submit(signal, HandProviderKind.TRACKPAD)
@@ -2442,7 +2483,7 @@ class TrackpadActivity : Activity(), PadHost {
  * with it on (Android 16, targetSdk 36) the system calls the window's [OnBackInvokedCallback]
  * instead. Both lead to [onBack].
  */
-private class KeySink(private val activity: Activity, private val onBack: () -> Unit) {
+private class KeySink(private val activity: Activity, private val takesMouse: () -> Boolean, private val onBack: () -> Unit) {
     private val keys = PhoneBack()
     private var view: View? = null
     private var callback: Any? = null
@@ -2464,7 +2505,9 @@ private class KeySink(private val activity: Activity, private val onBack: () -> 
         v.isFocusable = true
         v.isFocusableInTouchMode = true
         // The sink holds the phone's focus while the Space is up, so it is where a mouse's capture is asked for (MouseRoute).
-        com.hayeco.flipspaces.pointer.MouseRoute.attach(v)
+        // 1.6.78 (a tester on a VITURE neckband, issue #273): not without a touchscreen, where a capture on the phone's
+        // display hid the arrow the trackpad's own buttons need. The Space's capture on the glasses stays.
+        if (takesMouse()) com.hayeco.flipspaces.pointer.MouseRoute.attach(v)
         // 0.5.55 (the 1x1 "trackpad keys" layer was one of the cover's three CLIENT layers): the
         // sink draws nothing and says its whole window is transparent (ViewRootImpl's transparent region hint), so
         // SurfaceFlinger leaves the layer out of composition. It stays shown, alpha 1, with its buffer: hidden or alpha 0,

@@ -309,6 +309,23 @@ class PanelHostService : IPanelHost.Stub() {
         .firstOrNull { it.contains("mPackageName='$SHELL_PACKAGE'") && it.contains(STREAMING_PROFILE) && !it.contains("mRevoked=true") }
         ?.let { Regex("mId=(\\d+)").find(it)?.groupValues?.get(1)?.toIntOrNull() }
 
+    /**
+     * 1.6.78 (a tester on a VITURE neckband, issue #273: every window refused with "packageName must match the calling
+     * uid" on Android 13): the package createVirtualDisplay is given, one this process's own uid owns
+     * ([com.hayeco.flipspaces.core.spatial.PanelCaller.packageFor]); the shell's when the uid owns none (root).
+     */
+    private val callerPackage: String by lazy {
+        val uid = android.os.Process.myUid()
+        val owned = runCatching {
+            val pm = service("package", "android.content.pm.IPackageManager")
+            @Suppress("UNCHECKED_CAST")
+            (method(pm, "getPackagesForUid") { it.parameterTypes.size == 1 }.invoke(pm, uid) as? Array<String>)?.toList()
+        }.getOrNull()
+        com.hayeco.flipspaces.core.spatial.PanelCaller.packageFor(owned, SHELL_PACKAGE).also {
+            logI("panel service runs as uid $uid (packages ${owned ?: "none"}); window displays are made in the name of $it")
+        }
+    }
+
     private fun create(name: String, width: Int, height: Int, dpi: Int, flags: Int, surface: Surface, refreshRate: Float, asked: Boolean): Int = guard(-1) {
         // 1.1.1 (an S20 FE on Android 11, a Retroid Nova on 13): panels below Android 14 too. The display goes on the
         // shell's virtual device only on 14 and up; below, it is a plain virtual display, as with the switch off.
@@ -342,13 +359,22 @@ class PanelHostService : IPanelHost.Stub() {
                 when {
                     type == config.javaClass -> config
                     type == callbackClass -> token
-                    type == String::class.java -> SHELL_PACKAGE
+                    type == String::class.java -> callerPackage
                     type == Int::class.javaPrimitiveType -> 0
                     type == Boolean::class.javaPrimitiveType -> false
                     else -> null // IMediaProjection and anything newer
                 }
             }
-            method.invoke(displayManager, *args.toTypedArray()) as Int
+            try {
+                method.invoke(displayManager, *args.toTypedArray()) as Int
+            } catch (e: InvocationTargetException) {
+                // 1.6.78 (issue #273): root owns no package, so Android refuses every window; say so once, plainly.
+                val uid = android.os.Process.myUid()
+                if (!com.hayeco.flipspaces.core.spatial.PanelCaller.rootRefused(uid, e.targetException?.message)) throw e
+                error = com.hayeco.flipspaces.core.spatial.PanelCaller.ROOT_REFUSED
+                logW("$name: ${describe(e)}: ${com.hayeco.flipspaces.core.spatial.PanelCaller.ROOT_REFUSED}; start Shizuku with wireless debugging")
+                return@guard -1
+            }
         }
         if (id < 0) {
             error = "DisplayManager returned display id $id"

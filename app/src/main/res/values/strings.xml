@@ -146,6 +146,8 @@
     <string name="panel_service_not_connected_shizuku">The panel service is not connected (Shizuku)</string>
     <!-- %1$s is Android's own error, in English. -->
     <string name="panel_create_display_failed">Creating the panel display failed: %1$s</string>
+    <!-- 1.6.78 (issue #273): Shizuku started as root; Android refuses root the windows' displays. -->
+    <string name="panel_shizuku_root">Shizuku runs as root here, and Android won\'t let root open app windows. Start Shizuku with wireless debugging instead.</string>
     <!-- %1$s is the app's name, %2$s is Android's own error, in English. -->
     <string name="panel_launch_refused">Android would not start %1$s on its panel: %2$s</string>
     <!-- %1$s is the technical error, in English. -->
