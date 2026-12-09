@@ -45,6 +45,23 @@ object OpenOnPlugIn {
     fun checkGoesAhead(on: Boolean, branch: PlugInBranch, slippedBack: Boolean = false): Boolean =
         on || branch !in OPENING || slippedBack
 
+    /**
+     * 1.6.77 (Vladyslav, VITURE Pro XR on an S23 Ultra, "Open on the glasses when plugged in" off): the glasses' own 3D
+     * button takes their display away and brings a new 3840 x 1080 one 1.8 s later (display 172 removed 16:48:18.861,
+     * display 175 added 16:48:20.670). The Space closed for the removal and, with the switch off, the new display opened
+     * nothing, so he had to tap Open the Space each time. A Space that closed because its glasses display went comes back
+     * when a glasses display returns within [REPLUG_BACK_MS], as one that slipped off does: the user had it open.
+     */
+    const val REPLUG_BACK_MS = 10_000L
+
+    /** Whether a glasses display seen at [nowMs] is the Space's own coming back: it closed for a display gone at [closedAtMs]. */
+    fun replugBack(closedAtMs: Long?, nowMs: Long): Boolean =
+        closedAtMs != null && nowMs >= closedAtMs && nowMs - closedAtMs <= REPLUG_BACK_MS
+
+    /** The log line for a Space opened again on [displayId] after its display came back [afterMs] after it closed. */
+    fun replugLine(displayId: Int, afterMs: Long): String =
+        "plug-in check, display $displayId: the Space closed when the glasses' display went ${afterMs} ms ago (a 2D / 3D switch re-plugs it); opening it again"
+
     /** Whether the phone's main screen, in front, opens the glasses as they are plugged in. */
     fun mainScreenOpens(on: Boolean): Boolean = on
 

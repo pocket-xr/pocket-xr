@@ -854,6 +854,8 @@ class SpaceActivity : Activity() {
     fun closeForUnplug(why: String) {
         if (isFinishing || !openedOffPhone) return
         Log.i(MODE_TAG, "glasses unplugged ($why): closing the Space")
+        // 1.6.77: a display that comes straight back (the glasses' own 2D / 3D switch) opens the Space again.
+        com.hayeco.flipspaces.GlassesAutoOpen.spaceClosedForUnplug()
         view.visibility = View.INVISIBLE
         presentation?.let { runCatching { it.dismiss() } }
         presentation = null

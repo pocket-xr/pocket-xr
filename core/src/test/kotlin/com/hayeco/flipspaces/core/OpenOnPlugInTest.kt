@@ -55,4 +55,20 @@ class OpenOnPlugInTest {
         assertTrue(OpenOnPlugIn.notOpenedLine(12).contains("display 12"))
         assertTrue(OpenOnPlugIn.chosenLine(false).contains("off"))
     }
+
+    @Test
+    fun aSpaceClosedByARePlugComesBack() {
+        // Vladyslav's VITURE Pro: display 172 removed at 16:48:18.861, display 175 added at 16:48:20.670.
+        val closed = 1_000_000L
+        assertTrue(OpenOnPlugIn.replugBack(closed, closed + 1_809))
+        assertTrue(OpenOnPlugIn.replugBack(closed, closed + OpenOnPlugIn.REPLUG_BACK_MS))
+        assertFalse(OpenOnPlugIn.replugBack(closed, closed + OpenOnPlugIn.REPLUG_BACK_MS + 1))
+        assertFalse(OpenOnPlugIn.replugBack(null, closed))
+        assertFalse(OpenOnPlugIn.replugBack(closed, closed - 1))
+        // With the switch off it goes ahead as a Space that slipped off does.
+        for (branch in OpenOnPlugIn.OPENING) {
+            assertTrue(branch.name, OpenOnPlugIn.checkGoesAhead(on = false, branch = branch, slippedBack = OpenOnPlugIn.replugBack(closed, closed + 1_809)))
+        }
+        assertTrue(OpenOnPlugIn.replugLine(175, 1_809).contains("display 175"))
+    }
 }

@@ -86,6 +86,13 @@ object GlassesAutoOpen {
      */
     private var slippedFrom: Int? = null
 
+    /**
+     * 1.6.77: when a Space on the glasses last closed because their display went ([spaceClosedForUnplug]). Kept through
+     * [reset], so a display that comes straight back (the glasses' own 2D / 3D switch re-plugs it) opens the Space again
+     * even with "Open on the glasses when plugged in" off ([com.hayeco.flipspaces.core.OpenOnPlugIn.replugBack]).
+     */
+    private var spaceClosedForUnplugMs: Long? = null
+
     /** 1.6.34: the glasses' display whose Space start Android refused while Shizuku waited for the user's allow. */
     private var shizukuAskedFor: Int? = null
 
@@ -210,6 +217,11 @@ object GlassesAutoOpen {
         schedule()
     }
 
+    /** 1.6.77: the Space closed because its glasses display went; one that comes back soon opens it again. */
+    fun spaceClosedForUnplug() {
+        spaceClosedForUnplugMs = android.os.SystemClock.elapsedRealtime()
+    }
+
     /** The glasses went away: the next plug-in opens them again, and starts hands again (0.5.0). */
     fun reset() {
         opened.clear()
@@ -297,12 +309,20 @@ object GlassesAutoOpen {
         val branch = PlugInCheck.decide(facts)
         // Unreleased (the Beam Pro tester): with "Open on the glasses when plugged in" off a plug-in opens nothing, so the
         // glasses keep showing the phone or its own glasses mode. A Space opened by hand that slipped off still goes back.
-        val slippedBack = display != null && display.id == slippedFrom
+        val now = android.os.SystemClock.elapsedRealtime()
+        val replugBack = display != null && com.hayeco.flipspaces.core.OpenOnPlugIn.replugBack(spaceClosedForUnplugMs, now)
+        val slippedBack = display != null && (display.id == slippedFrom || replugBack)
         if (!com.hayeco.flipspaces.core.OpenOnPlugIn.checkGoesAhead(GlassesReadyService.openOnPlugIn(context), branch, slippedBack)) {
             log(com.hayeco.flipspaces.core.OpenOnPlugIn.notOpenedLine(display?.id))
             return
         }
-        if (branch in com.hayeco.flipspaces.core.OpenOnPlugIn.OPENING) slippedFrom = null
+        if (branch in com.hayeco.flipspaces.core.OpenOnPlugIn.OPENING) {
+            if (replugBack && !GlassesReadyService.openOnPlugIn(context)) {
+                log(com.hayeco.flipspaces.core.OpenOnPlugIn.replugLine(display.id, now - (spaceClosedForUnplugMs ?: now)))
+            }
+            slippedFrom = null
+            spaceClosedForUnplugMs = null
+        }
         log(PlugInCheck.line(branch, facts) + " (Shizuku ${shizuku.name}, opener ${opener.name})")
         when (branch) {
             PlugInBranch.NO_GLASSES -> {
