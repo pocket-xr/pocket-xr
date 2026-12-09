@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -172,11 +174,13 @@ fun PhoneScreen(
                 }
             }
             item { Header(connected) }
+            // 1.6.80 (a vivo X300 Ultra in Russian: text past the frames' edges): at least 52 dp tall rather than exactly, so
+            // a longer label or a larger font size wraps inside the button instead of being cut at its edges.
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(onClick = onOpenTrackpad, modifier = Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp)) { Text(stringResource(R.string.home_open_trackpad)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                    Button(onClick = onOpenTrackpad, modifier = Modifier.weight(1f).heightIn(min = 52.dp).fillMaxHeight(), shape = RoundedCornerShape(26.dp)) { Text(stringResource(R.string.home_open_trackpad), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                     if (connected) {
-                        OutlinedButton(onClick = onOpenHome, modifier = Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp)) { Text(stringResource(R.string.home_show_on_glasses)) }
+                        OutlinedButton(onClick = onOpenHome, modifier = Modifier.weight(1f).heightIn(min = 52.dp).fillMaxHeight(), shape = RoundedCornerShape(26.dp)) { Text(stringResource(R.string.home_show_on_glasses), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                     }
                 }
             }
