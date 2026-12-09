@@ -579,7 +579,7 @@ object HeadTracker {
         gestures.tapsReadable = source.measuresAccel
         if (source.measuresAccel || saidNoTapsFor === source) return
         saidNoTapsFor = source
-        Log.i(TAG, "taps on the glasses: $label sends a head pose without its accelerometer, so taps cannot be read; a quick left and right head shake still recenters, and the Pocket XR Glasses Bridge reads taps")
+        Log.i(TAG, "taps on the glasses: $label sends a head pose without its accelerometer, so taps cannot be read; a quick left and right head shake still recenters")
         GlassesNotice.post(FlipSpacesApp.text(R.string.head_taps_need_bridge), 10_000L)
     }
 
