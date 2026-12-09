@@ -408,6 +408,13 @@ object PanelHost {
 
     val ready: Boolean get() = host != null
 
+    /**
+     * 1.6.78 (issue #273): the last [open] that failed failed for good (Shizuku as root,
+     * [com.hayeco.flipspaces.core.spatial.PanelCaller]), so it is not retried. Set on the calls' thread before its done.
+     */
+    @Volatile var lastFailurePermanent = false
+        private set
+
     /** Shown to the user (a window's problem line); resolved when it is shown, in the app's language. */
     private fun notConnected(): String = FlipSpacesApp.text(R.string.panel_service_not_connected)
 
@@ -430,6 +437,7 @@ object PanelHost {
     ) {
         calls.execute {
             val gen = generation
+            lastFailurePermanent = false
             val h = host ?: return@execute done(null, notConnected(), gen).also {
                 Log.w(PANEL_TAG, "create for $label (try $attempt) failed: the panel service is not connected")
             }
@@ -443,6 +451,9 @@ object PanelHost {
                 if (id < 0) {
                     val why = h.lastError()
                     Log.w(PANEL_TAG, "create for $label (try $attempt) failed: Creating the panel display failed: $why")
+                    // 1.6.78 (a tester on a VITURE neckband, issue #273): Shizuku as root can open no window; said plainly, not retried.
+                    lastFailurePermanent = com.hayeco.flipspaces.core.spatial.PanelCaller.isRootRefusal(why)
+                    if (lastFailurePermanent) return@execute done(null, FlipSpacesApp.text(R.string.panel_shizuku_root), gen)
                     return@execute done(null, FlipSpacesApp.text(R.string.panel_create_display_failed, why.toString()), gen)
                 }
                 panelDisplayIds += id

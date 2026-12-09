@@ -5030,7 +5030,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 if (id == null) {
                     val err = error ?: str(R.string.space_unknown_error)
                     p.surfaceFresh = false
-                    p.state = PanelRecovery.afterFailure(attempt, err, SystemClock.uptimeMillis())
+                    // 1.6.78 (issue #273): Shizuku as root fails every try alike, so the window shows why at once.
+                    p.state = PanelRecovery.afterFailure(attempt, err, SystemClock.uptimeMillis(), permanent = PanelHost.lastFailurePermanent)
                     Log.w(PANEL_TAG, "panel ${p.panel.id} ${p.panel.label}: ${p.status}")
                     problem = err
                     return@open
