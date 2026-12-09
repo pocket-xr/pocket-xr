@@ -69,6 +69,9 @@
     <string name="space_delay_hint_save">Move the delay on the phone until the line stays put, then Save run</string>
     <string name="space_level_hint">Level: tilt your head until the green line lies on a level edge at eye height</string>
     <string name="space_level_hint_save">Hold still, then tap Save level on the phone</string>
+    <!-- 1.6.78: shown once while no gyro bias is saved for the glasses (RestHint) -->
+    <string name="space_rest_hint">Lay the glasses flat and still for 5 seconds to calibrate them. It\'s only needed once.</string>
+    <string name="space_rest_calibrated">Calibrated</string>
     <string name="space_app_no_window">That app has no window to open</string>
     <!-- %1$s: preset name, %2$s: its apps -->
     <string name="space_preset_saved">Saved %1$s: %2$s</string>

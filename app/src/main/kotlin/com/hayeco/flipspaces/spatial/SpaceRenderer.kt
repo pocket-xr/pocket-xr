@@ -724,7 +724,36 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             spaceNotice = it
             spaceNoticeUntilMs = nowMs + NOTE_LINE_MS
         }
-        return spaceNotice?.takeIf { nowMs < spaceNoticeUntilMs } ?: viewPlan?.needsGlasses?.takeIf { nowMs < viewHintUntilMs }
+        val rest = restHintLine(nowMs)
+        return spaceNotice?.takeIf { nowMs < spaceNoticeUntilMs } ?: viewPlan?.needsGlasses?.takeIf { nowMs < viewHintUntilMs } ?: rest
+    }
+
+    /**
+     * 1.6.78 (a tester's XREAL Air 2 Pro: the picture drifted on a first session, no gyro bias saved yet): while no static
+     * gyro bias is known for the glasses, a hint to lay them flat and still once, and "Calibrated" when it is learned
+     * ([com.hayeco.flipspaces.core.spatial.RestHint]). Below the other notices, which go first.
+     */
+    private var restHint = com.hayeco.flipspaces.core.spatial.RestHint.State()
+    private val restHintText by lazy { str(R.string.space_rest_hint) }
+    private val restCalibratedText by lazy { str(R.string.space_rest_calibrated) }
+
+    private fun restHintLine(nowMs: Long): String? {
+        val was = restHint
+        restHint = com.hayeco.flipspaces.core.spatial.RestHint.next(was, nowMs, HeadTracker.tracking, HeadTracker.learnsStaticBias, HeadTracker.staticBiasKnown, HeadTracker.lyingStill)
+        if (restHint.line != was.line) Log.i(tag, when (restHint.line) {
+            com.hayeco.flipspaces.core.spatial.RestHint.Line.HINT -> "rest hint shown (${restHint.shows} of ${com.hayeco.flipspaces.core.spatial.RestHint.MAX_SHOWS}): no static gyro bias known for these glasses yet"
+            com.hayeco.flipspaces.core.spatial.RestHint.Line.CALIBRATED -> "rest hint cleared: static gyro bias learned; \"Calibrated\" shown"
+            com.hayeco.flipspaces.core.spatial.RestHint.Line.NONE -> when {
+                was.line == com.hayeco.flipspaces.core.spatial.RestHint.Line.CALIBRATED -> "rest hint: \"Calibrated\" done"
+                restHint.done -> "rest hint cleared: static gyro bias learned"
+                else -> "rest hint cleared: ${if (HeadTracker.tracking) "shown for ${com.hayeco.flipspaces.core.spatial.RestHint.SHOW_MS / 1000} s" else "head tracking stopped"}"
+            }
+        })
+        return when (restHint.line) {
+            com.hayeco.flipspaces.core.spatial.RestHint.Line.HINT -> restHintText
+            com.hayeco.flipspaces.core.spatial.RestHint.Line.CALIBRATED -> restCalibratedText
+            com.hayeco.flipspaces.core.spatial.RestHint.Line.NONE -> null
+        }
     }
 
     /** 0.5.22: a short confirmation, head locked below the view, until [spaceNoticeUntilMs] (the Glasses warp switch). */

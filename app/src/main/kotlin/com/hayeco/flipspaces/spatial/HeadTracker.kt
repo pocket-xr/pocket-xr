@@ -437,6 +437,24 @@ object HeadTracker {
     val lyingStill: Boolean get() = pose?.still == true
 
     /**
+     * 1.6.78 (a tester's XREAL Air 2 Pro: the picture drifted on a first session, no gyro bias saved yet): whether the
+     * fusion knows the glasses' static gyro bias (saved, or measured lying still this session), for the Space's hint to
+     * lay them flat ([com.hayeco.flipspaces.core.spatial.RestHint]).
+     */
+    @Volatile var staticBiasKnown = false
+        private set
+
+    /**
+     * 1.6.78: the source streaming now measures a real gyro (and accelerometer), so lying still teaches the fusion its
+     * bias. First generation VITURE glasses read directly send their own finished angles, from which the gyro is
+     * made: nothing to learn there, and no hint. Set on the head reader's thread as reports come.
+     */
+    @Volatile private var rawGyroSource = false
+
+    /** 1.6.78: a static bias is learned lying still on this source, unless the test-only legacy rules run. */
+    val learnsStaticBias: Boolean get() = rawGyroSource && !settings.legacyBias
+
+    /**
      * 0.5.10: the pose at [presentNs] (System.nanoTime), the time the frame being drawn reaches the
      * eyes ([com.hayeco.flipspaces.core.spatial.FramePacer]): the newest sample, on the phone's clock
      * ([ImuClock]), turned on by the smoothed gyro rate to that time. During a pause in the stream
@@ -735,6 +753,8 @@ object HeadTracker {
             old?.let(fusion::offerOldBias)
             Log.i(TAG, "head fusion: no static gyro bias saved yet" + (old?.let { b -> " (0.5.14's saved bias %.5f, %.5f, %.5f rad/s is offered: taken once this session's worn x and z come within %.4f rad/s of it)".format(java.util.Locale.ROOT, b.x, b.y, b.z, settings.oldBiasConfirm) } ?: "") + "; learning it while worn, or on a table")
         }
+        // 1.6.78 (a tester's XREAL Air 2 Pro: the picture drifted on a first session): for the Space's lay-flat hint.
+        staticBiasKnown = fusion.staticBias != null
         Log.i(TAG, com.hayeco.flipspaces.core.spatial.LevelCalibration.line(settings.mountRollDeg, settings.mountPitchDeg, store.levelCalibrated, store.model))
         // Once per start: the glasses were found as eth interfaces and handled one way or another.
         var ethernetTried = false
@@ -1538,6 +1558,7 @@ object HeadTracker {
                 fused.clear()
                 val tapsOn = glassesTaps
                 if (tapsOn) tapsUnreadable(source, label)
+                rawGyroSource = source.measuresAccel
                 for (ri in 0 until reports.size) {
                     val r = reports[ri]
                     if (r.type != ImuReportType.IMU) continue
@@ -1590,6 +1611,10 @@ object HeadTracker {
                             fusion.staticBias?.let { b -> appContext?.let { c -> SpaceStore(c).staticGyroBias = b } }
                         }
                     }
+                    // 1.6.78 (a tester's XREAL Air 2 Pro: the picture drifted on a first session): a static bias measured (or
+                    // the old key confirmed) clears the Space's lay-flat hint at once, not at the next 10 s save.
+                    val known = fusion.staticBias != null
+                    if (known != staticBiasKnown) staticBiasKnown = known
                     // 0.5.17: once, when rested yaw windows agreed and the yaw guard grew.
                     fusion.yawGuardLine?.let { line ->
                         if (line != loggedYawGuard) {
