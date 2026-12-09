@@ -1654,9 +1654,11 @@
     <string name="tour_shizuku">Shizuku</string>
     <string name="tour_shizuku_what">A free app Pocket XR uses to give each app its own floating window. Without it, apps open as ordinary desktop windows.</string>
     <string name="tour_shizuku_not_installed">Not installed yet.</string>
-    <string name="tour_shizuku_not_running">Installed, but not running. Open Shizuku and start it; its own app shows how. After the phone restarts, start it again.</string>
+    <string name="tour_shizuku_not_running">Installed, but not running. The first time, start it with Wireless debugging like this.</string>
     <string name="tour_shizuku_no_permission">Running. Now allow Pocket XR to use it.</string>
     <string name="tour_shizuku_ready">Ready.</string>
+    <string name="tour_shizuku_root">Running as root. On this version of Android root can\'t open app windows, so start Shizuku with Wireless debugging instead.</string>
+    <string name="tour_shizuku_root_start">Open Shizuku and tap Start under Start via Wireless debugging, not the Start for rooted devices.</string>
     <string name="tour_shizuku_get">Get Shizuku</string>
     <string name="tour_shizuku_open">Open Shizuku</string>
     <string name="tour_shizuku_allow">Allow Pocket XR</string>

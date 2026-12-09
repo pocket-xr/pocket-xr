@@ -33,6 +33,15 @@ object ShizukuBridge {
         return if (granted) ShizukuStatus.READY else ShizukuStatus.NO_PERMISSION
     }
 
+    /**
+     * 1.6.79: the uid Shizuku's server runs as (0 for root, 2000 for the shell after wireless debugging), or null when it
+     * is not running or did not say. Shizuku sends it as Pocket XR binds, so no permission is needed (Shizuku 11 and up).
+     */
+    fun uid(): Int? {
+        if (!runCatching { Shizuku.pingBinder() }.getOrDefault(false)) return null
+        return runCatching { Shizuku.getUid() }.getOrNull()?.takeIf { it >= 0 }
+    }
+
     /** Shows Shizuku's own permission prompt. */
     fun requestPermission() {
         runCatching { Shizuku.requestPermission(REQUEST_CODE) }
