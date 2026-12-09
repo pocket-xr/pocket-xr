@@ -1265,9 +1265,11 @@
     <string name="tour_shizuku">Shizuku</string>
     <string name="tour_shizuku_what">Pocket XR이 앱마다 떠 있는 창을 따로 만들어 주는 데 쓰는 무료 앱이에요. 없으면 앱이 일반 데스크톱 창으로 열려요.</string>
     <string name="tour_shizuku_not_installed">아직 설치되지 않았어요.</string>
-    <string name="tour_shizuku_not_running">설치됐지만 실행 중이 아니에요. Shizuku를 열어 시작하세요. 방법은 Shizuku 앱에서 알려 줘요. 휴대전화를 다시 시작한 뒤에는 Shizuku도 다시 시작해야 해요.</string>
+    <string name="tour_shizuku_not_running">설치됐지만 실행 중이 아니에요. 처음에는 아래처럼 무선 디버깅으로 시작하세요.</string>
     <string name="tour_shizuku_no_permission">실행 중이에요. 이제 Pocket XR이 사용하도록 허용하세요.</string>
     <string name="tour_shizuku_ready">준비됐어요.</string>
+    <string name="tour_shizuku_root">루트로 실행 중이에요. 이 Android 버전에서는 루트로 앱 창을 열 수 없으니 무선 디버깅으로 Shizuku를 시작하세요.</string>
+    <string name="tour_shizuku_root_start">Shizuku를 열고 루팅된 기기용 시작이 아닌 ‘무선 디버깅을 통해 시작’ 아래의 시작을 탭하세요.</string>
     <string name="tour_shizuku_get">Shizuku 받기</string>
     <string name="tour_shizuku_open">Shizuku 열기</string>
     <string name="tour_shizuku_allow">Pocket XR 허용</string>
