@@ -444,8 +444,15 @@ object HeadTracker {
     @Volatile var staticBiasKnown = false
         private set
 
-    /** 1.6.78: every source this tracker reads learns a static bias lying still, unless the test-only legacy rules run. */
-    val learnsStaticBias: Boolean get() = !settings.legacyBias
+    /**
+     * 1.6.78: the source streaming now measures a real gyro (and accelerometer), so lying still teaches the fusion its
+     * bias. First generation VITURE glasses read directly send their own finished angles, from which the gyro is
+     * made: nothing to learn there, and no hint. Set on the head reader's thread as reports come.
+     */
+    @Volatile private var rawGyroSource = false
+
+    /** 1.6.78: a static bias is learned lying still on this source, unless the test-only legacy rules run. */
+    val learnsStaticBias: Boolean get() = rawGyroSource && !settings.legacyBias
 
     /**
      * 0.5.10: the pose at [presentNs] (System.nanoTime), the time the frame being drawn reaches the
@@ -1540,6 +1547,7 @@ object HeadTracker {
                 fused.clear()
                 val tapsOn = glassesTaps
                 if (tapsOn) tapsUnreadable(source, label)
+                rawGyroSource = source.measuresAccel
                 for (ri in 0 until reports.size) {
                     val r = reports[ri]
                     if (r.type != ImuReportType.IMU) continue
