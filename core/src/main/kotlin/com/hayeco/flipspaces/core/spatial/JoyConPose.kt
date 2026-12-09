@@ -16,6 +16,13 @@ import kotlin.math.sqrt
  * y to the left, z out of the face, right handed, the accelerometer reading up as positive. Pointed forward with the
  * face up like a remote, that is the OpenXR frame (x right, y up, z back) with x' = -y, y' = z and z' = -x.
  *
+ * [upright]: held like a VR controller instead, upright in the fist, shoulder button end up and the face (stick and
+ * buttons) toward you, as a Quest controller is held. Then forward is out of the back, up the shoulder end and right the
+ * Joy-Con's own right, the same for both hands: x' = -y, y' = x, z' = z. Tipping the top forward aims lower, and tilting
+ * it in or out only rolls the controller, as on a Quest. 4 December 2026: in the remote frame it pointed 70 to 80 degrees
+ * up. 5 December 2026: the glasses camera showed Mike holding both faces toward him, where the first upright frame took
+ * the rail as forward (faces turned in), so tilting the tops inward turned both aims about 18 degrees inward.
+ *
  * - **Gyro drift** is learned whenever the Joy-Con lies still for a second, and can be handed back next time
  *   ([biasRadS], [restoreBias]), so a Joy-Con starts true.
  * - **Gravity** keeps pitch and roll true, but a swing's own push looks like gravity, so the pull fades away as the
@@ -23,7 +30,7 @@ import kotlin.math.sqrt
  * - **Yaw** has nothing to keep it true. [align] lines the Joy-Con up with the head the first time it is held level
  *   and still, and afterwards takes out large slow drift, half a degree a second at most. [recentre] lines it up at once.
  */
-class JoyConPose(@Suppress("unused") private val right: Boolean) {
+class JoyConPose(val right: Boolean, val upright: Boolean = false) {
     private var attitude = Quat.IDENTITY
     private var yawFix = Quat.IDENTITY
     private var bias = Vec3(0f, 0f, 0f)
@@ -67,14 +74,37 @@ class JoyConPose(@Suppress("unused") private val right: Boolean) {
         bias = clampBias(saved)
     }
 
+    /** The drift in the remote frame, whatever [upright] is, so a kept drift stays true if the grip changes. */
+    val biasRemoteRadS: Vec3 get() = remote(sensor(bias))
+
+    /** The drift kept by [biasRemoteRadS]. */
+    fun restoreRemoteBias(saved: Vec3) {
+        val s = Vec3(-saved.z, -saved.x, saved.y)
+        bias = clampBias(body(s.x, s.y, s.z))
+    }
+
+    /** A sensor vector ([gx] [gy] [gz] order, the sensors' own axes) in this pose's body frame. */
+    fun body(x: Float, y: Float, z: Float): Vec3 = when {
+        !upright -> Vec3(-y, z, -x)
+        else -> Vec3(-y, x, z)
+    }
+
+    /** Back from the body frame to the sensors' axes. */
+    private fun sensor(v: Vec3): Vec3 = when {
+        !upright -> Vec3(-v.z, -v.x, v.y)
+        else -> Vec3(v.y, -v.x, v.z)
+    }
+
+    private fun remote(s: Vec3): Vec3 = Vec3(-s.y, s.z, -s.x)
+
     /**
      * One sample, in the sensors' own axes: [gx], [gy], [gz] in radians per second, [ax], [ay], [az] in g. [dt] is the
      * time since the last sample, in seconds.
      */
     fun update(gx: Float, gy: Float, gz: Float, ax: Float, ay: Float, az: Float, dt: Float) {
         if (dt <= 0f || dt > MAX_DT_S) return
-        val gyro = Vec3(-gy, gz, -gx)
-        val accel = Vec3(-ay, az, -ax)
+        val gyro = body(gx, gy, gz)
+        val accel = body(ax, ay, az)
         val length = accel.length
         aliveS += dt
 

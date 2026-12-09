@@ -182,8 +182,11 @@ object HandFeed {
         }
         SpaceSession.hands = update.hands
         SpaceSession.handsCapturedAtMs = capturedAtMs
-        // PC VR: the hands go to SteamVR as well, with the Space's own ray and pinch.
-        if (com.hayeco.flipspaces.pcvr.PcVrSession.isOpen) com.hayeco.flipspaces.pcvr.PcVrHands.store(frame, capturedAtMs, update.hands)
+        // 6DoF Joy-Cons: a hand holding a Joy-Con gives it its place (PC VR and OpenXR games).
+        val heldHands = com.hayeco.flipspaces.openxr.OpenXrPads.handsSeen(frame, capturedAtMs, update.hands)
+        // PC VR: the free hands go to SteamVR as well, with the Space's own ray and pinch; not one a Joy-Con took.
+        if (com.hayeco.flipspaces.pcvr.PcVrSession.isOpen) com.hayeco.flipspaces.pcvr.PcVrHands.store(
+            frame, capturedAtMs, update.hands, heldHands, com.hayeco.flipspaces.openxr.OpenXrPads.wantsHands())
         // Only on a change: an unchanged "no hand" posted every frame redrew the pointer overlay
         // 25 times a second for nothing.
         if (update.status != lastStatus) {

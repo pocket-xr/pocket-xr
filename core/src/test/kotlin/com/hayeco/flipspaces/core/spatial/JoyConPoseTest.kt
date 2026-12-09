@@ -265,4 +265,69 @@ class JoyConStickTest {
         val (sx, _) = JoyConStick.shape(0.2f, 0f)
         assertTrue("$sx", sx > 0f && sx < 0.15f)
     }
+
+    private fun upright(right: Boolean, ax: Float, ay: Float, az: Float) = JoyConPose(right, upright = true).apply {
+        repeat(400) { update(0f, 0f, 0f, ax, ay, az, 0.005f) }
+    }
+
+    @Test
+    fun `held upright like a VR controller it points level and forward, both hands`() {
+        for (right in listOf(true, false)) {
+            // Shoulder button end up: x reads up.
+            val pose = upright(right, 1f, 0f, 0f)
+            val forward = pose.orientation.rotate(Vec3(0f, 0f, -1f))
+            val up = pose.orientation.rotate(Vec3(0f, 1f, 0f))
+            assertTrue("right=$right forward $forward", abs(forward.y) < 0.02f && abs(forward.z + 1f) < 0.02f)
+            assertTrue("right=$right up $up", up.y > 0.98f)
+        }
+    }
+
+    @Test
+    fun `held upright the back is forward, so tipping the top forward points it down`() {
+        for (right in listOf(true, false)) {
+            // Top tipped forward a quarter turn: the face, toward you before, now looks up.
+            val forward = upright(right, 0f, 0f, 1f).orientation.rotate(Vec3(0f, 0f, -1f))
+            assertTrue("right=$right forward $forward", forward.y < -0.98f)
+        }
+    }
+
+    @Test
+    fun `held upright tilting the top inward only rolls it, the aim stays forward`() {
+        for (right in listOf(true, false)) {
+            // Top tilted a quarter turn to the left: the Joy-Con's left side (+y) now looks down.
+            val pose = upright(right, 0f, -1f, 0f)
+            val forward = pose.orientation.rotate(Vec3(0f, 0f, -1f))
+            val up = pose.orientation.rotate(Vec3(0f, 1f, 0f))
+            assertTrue("right=$right forward $forward", abs(forward.z + 1f) < 0.02f)
+            assertTrue("right=$right up $up", up.x < -0.98f)
+        }
+    }
+
+    @Test
+    fun `held upright a turn about its length turns it left`() {
+        for (right in listOf(true, false)) {
+            val pose = upright(right, 1f, 0f, 0f)
+            val steps = 200
+            val rate = (PI / 2).toFloat() / (steps * 0.005f)
+            // Counterclockwise seen from above is positive about x, which points up.
+            repeat(steps) { pose.update(rate, 0f, 0f, 1f, 0f, 0f, 0.005f) }
+            val forward = pose.orientation.rotate(Vec3(0f, 0f, -1f))
+            assertTrue("right=$right forward $forward", forward.x < -0.95f)
+        }
+    }
+
+    @Test
+    fun `a kept drift reads back the same in either grip`() {
+        val saved = Vec3(0.01f, -0.02f, 0.03f)
+        for (pose in listOf(JoyConPose(true), JoyConPose(true, upright = true), JoyConPose(false, upright = true))) {
+            pose.restoreRemoteBias(saved)
+            val back = pose.biasRemoteRadS
+            assertEquals(saved.x, back.x, 1e-6f)
+            assertEquals(saved.y, back.y, 1e-6f)
+            assertEquals(saved.z, back.z, 1e-6f)
+        }
+        // And the remote frame's drift is what biasRadS gave before.
+        val flat = JoyConPose(true).apply { restoreRemoteBias(saved) }
+        assertEquals(saved.x, flat.biasRadS.x, 1e-6f)
+    }
 }

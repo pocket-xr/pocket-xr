@@ -553,7 +553,9 @@ object GlassesCameraProvider {
             // PC VR is the exception: its hands go to SteamVR (8 November 2026: pinching did nothing there).
             // PC VR with both Joy-Cons in hand needs no hands either: about 0.6 W (9 November 2026, measured as the
             // phone's charge current with the hand model on and off). Setting one down wakes it.
-            if (SpaceSession.gameOwnsGlasses && (!com.hayeco.flipspaces.pcvr.PcVrSession.isOpen || com.hayeco.flipspaces.openxr.OpenXrPads.bothHeld())) {
+            // Except while a held Joy-Con takes its place from the camera (OpenXrPads.wantsHands, 3 December 2026).
+            if (SpaceSession.gameOwnsGlasses && !com.hayeco.flipspaces.openxr.OpenXrPads.wantsHands() &&
+                (!com.hayeco.flipspaces.pcvr.PcVrSession.isOpen || com.hayeco.flipspaces.openxr.OpenXrPads.bothHeld())) {
                 if (!pausedForGame) {
                     pausedForGame = true
                     Log.i(TAG, "Hand model paused: a game has the glasses")
@@ -604,6 +606,8 @@ object GlassesCameraProvider {
             var preparedDecodeMs = 0L
             try {
                 val t0 = SystemClock.uptimeMillis()
+                // 5 December 2026: a camera picture a second beside a Joy-Con recording, to set real hands against controllers.
+                item.frame?.let { com.hayeco.flipspaces.openxr.JoyConRecorder.snapshot(item.capturedAtMs, it.data, it.size) }
                 val bitmap = item.decoded ?: try {
                     decoder.decode(item.frame!!)
                 } finally {

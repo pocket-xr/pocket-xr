@@ -30,13 +30,22 @@ object PcVrHands {
     /** Weight of a new frame's joints; the rest is the last smoothed frame. */
     private const val SMOOTH = 0.45f
 
-    /** From the hand feed, while PC VR is open: [capturedAtMs] on the uptime clock. */
-    fun store(frames: List<HandFrame>, capturedAtMs: Long, statuses: Map<HandSide, HandStatus>) {
+    /**
+     * From the hand feed, while PC VR is open: [capturedAtMs] on the uptime clock. [held] marks the frames a Joy-Con
+     * took (OpenXrPads.handsSeen): those are not free hands. While a Joy-Con is taking hands ([joyConsTakeHands]) a hand
+     * with no frame of its own this time is left out too, as it may be the one holding it.
+     */
+    fun store(frames: List<HandFrame>, capturedAtMs: Long, statuses: Map<HandSide, HandStatus>,
+              held: BooleanArray = BooleanArray(0), joyConsTakeHands: Boolean = false) {
         for ((handSide, status) in statuses) {
             if (!status.present) continue
             val r = status.ray ?: continue
             val side = if (handSide == HandSide.LEFT) 0 else 1
-            val frame = frames.firstOrNull { (it.rightHand == true) == (side == 1) } ?: frames.singleOrNull()
+            var index = frames.indexOfFirst { (it.rightHand == true) == (side == 1) }
+            if (index < 0 && frames.size == 1) index = 0
+            if (index >= 0 && held.getOrElse(index) { false }) continue
+            if (index < 0 && joyConsTakeHands) continue
+            val frame = frames.getOrNull(index)
             val hasSkeleton = frame != null && HandSkeleton.fill(frame, camera, scratch)
             synchronized(lock) {
                 val a = ray[side]
