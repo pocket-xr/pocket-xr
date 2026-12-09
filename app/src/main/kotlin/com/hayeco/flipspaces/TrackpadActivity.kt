@@ -912,6 +912,13 @@ class TrackpadActivity : Activity(), PadHost {
             }
             // Unreleased (John Davis): the open Menu follows the focused window.
             screen.refreshDrawerForFocus()
+            // Unreleased (6DoF): Space locked comes and goes with a live 6DoF source, so the open Menu shows it then,
+            // without leaving and opening it again.
+            val sixDofNow = com.hayeco.flipspaces.core.spatial.SixDof.live
+            if (sixDofNow != shownSixDof) {
+                shownSixDof = sixDofNow
+                screen.refreshDrawer()
+            }
             if (unlock.tick(now)) unlocked()
             if (screen.locked) screen.lockProgress(unlock.progress(now), unlock.holding)
             while (true) buzz(SpaceSession.haptics.poll() ?: break)
@@ -1364,6 +1371,9 @@ class TrackpadActivity : Activity(), PadHost {
         ) { openGlassesCheck(model, plugged(), "the Anchor card") }
     }
 
+    /** Unreleased: whether the open Menu was built with a live 6DoF source (Space locked offered). */
+    private var shownSixDof = com.hayeco.flipspaces.core.spatial.SixDof.live
+
     override fun followChosen(mode: FollowMode) {
         if (!mode.available) {
             screen.showToast(getString(R.string.pad_needs_6dof, mode.label))
@@ -1373,7 +1383,7 @@ class TrackpadActivity : Activity(), PadHost {
         prefs.follow = mode
     }
 
-    override fun currentFollow(): FollowMode = SpaceSession.follow
+    override fun currentFollow(): FollowMode = SpaceSession.follow.inUse
 
     override fun steadyOffered(): Boolean = com.hayeco.flipspaces.core.spatial.SteadyMode.offeredOn(com.hayeco.flipspaces.spatial.SpaceStore(this).model)
     override fun steadyOn(): Boolean = com.hayeco.flipspaces.spatial.GlassesDisplayControl.steadyOn

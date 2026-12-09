@@ -19,7 +19,8 @@ oneway interface IGlassesBridgeCallback {
     /**
      * Motion sensor samples. [hostNs] and [deviceTime] hold n values (deviceTime is the SDK's own stamp, for the logs);
      * [values] holds 6 a sample: gyro x, y, z in rad/s, then accelerometer x, y, z as the SDK gives them, in the sensor's
-     * axes.
+     * axes. Bridge 0.2.0 also sends them for the Luma Ultra beside its pose (before 0.2.0 it sent the pose alone); their
+     * axes and gyro unit there are not known yet, so a reader should check them against the pose.
      */
     void imu(in long[] hostNs, in long[] deviceTime, in float[] values, int n);
 

@@ -62,7 +62,9 @@ class TrackpadPrefs(context: Context) {
         }
 
     var follow: FollowMode
-        get() = FollowMode.entries.firstOrNull { it.name == prefs.getString(KEY_FOLLOW, null) && it.available } ?: FollowMode.BODY_ANCHOR
+        // Unreleased (6DoF): the choice is kept even while no 6DoF source is live (the glasses not yet plugged in when
+        // Pocket XR starts); until one is, Space locked draws as Body Anchor ([FollowMode.inUse]).
+        get() = FollowMode.entries.firstOrNull { it.name == prefs.getString(KEY_FOLLOW, null) } ?: FollowMode.BODY_ANCHOR
         set(value) {
             prefs.edit().putString(KEY_FOLLOW, value.name).apply()
         }

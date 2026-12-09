@@ -580,8 +580,24 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var headPos = com.hayeco.flipspaces.core.spatial.Vec3.ZERO
 
     private fun headPositionAt(presentNs: Long, hoverLocked: Boolean): com.hayeco.flipspaces.core.spatial.Vec3 =
-        if (follow.mode != com.hayeco.flipspaces.core.spatial.FollowMode.SPACE_LOCKED || ultrawide || hoverLocked) com.hayeco.flipspaces.core.spatial.Vec3.ZERO
+        if (hoverLocked || (!roomHeldCanvas && (follow.mode != com.hayeco.flipspaces.core.spatial.FollowMode.SPACE_LOCKED || ultrawide))) com.hayeco.flipspaces.core.spatial.Vec3.ZERO
         else HeadPositionFeed.positionAt(presentNs) ?: com.hayeco.flipspaces.core.spatial.Vec3.ZERO
+
+    /**
+     * Unreleased (6DoF on glasses that do not hold a picture themselves, the VITURE Luma Ultra first): in the glasses'
+     * wide mode with Pocket XR's own 6DoF source streaming ([HeadPositionFeed.holdsCanvas]), Pocket XR holds the wide
+     * canvas in the room itself, with the head's turn and position, instead of drawing it fixed and leaving the hold to
+     * the glasses. Never in XREAL's Steady mode, where the glasses' own anchor holds it (it would move twice).
+     */
+    private val roomHeldCanvas: Boolean
+        get() = ultrawide && HeadPositionFeed.holdsCanvas && !GlassesDisplayControl.steadyOn
+
+    /**
+     * Unreleased (docs/6DOF-PLAN.md, the near limit): with a 6DoF source the head can lean into a window, so anything
+     * nearer the eye than [NEAR_6DOF_M] is clipped rather than filling the view. 3DoF keeps the old near plane.
+     */
+    private fun eyeProjection(): Mat4 =
+        if (HeadPositionFeed.source != null) frustum.projection(near = NEAR_6DOF_M) else frustum.projection()
 
     /** 1.4.0: the view for a head turned [q] at [pos]: the room moved by -pos, then turned back. Rotation only at zero. */
     private fun viewOf(q: Quat, pos: com.hayeco.flipspaces.core.spatial.Vec3): Mat4 =
@@ -1230,6 +1246,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
         /** The glasses' 3D distance the Space draws for, metres, for a game's eye views ([com.hayeco.flipspaces.openxr.OpenXrRuntimeService]). */
         @Volatile var screenDistanceM: Float = com.hayeco.flipspaces.core.spatial.ScreenDistance.DEFAULT_M
+
+        /** Unreleased: the near limit with a 6DoF source (docs/6DOF-PLAN.md, about 25 cm). */
+        const val NEAR_6DOF_M = 0.25f
     }
 
     override fun onDrawFrame(gl: GL10?) {
@@ -1335,8 +1354,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // 1.4.3: level, so glasses lying upside down when the Space opens again cannot turn the canvas over.
             canvasPose = com.hayeco.flipspaces.core.spatial.SteadyMode.levelCanvas(live)
         }
-        val tracked = if (ultrawide) canvasPose else live
-        follow.mode = SpaceSession.follow
+        val tracked = if (ultrawide && !roomHeldCanvas) canvasPose else live
+        follow.mode = SpaceSession.follow.inUse
         follow.rate = if (headScrollOn) com.hayeco.flipspaces.core.spatial.HeadScroll.FOLLOW_RATE else com.hayeco.flipspaces.core.spatial.FollowView.FOLLOW_RATE
         follow.update(tracked, nowMs)
         scrollHead(live, nowMs)
@@ -1562,7 +1581,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 // 0.5.57: on the clock, the scene for the glasses refresh the coming frame is posed for.
                 val scenePresent = if (onClock) frameClock.plan(System.nanoTime(), clockBudgetNs())?.let { it.poseNs + glassesNs } ?: presentNs
                 else late.plan(System.nanoTime(), fence.lockNs)?.let { fence.snap(it.presentNs + fenceExtra(it)) + glassesNs } ?: presentNs
-                val sceneHead = if (hoverLocked || ultrawide) head else HeadView.pose(follow.relative(HeadTracker.renderPose(scenePresent, record = false)), manualYaw)
+                val sceneHead = if (hoverLocked || (ultrawide && !roomHeldCanvas)) head else HeadView.pose(follow.relative(HeadTracker.renderPose(scenePresent, record = false)), manualYaw)
                 this.head = sceneHead
                 eyeWarp.bindScene(slot.index)
                 if (seeThrough) GLES30.glClearColor(0f, 0f, 0f, 1f) else GLES30.glClearColor(0.05f, 0.06f, 0.08f, 1f)
@@ -1572,7 +1591,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 // 0.5.59: the eye buffer holds each eye placed over its whole half, through
                 // the widened projection, so the warp below has the strip beyond the moved picture too (0.5.27 to 0.5.58:
                 // the unmoved picture, which the warp then put in a clipped viewport).
-                drawEyes(frustum.projection(), viewOf(sceneHead, headPositionAt(scenePresent, hoverLocked).also { setHeadPos(it) }), null, sceneHead, hint, frameClockMs)
+                drawEyes(eyeProjection(), viewOf(sceneHead, headPositionAt(scenePresent, hoverLocked).also { setHeadPos(it) }), null, sceneHead, hint, frameClockMs)
                 gpuTimer.end()
                 eyeWarp.sceneSubmitted(slot.index)
                 lateWarp.submitted(slot, sceneHead, scenePresent, System.nanoTime())
@@ -1625,7 +1644,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val poseNs = System.nanoTime()
         // 0.5.57: the frame's stamp, the refresh its pose is for and when the pose was taken, for what the fences say it showed.
         clockPlan?.let { frameClock.record(it.stampNs, it.poseNs, poseNs) }
-        val trackedNow = if (ultrawide) canvasPose else HeadTracker.renderPose(presentNs)
+        val trackedNow = if (ultrawide && !roomHeldCanvas) canvasPose else HeadTracker.renderPose(presentNs)
         head = HeadView.pose(follow.relative(trackedNow), manualYaw)
         this.head = head
         setHeadPos(headPositionAt(presentNs, hoverLocked))
@@ -1643,7 +1662,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             poseToPhotons.add((presentNs - poseNs) / 1e6)
             HeadTracker.newestSampleNs.takeIf { it > 0L }?.let { imuAge.add((poseNs - it) / 1e6) }
         }
-        val projection = frustum.projection()
+        val projection = eyeProjection()
         // 0.5.13: the poses for the top and the bottom row's light time; the
         // picture is drawn through the top one and each vertex blended toward the bottom one by its
         // height ([RowScan]). The middle row keeps the pose above, which hit tests use.
@@ -2952,7 +2971,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     /** 0.5.37: what the Control Center shows now. */
     private fun controlState() = com.hayeco.flipspaces.core.spatial.ControlCenterState(
-        follow = SpaceSession.follow,
+        follow = SpaceSession.follow.inUse,
         windows = layout.panels.size,
         spatialMouse = SpaceSession.padSpatialMouse,
         spatialMouseAvailable = SpaceSession.padSpatialMouseAvailable,

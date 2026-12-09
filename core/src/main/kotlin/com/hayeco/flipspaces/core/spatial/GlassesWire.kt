@@ -402,6 +402,9 @@ class ControlFramer(private val maxBody: Int = 1 shl 20) {
     var droppedBytes = 0L
         private set
 
+    /** Unreleased: each whole message's type and body (bytes, start, length) before it is decoded, for [ControlWatch]. */
+    var rawTap: ((type: Int, bytes: ByteArray, at: Int, n: Int) -> Unit)? = null
+
     fun append(chunk: ByteArray, size: Int = chunk.size): List<ControlMessage> {
         if (len + size > buf.size) buf = buf.copyOf(maxOf(len + size, buf.size * 2))
         System.arraycopy(chunk, 0, buf, len, size)
@@ -420,6 +423,7 @@ class ControlFramer(private val maxBody: Int = 1 shl 20) {
             }
             val total = GlassesControl.HEADER_BYTES + body.toInt()
             if (len - pos < total) break
+            rawTap?.invoke(type, buf, pos + GlassesControl.HEADER_BYTES, body.toInt())
             out += decode(type, pos + GlassesControl.HEADER_BYTES, body.toInt())
             pos += total
         }
@@ -503,5 +507,42 @@ class ControlClock(private val keep: Int = 40) {
     fun reset() {
         samples.clear()
         answers = 0
+    }
+}
+
+/**
+ * Unreleased (docs/6DOF-PLAN.md 2.3): what the glasses send on their control channel, logged where it is new or has
+ * changed, so a tester turning a setting on and off in the glasses' own menu shows which message carries it.
+ *
+ * XREAL's manual says the One series' 6DoF ("Spatial Display") is turned on from the XREAL app or the glasses' menu, and
+ * no public capture of that command was found. Pocket XR never sends a guessed id, so this only listens: each kind of
+ * message (its type, whether it is a request or an answer, and its length) is logged the first time, then again only
+ * when its body changes, up to [maxLines] a link. Heartbeats are skipped. The first [maxBytes] of a body are shown in hex.
+ */
+class ControlWatch(private val maxLines: Int = 200, private val maxBytes: Int = 64) {
+    private val last = HashMap<String, ByteArray>()
+    var lines = 0
+        private set
+    var skipped = 0
+        private set
+
+    /** The line to log for this message, or null when it is a heartbeat, unchanged, or past [maxLines]. */
+    fun see(type: Int, bytes: ByteArray, at: Int, n: Int, nowMs: Long): String? {
+        if (type == GlassesControl.HEARTBEAT) return null
+        val request = n >= 4 && (bytes[at].toInt() and 0x80) != 0
+        val key = "$type/${if (request) "from the glasses" else "answer"}/$n"
+        // The first 4 bytes of an RPC are its id, which counts up: the rest is what is compared.
+        val from = if (type in GlassesControl.RPC_TYPES && n >= 4) at + 4 else at
+        val body = bytes.copyOfRange(from, at + n)
+        val before = last[key]
+        if (before != null && before.contentEquals(body)) return null
+        last[key] = body
+        if (lines >= maxLines) {
+            skipped++
+            return null
+        }
+        lines++
+        val hex = body.take(maxBytes).joinToString(" ") { "%02x".format(it.toInt() and 0xFF) } + if (body.size > maxBytes) " ..." else ""
+        return "control message ${if (before == null) "new" else "changed"} at $nowMs ms: type $type, $key, body $hex"
     }
 }

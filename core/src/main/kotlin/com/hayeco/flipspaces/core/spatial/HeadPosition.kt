@@ -69,6 +69,16 @@ class PositionTrack(
             return
         }
         if (lastRaw == null) offset = -p
+        if (rebasePending && lastRaw != null) {
+            // Unreleased: the source moved its own origin (its recenter). Carry on from the position shown now.
+            val shown = if (holding) held ?: Vec3.ZERO else output(s.tNs, predict = false) ?: Vec3.ZERO
+            offset = shown - p
+            ease = Vec3.ZERO
+            holding = false
+            held = null
+            prevRaw = null
+        }
+        rebasePending = false
         if (holding) {
             val h = held ?: Vec3.ZERO
             ease = h - (p + offset)
@@ -106,6 +116,16 @@ class PositionTrack(
         return output(tNs, predict = live(tNs))
     }
 
+    private var rebasePending = false
+
+    /**
+     * Unreleased: the source is about to move its own origin (the VITURE SDK's recenter). Its next stable sample is
+     * taken as the position shown then, so the jump in its numbers never moves the room.
+     */
+    fun rebase() {
+        rebasePending = true
+    }
+
     /** The current position becomes the origin. */
     fun recentre() {
         val raw = lastRaw ?: return
@@ -127,6 +147,7 @@ class PositionTrack(
         prevRaw = null
         resumes = 0
         unsure = 0
+        rebasePending = false
     }
 
     private fun output(tNs: Long, predict: Boolean): Vec3? {
