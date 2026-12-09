@@ -2841,6 +2841,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 Log.i(tag, a.report.line())
                 // 0.5.25: a press on nothing names the nearest control and how far it was.
                 a.report.missLine?.let { Log.i(tag, it) }
+                // 1.6.78 (issue #313): a press on nothing gives the keys back to the Space, so Ctrl+Alt shortcuts reach it.
+                if (com.hayeco.flipspaces.core.spatial.PanelFocus.spaceTakesKeys(a.report.zone, launcher.isOpen, appOverSpace(), spaceDisplayId)) {
+                    spaceTakeKeys("a press on nothing")
+                }
                 // 0.5.11: a pinch on nothing brings the tucked away Apps button up for a moment.
                 // 0.5.36 (Mike: the Apps button that appears when looking down can be removed): never brought up.
                 if (APPS_BUTTON && a.report.zone == null && !launcher.isOpen) {
@@ -3146,7 +3150,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         if (xr.visible(nowMs)) xr.hover(pointerRays(), nowMs)
         if (launcher.isOpen == launcherWasOpen) return
         launcherWasOpen = launcher.isOpen
-        val target = if (launcher.isOpen) spaceDisplayId else focusedPanelId?.let { panels[it]?.displayId } ?: -1
+        // 1.6.78 (issue #313): with the Space holding the keys, it keeps them when the launcher closes.
+        val target = if (launcher.isOpen || spaceKeepsKeys) spaceDisplayId else focusedPanelId?.let { panels[it]?.displayId } ?: -1
         if (target >= 0) PanelHost.focus(target)
     }
 
@@ -3191,9 +3196,26 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private fun keepFocus() {
         val target = PanelFocus.target(
             launcher.isOpen, spaceDisplayId, focusedPanelId?.let { panels[it]?.displayId },
-            appOver = SpaceSession.protectedOver != null || SpaceSession.dexWindowOver != null,
+            appOver = appOverSpace(),
+            spaceKeepsKeys = spaceKeepsKeys,
         )
         focusKeeper.onTrackpadTouch(SystemClock.uptimeMillis(), target)?.let { PanelHost.focus(it, "trackpad touch") }
+    }
+
+    private fun appOverSpace(): Boolean = SpaceSession.protectedOver != null || SpaceSession.dexWindowOver != null
+
+    /**
+     * 1.6.78 (issue #313): the Space's own window holds Android's key focus, after a press on nothing or Ctrl+Alt+arrows,
+     * until a window is clicked again ([focus] with its keys). The trackpad's touches keep it so ([keepFocus]); typing
+     * still goes to the focused window, which the Space hands it on to ([panelKey]).
+     */
+    private var spaceKeepsKeys = false
+
+    private fun spaceTakeKeys(why: String) {
+        focusAfterClick = null
+        if (!spaceKeepsKeys) Log.i(PANEL_TAG, "$why: the Space takes the keys, so Ctrl+Alt shortcuts reach it; typing still goes to the focused window")
+        spaceKeepsKeys = true
+        PanelHost.focus(spaceDisplayId, why) { err -> if (err != null) Log.w(PANEL_TAG, "focus the Space's display $spaceDisplayId ($why): $err") }
     }
 
     /** Unreleased (a tester: desktop-like keyboard shortcuts): Ctrl+Alt and a letter ([com.hayeco.flipspaces.core.spatial.KeyShortcut]). */
@@ -3275,8 +3297,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // A click's focus still waiting for the button's release is for the window left, so it is dropped.
         if (!takeKeys) {
             focusAfterClick = null
+            spaceKeepsKeys = true
             return
         }
+        spaceKeepsKeys = false
         val d = p.displayId ?: return
         // While a mouse's button is still down, the focus waits for its release ([focusAfterClick]).
         if (com.hayeco.flipspaces.pointer.MouseRoute.holding) {

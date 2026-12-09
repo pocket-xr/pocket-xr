@@ -387,11 +387,29 @@ object PanelFocus {
      * focused window's display, away from the app over the Space, and Netflix hides its controls when it loses focus.
      * With an app over the Space ([appOver]) nothing is focused: the trackpad's touches never move focus by themselves.
      */
-    fun target(launcherOpen: Boolean, spaceDisplayId: Int, focusedPanelDisplayId: Int?, appOver: Boolean = false): Int? = when {
+    fun target(
+        launcherOpen: Boolean,
+        spaceDisplayId: Int,
+        focusedPanelDisplayId: Int?,
+        appOver: Boolean = false,
+        spaceKeepsKeys: Boolean = false,
+    ): Int? = when {
         appOver -> null
         launcherOpen -> spaceDisplayId.takeIf { it >= 0 }
+        // 1.6.78: the Space holds the keys ([spaceTakesKeys]); the focused window's typing is handed on to it.
+        spaceKeepsKeys && spaceDisplayId >= 0 -> spaceDisplayId
         else -> focusedPanelDisplayId
     }
+
+    /**
+     * 1.6.78 (Vladyslav, issue #313: the Ctrl+Alt shortcuts "only work when I close a window"; a click on an empty, dark
+     * area of the Space did nothing for them): the shortcuts reach the Space only while its own window has Android's key
+     * focus, and a click into a window gives that window's display the focus. A press on nothing ([zone] null) now gives
+     * the keys back to the Space, as clicking a desktop does, so the shortcuts work again. The focused window keeps its
+     * typing: the Space hands it on. Not while the launcher is open (it has the keys already) or an app is over the Space.
+     */
+    fun spaceTakesKeys(zone: PanelZone?, launcherOpen: Boolean, appOver: Boolean, spaceDisplayId: Int): Boolean =
+        zone == null && !launcherOpen && !appOver && spaceDisplayId >= 0
 
     /**
      * The trackpad's window may take focus only while no Space is up (flat mode drives DeX windows).
