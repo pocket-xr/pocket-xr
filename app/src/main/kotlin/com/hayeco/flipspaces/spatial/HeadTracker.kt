@@ -795,18 +795,19 @@ object HeadTracker {
             // 1.6.42: with the Pocket XR Glasses Bridge installed, VITURE glasses are read through it (VITURE's own SDK, in
             // a separate app: GlassesBridgeLink), whatever the experimental reader's switch says; the Luma Ultra not yet.
             val bridgeTakes = viture != null && GlassesBridgeLink.takes(context, viture.productId)
-            // 1.6.78 (Vladyslav's VITURE Pro): first generation glasses are tracked by this app's own reader even with the
-            // bridge installed; through it their raw gyro drifted ([VitureGen1Protocol.ownReaderTracks]).
-            val ownGen1 = com.hayeco.flipspaces.core.spatial.VitureGen1Protocol.ownReaderTracks(viture?.productId, bridgeTakes)
+            // 1.6.78 (Vladyslav's VITURE Pro): with the experimental switch on, first generation glasses are tracked by this
+            // app's own reader even with the bridge installed; through it their raw gyro drifted ([VitureGen1Protocol.ownReaderTracks]).
+            val vitureSwitch = SpaceStore(context).vitureHeadTracking
+            val ownGen1 = com.hayeco.flipspaces.core.spatial.VitureGen1Protocol.ownReaderTracks(viture?.productId, bridgeTakes, vitureSwitch)
             if (viture != null && bridgeTakes && !ownGen1) {
                 if (!streamBridge(viture, context, fusion, backoff)) return
                 continue
             }
             if (ownGen1 && !loggedGen1Own) {
                 loggedGen1Own = true
-                Log.i(TAG, "head tracking route: VITURE glasses (USB 35CA:%04X, first generation) read by Pocket XR itself, their own angles; the Glasses Bridge only switches 2D and 3D".format(viture!!.productId))
+                Log.i(TAG, "head tracking route: VITURE glasses (USB 35CA:%04X, first generation) read by Pocket XR itself (experimental reader on), their own angles; the Glasses Bridge only switches 2D and 3D".format(viture!!.productId))
             }
-            val vitureOn = SpaceStore(context).vitureHeadTracking || ownGen1
+            val vitureOn = vitureSwitch
             synchronized(vitureReconnect) { vitureReconnect.setEnabled(vitureOn) }
             if (viture != null) {
                 val store = SpaceStore(context)
