@@ -2,6 +2,19 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.80: Labels that fit in every language, and no glasses service at boot
+
+- **Labels stay inside their tiles.** In Control Center a label that is too long for its tile is now drawn a little
+  smaller, and only cut short if it still doesn't fit. Before, some Russian labels ran past the edges. The two big
+  buttons on the phone's home screen grow taller for a long label instead of cutting it off. Reported in a Google Play
+  review from a vivo X300 Ultra.
+- **The Glasses ready service waits until you open Pocket XR.** After a restart it now starts the first time
+  you open Pocket XR, or when Android asks to open it for your glasses. Android 15 refuses some of what
+  that service could start at boot, and Google Play flagged it. If you tapped Exit, Pocket XR now stays closed after a
+  restart too.
+
+Checked with unit tests and builds. Not yet run on a phone with glasses, and not tried on a vivo.
+
 ## 1.6.79: Shizuku set up from the tour, and a warning for Shizuku as root
 
 - **The Shizuku steps are in the tour.** When Shizuku isn't installed or isn't running, the tour's setup checklist
