@@ -854,6 +854,15 @@ object GlassesDisplayControl {
 
     private fun read(l: GlassesNetwork.Duplex) {
         val framer = ControlFramer()
+        // Unreleased (6DoF on the One series with the XREAL Eye): what the glasses send is logged as it changes, so a
+        // tester turning Spatial Display on and off in the glasses' menu shows which message says so. Listening only.
+        if (app?.let { com.hayeco.flipspaces.core.spatial.XrealEye.oneFamily(SpaceStore(it).model) } == true) {
+            val watch = com.hayeco.flipspaces.core.spatial.ControlWatch()
+            val opened = SystemClock.elapsedRealtime()
+            framer.rawTap = { type, bytes, at, n ->
+                watch.see(type, bytes, at, n, SystemClock.elapsedRealtime() - opened)?.let { Log.i(TAG, it) }
+            }
+        }
         val buf = ByteArray(4096)
         try {
             while (link === l) {

@@ -8,7 +8,11 @@ import android.os.IBinder
 import com.hayeco.flipspaces.Log
 import com.hayeco.flipspaces.core.spatial.FramerCounts
 import com.hayeco.flipspaces.core.spatial.ImuReport
+import com.hayeco.flipspaces.core.spatial.ImuAxisFit
 import com.hayeco.flipspaces.core.spatial.ImuReportType
+import com.hayeco.flipspaces.core.spatial.PositionSample
+import com.hayeco.flipspaces.core.spatial.Quat
+import com.hayeco.flipspaces.core.spatial.SourceYawAlign
 import com.hayeco.flipspaces.core.spatial.Vec3
 import com.hayeco.flipspaces.core.spatial.VitureAxes
 import com.hayeco.pocketxr.bridge.IGlassesBridge
@@ -28,8 +32,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The bridge stamps each sample with System.nanoTime when VITURE's SDK hands it over; both apps read the same clock, so
  * the stamps are this process's own and the link's delay does not move them ([delayLine]).
  *
- * Not yet: the Luma Ultra's 6DoF pose (the bridge sends it, [IGlassesBridgeCallback.pose]); Pocket XR keeps its own
- * reader for the Luma Ultra until that is wired and tried with one.
+ * Unreleased (6DoF, docs/6DOF-PLAN.md step 2): the Luma Ultra goes through the bridge too, started in 6DoF. Its pose's
+ * position feeds [HeadPositionFeed] (Space locked and OpenXR games), turned into the Space's heading by
+ * [SourceYawAlign]. The head's turn stays Pocket XR's own fusion: from the glasses' motion sensor once [ImuAxisFit] has
+ * read its axes and gyro unit off the pose (bridge 0.2.0 sends it; before 0.2.0 it did not), and until then from the
+ * pose's own turn. A recenter recenters the bridge as well ([recentreSource]). Untested on a Luma Ultra.
  */
 class GlassesBridgeLink private constructor(
     private val context: Context,
@@ -37,6 +44,11 @@ class GlassesBridgeLink private constructor(
     private val bridge: IGlassesBridge,
     axes: VitureAxes,
     private val timeoutMs: Int,
+    /** Unreleased: the glasses are a Luma Ultra (VITURE's Carina), started in 6DoF. */
+    private val carina: Boolean = false,
+    /** Unreleased: the Luma Ultra's motion sensor mounting found on an earlier run, if any ([ImuAxisFit.Mapping.key]). */
+    storedMapping: ImuAxisFit.Mapping? = null,
+    private val onMappingFound: (ImuAxisFit.Mapping) -> Unit = {},
 ) : VitureLink {
     /** Capped, so a stalled reader never lets batches pile up without bound; a full queue drops the new batch. */
     private val queue = LinkedBlockingQueue<List<ImuReport>>(QUEUE_BATCHES)
@@ -51,12 +63,13 @@ class GlassesBridgeLink private constructor(
 
     @Volatile override var axes: VitureAxes = axes
 
-    override val label: String = "VITURE glasses through the Pocket XR Glasses Bridge (VITURE SDK ${connection.sdk.ifEmpty { "not included" }})"
+    override val label: String = (if (carina) "VITURE Luma Ultra in 6DoF" else "VITURE glasses") +
+        " through the Pocket XR Glasses Bridge (VITURE SDK ${connection.sdk.ifEmpty { "not included" }})"
 
     override var startLine: String = ""
         private set
 
-    override val clockLine: String get() = "stamped by the bridge on System.nanoTime; ${delayLine()}"
+    override val clockLine: String get() = "stamped by the bridge on System.nanoTime; ${delayLine()}" + if (carina) "; ${carinaLine()}" else ""
 
     override val counts: FramerCounts get() = FramerCounts(reports = nReports, imu = nReports, bytes = nReports * 32)
 
@@ -66,6 +79,10 @@ class GlassesBridgeLink private constructor(
         override fun imu(hostNs: LongArray, deviceTime: LongArray, values: FloatArray, n: Int) {
             // The arrays come from another process: their sizes are checked before they are read.
             if (closed.get() || n <= 0 || n > MAX_BATCH || hostNs.size < n || values.size < n * 6) return
+            if (carina) {
+                carinaImu(hostNs, values, n)
+                return
+            }
             val a = axes
             val batch = ArrayList<ImuReport>(n)
             for (i in 0 until n) {
@@ -88,7 +105,10 @@ class GlassesBridgeLink private constructor(
             queue.offer(batch)
         }
 
-        override fun pose(hostNs: LongArray, values: FloatArray, status: IntArray, n: Int) = Unit
+        override fun pose(hostNs: LongArray, values: FloatArray, status: IntArray, n: Int) {
+            if (closed.get() || !carina || n <= 0 || n > MAX_BATCH || hostNs.size < n || values.size < n * 7 || status.size < n) return
+            carinaPose(hostNs, values, status, n)
+        }
 
         override fun state(line: String, streaming: Boolean) {
             Log.i(TAG, "bridge: $line")
@@ -98,6 +118,137 @@ class GlassesBridgeLink private constructor(
             }
         }
     }
+
+    // ---- Unreleased: the Luma Ultra's 6DoF ----
+
+    private val carinaLock = Any()
+    private val fit = ImuAxisFit()
+    @Volatile private var mapping: ImuAxisFit.Mapping? = storedMapping
+    private val yaw = SourceYawAlign()
+    private var prevPose: Quat? = null
+    private var prevPoseNs = 0L
+    private var lastEmittedNs = Long.MIN_VALUE
+    @Volatile private var nPoses = 0L
+    @Volatile private var nCarinaImu = 0L
+    @Volatile private var nSynth = 0L
+
+    /** Between these times (System.nanoTime) the bridge's recenter is under way: poses are held, then rebased. */
+    @Volatile private var recentreFromNs = Long.MAX_VALUE
+    @Volatile private var recentreUntilNs = Long.MIN_VALUE
+    @Volatile private var rebasePending = false
+
+    private val recentreThread = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "BridgeRecentre").apply { isDaemon = true } }
+
+    /** The Luma Ultra's motion sensor, raw from the SDK: into the axis fit, then to the fusion once its axes are known. */
+    private fun carinaImu(hostNs: LongArray, values: FloatArray, n: Int) {
+        val a = axes
+        val batch = ArrayList<ImuReport>(n)
+        synchronized(carinaLock) {
+            for (i in 0 until n) {
+                val o = i * 6
+                val g = Vec3(values[o], values[o + 1], values[o + 2])
+                val acc = Vec3(values[o + 3], values[o + 4], values[o + 5])
+                nCarinaImu++
+                // The fit runs on until it decides, even with a mounting from an earlier run, so a wrong one is put right.
+                fit.imu(g, acc)
+                val m = mapping ?: continue
+                if (hostNs[i] <= lastEmittedNs) continue
+                lastEmittedNs = hostNs[i]
+                batch += report(hostNs[i], a.apply(m.apply(g, gyro = true)), a.apply(toMs2(m.apply(acc))))
+            }
+        }
+        if (batch.isNotEmpty()) {
+            nReports += batch.size
+            queue.offer(batch)
+        }
+    }
+
+    /** The Luma Ultra's pose: the axis fit, the turn while its sensor's axes are unknown, and the position. */
+    private fun carinaPose(hostNs: LongArray, values: FloatArray, status: IntArray, n: Int) {
+        val a = axes
+        val batch = ArrayList<ImuReport>(n)
+        for (i in 0 until n) {
+            val o = i * 7
+            val t = hostNs[i]
+            val q = Quat(values[o + 3], values[o + 4], values[o + 5], values[o + 6]).normalized()
+            val p = Vec3(values[o], values[o + 1], values[o + 2])
+            if (!q.w.isFinite() || !q.x.isFinite() || !q.y.isFinite() || !q.z.isFinite()) continue
+            nPoses++
+            synchronized(carinaLock) {
+                if (!fit.decided) {
+                    fit.pose(t, q)
+                    fit.best?.let { m ->
+                        val was = mapping
+                        mapping = m
+                        val sc = fit.scores
+                        Log.i(TAG, "Luma Ultra motion sensor: axes and gyro unit read off the pose: ${m.key()} " +
+                            "(misfit %.3f, next %.3f)".format(java.util.Locale.ROOT, sc?.first ?: 0f, sc?.second ?: 0f) +
+                            when {
+                                was == null -> "; the turn now comes from the motion sensor"
+                                was != m -> "; the one from an earlier run (${was.key()}) was wrong and is replaced"
+                                else -> "; the same as an earlier run"
+                            })
+                        if (was != m) onMappingFound(m)
+                    }
+                }
+                // Until the sensor's axes are known, the turn is made from the pose's own (at the pose's rate).
+                val before = prevPose
+                val dtNs = t - prevPoseNs
+                if (mapping == null && before != null && dtNs in ImuAxisFit.MIN_DT_NS..ImuAxisFit.MAX_DT_NS && t > lastEmittedNs) {
+                    val (g, up) = ImuAxisFit.synthesise(before, q, dtNs / 1e9f)
+                    lastEmittedNs = t
+                    nSynth++
+                    batch += report(t, a.apply(g), a.apply(up))
+                }
+                prevPose = q
+                prevPoseNs = t
+            }
+            HeadPositionFeed.push(positionSample(t, q, p, status[i] == 0), SOURCE)
+        }
+        if (batch.isNotEmpty()) {
+            nReports += batch.size
+            queue.offer(batch)
+        }
+    }
+
+    private fun positionSample(t: Long, q: Quat, p: Vec3, stable: Boolean): PositionSample {
+        if (t in recentreFromNs..recentreUntilNs) return PositionSample(t, Vec3.ZERO, stable = false)
+        if (rebasePending && t > recentreUntilNs) {
+            rebasePending = false
+            yaw.reset()
+            HeadPositionFeed.rebase(SOURCE)
+        }
+        HeadTracker.gamePose(t)?.let { yaw.update(t, q, it) }
+        return PositionSample(t, yaw.map(p), stable && yaw.known)
+    }
+
+    private fun report(t: Long, gyro: Vec3, accel: Vec3) = ImuReport(
+        deviceId = 0L, timestampNs = t, type = ImuReportType.IMU, gyro = gyro, accel = accel, mag = Vec3.ZERO, temperatureC = 0f,
+    )
+
+    /**
+     * Unreleased: with the head tracker's recenter, the bridge's too (VITURE's reset_origin: position and heading).
+     * The poses during the call are held, and the first after it carries on from the position shown, so the room
+     * never jumps. Off the caller's thread (a binder call).
+     */
+    fun recentreSource() {
+        if (!carina || closed.get()) return
+        recentreThread.execute {
+            val from = System.nanoTime()
+            recentreFromNs = from
+            recentreUntilNs = Long.MAX_VALUE
+            val ok = runCatching { bridge.recentre() }.getOrElse { Log.w(TAG, "bridge recentre failed: ${it.message}"); false }
+            // A little after the call too, so the head tracker's own recenter has turned its fusion by then.
+            recentreUntilNs = System.nanoTime() + RECENTRE_SETTLE_NS
+            rebasePending = true
+            Log.i(TAG, "bridge recentre: ${if (ok) "done" else "refused"} in %.1f ms".format(java.util.Locale.ROOT, (System.nanoTime() - from) / 1e6))
+        }
+    }
+
+    /** One line for the logs: the Luma Ultra's 6DoF stream. */
+    private fun carinaLine(): String = "Luma Ultra: $nPoses poses, $nCarinaImu motion samples from the SDK, " +
+        (mapping?.let { "turn from the motion sensor (${it.key()})" } ?: "turn from the pose ($nSynth samples made from it)") +
+        "; heading to the Space %.1f deg; ${HeadPositionFeed.summary()}".format(java.util.Locale.ROOT, yaw.yawDeg)
 
     override fun read(out: ArrayList<ImuReport>): Int {
         out.clear()
@@ -127,6 +278,11 @@ class GlassesBridgeLink private constructor(
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         Log.i(TAG, "bridge closed: $nReports samples; ${delayLine()}" + (ended?.let { "; it said: $it" } ?: ""))
+        if (carina) {
+            Log.i(TAG, carinaLine())
+            HeadPositionFeed.stop(SOURCE)
+            recentreThread.shutdownNow()
+        }
         runCatching { bridge.stop() }
         runCatching { context.unbindService(connection) }
     }
@@ -203,8 +359,17 @@ class GlassesBridgeLink private constructor(
         /** How long a bind may take before it counts as failed. */
         private const val BIND_MS = 3000L
 
-        /** The Luma Ultra's product ids (VITURE's SDK page): left to Pocket XR's own reader until its 6DoF is wired. */
+        /** The Luma Ultra's product ids (VITURE's SDK page): started in 6DoF. */
         private val LUMA_ULTRA = setOf(0x1101, 0x1104)
+
+        /** Unreleased: the 6DoF source's name in [HeadPositionFeed], the logs and the Glasses report. */
+        const val SOURCE = "VITURE Luma Ultra (Glasses Bridge)"
+
+        /** After the bridge's recenter returns, poses are held this much longer while the fusion's own recenter lands. */
+        private const val RECENTRE_SETTLE_NS = 50_000_000L
+
+        private const val PREFS = "glasses_bridge"
+        private const val KEY_CARINA_MAPPING = "carina_imu_mapping"
 
         /** The installed bridge cannot read glasses (no SDK in its build): not tried again until Pocket XR restarts. */
         @Volatile var unusable = false
@@ -226,8 +391,8 @@ class GlassesBridgeLink private constructor(
 
         @Volatile private var untrustedLogged = false
 
-        /** True when the bridge should read [productId]: it is installed with the SDK, and it is not a Luma Ultra (not yet). */
-        fun takes(context: Context, productId: Int): Boolean = !unusable && productId !in LUMA_ULTRA && installed(context)
+        /** True when the bridge should read [productId]: it is installed with the SDK. Unreleased: the Luma Ultra too, in 6DoF. */
+        fun takes(context: Context, productId: Int): Boolean = !unusable && installed(context)
 
         /**
          * Binds the bridge and starts its stream. Blocks up to [BIND_MS] for the bind; throws with the bridge's own words
@@ -263,8 +428,14 @@ class GlassesBridgeLink private constructor(
                     runCatching { app.unbindService(connection) }
                     throw IOException("the Pocket XR Glasses Bridge installed has no VITURE SDK in its build; Pocket XR's own reader is used")
                 }
-                val link = GlassesBridgeLink(app, connection, bridge, axes, readTimeoutMs)
-                val refused = bridge.start(link.callback, IMU_HZ, false)
+                val carina = g.getInt("productId") in LUMA_ULTRA
+                val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val stored = if (carina) ImuAxisFit.Mapping.parse(prefs.getString(KEY_CARINA_MAPPING, null)) else null
+                if (carina) Log.i(TAG, "bridge: a Luma Ultra, started in 6DoF; its motion sensor's axes " + (stored?.let { "from an earlier run: ${it.key()}" } ?: "not known yet: the turn comes from the pose until they are read off it"))
+                val link = GlassesBridgeLink(app, connection, bridge, axes, readTimeoutMs, carina, stored) { m ->
+                    prefs.edit().putString(KEY_CARINA_MAPPING, m.key()).apply()
+                }
+                val refused = bridge.start(link.callback, IMU_HZ, carina)
                 if (refused != null) {
                     link.closed.set(true)
                     runCatching { app.unbindService(connection) }

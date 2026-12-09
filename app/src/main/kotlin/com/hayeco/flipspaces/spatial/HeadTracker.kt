@@ -615,6 +615,8 @@ object HeadTracker {
             recentreRequested.set(true)
             // 1.4.0: the head's position starts again from here too (6DoF sources only).
             HeadPositionFeed.recentre()
+            // Unreleased: a Luma Ultra through the bridge recenters its own 6DoF tracking too.
+            (vitureLink as? GlassesBridgeLink)?.recentreSource()
             synchronized(restLock) { restLock.free() }
             synchronized(drawSmoothing) { drawSmoothing.free() }
         }
@@ -793,7 +795,8 @@ object HeadTracker {
             }
             val viture = VitureImuLink.find(context)
             // 1.6.42: with the Pocket XR Glasses Bridge installed, VITURE glasses are read through it (VITURE's own SDK, in
-            // a separate app: GlassesBridgeLink), whatever the experimental reader's switch says; the Luma Ultra not yet.
+            // a separate app: GlassesBridgeLink), whatever the experimental reader's switch says. Unreleased: the Luma Ultra
+            // too, in 6DoF.
             val bridgeTakes = viture != null && GlassesBridgeLink.takes(context, viture.productId)
             // 1.6.78 (Vladyslav's VITURE Pro): with the experimental switch on, first generation glasses are tracked by this
             // app's own reader even with the bridge installed; through it their raw gyro drifted ([VitureGen1Protocol.ownReaderTracks]).
