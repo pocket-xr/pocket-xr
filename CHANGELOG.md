@@ -2,6 +2,25 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.78: Keyboard shortcuts after a click on empty space, steadier VITURE Pro with the bridge
+
+- **Keyboard shortcuts after a click on empty space.** Clicking an empty part of the Space now gives the keyboard back
+  to the Space, so Ctrl+Alt shortcuts work again after you clicked into a window. Typing still goes to the window you
+  last used. Thanks to a tester with VITURE Pro glasses.
+- **A clearer selection in Apps.** The app picked with the arrow keys now has a light tile and lifts forward. Before it
+  was a dark cell that the glasses barely showed.
+- **Steady first generation VITURE glasses with the Glasses Bridge.** With **Experimental VITURE head tracking** on,
+  Pocket XR now reads the VITURE Pro, Luma and other first generation glasses itself even when the Glasses Bridge is
+  installed. Through the bridge the view slowly drifted down. The bridge still switches 2D and 3D. With the switch off
+  the bridge tracks as before and reads taps.
+- **Calibrate new glasses once.** On glasses Pocket XR hasn't calibrated yet, a short hint asks you to lay them flat and
+  still for a few seconds. That stops the slow sideways drift of a first session, and it is remembered.
+- **Mouse-only devices and Android 13.** On a device with no touchscreen, such as the VITURE neckband, the mouse arrow
+  now stays visible over the trackpad screen. And when Android 13 refuses windows because Shizuku runs as root,
+  Pocket XR now says so instead of retrying.
+
+Checked with unit tests and builds; not yet run on a phone with glasses.
+
 ## 1.6.77: The Space comes back after the glasses' 3D button, and better hands with the XREAL Eye
 
 - **The glasses' own 3D button no longer closes the Space.** Some glasses, such as the VITURE Pro, drop their display
