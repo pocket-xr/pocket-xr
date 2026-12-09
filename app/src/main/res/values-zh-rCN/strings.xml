@@ -1265,9 +1265,11 @@
     <string name="tour_shizuku">Shizuku</string>
     <string name="tour_shizuku_what">一款免费应用，Pocket XR 用它为每个应用提供独立的悬浮窗口。没有它，应用会以普通桌面窗口的形式打开。</string>
     <string name="tour_shizuku_not_installed">尚未安装。</string>
-    <string name="tour_shizuku_not_running">已安装但未运行。请打开 Shizuku 并启动它；它自己的应用会说明方法。手机重启后，需要再次启动它。</string>
+    <string name="tour_shizuku_not_running">已安装但未运行。第一次请按以下步骤通过“无线调试”启动它。</string>
     <string name="tour_shizuku_no_permission">正在运行。现在请允许 Pocket XR 使用它。</string>
     <string name="tour_shizuku_ready">已就绪。</string>
+    <string name="tour_shizuku_root">正以 root 运行。在此版本的 Android 上，root 无法打开应用窗口，请改用“无线调试”启动 Shizuku。</string>
+    <string name="tour_shizuku_root_start">打开 Shizuku，点按“通过无线调试启动”下的“启动”，而不是 root 设备用的启动。</string>
     <string name="tour_shizuku_get">获取 Shizuku</string>
     <string name="tour_shizuku_open">打开 Shizuku</string>
     <string name="tour_shizuku_allow">允许 Pocket XR</string>

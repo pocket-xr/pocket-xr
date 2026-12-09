@@ -1265,9 +1265,11 @@
     <string name="tour_shizuku">Shizuku</string>
     <string name="tour_shizuku_what">Pocket XR が、アプリごとに浮かぶウィンドウを用意するために使う無料アプリです。これがないと、アプリは通常のデスクトップウィンドウとして開きます。</string>
     <string name="tour_shizuku_not_installed">まだインストールされていません。</string>
-    <string name="tour_shizuku_not_running">インストール済みですが、実行されていません。Shizuku を開いて起動してください。方法は Shizuku アプリに表示されます。スマホを再起動したら、もう一度起動してください。</string>
+    <string name="tour_shizuku_not_running">インストール済みですが、実行されていません。初回は次の手順でワイヤレスデバッグを使って起動してください。</string>
     <string name="tour_shizuku_no_permission">実行中です。次に、Pocket XR に使用を許可してください。</string>
     <string name="tour_shizuku_ready">準備完了です。</string>
+    <string name="tour_shizuku_root">root で実行されています。このバージョンの Android では root でアプリのウィンドウを開けないため、代わりにワイヤレスデバッグで Shizuku を起動してください。</string>
+    <string name="tour_shizuku_root_start">Shizuku を開き、root 化した端末用の「開始」ではなく、「ワイヤレスデバッグ経由で起動」の「開始」をタップします。</string>
     <string name="tour_shizuku_get">Shizuku を入手</string>
     <string name="tour_shizuku_open">Shizuku を開く</string>
     <string name="tour_shizuku_allow">Pocket XR を許可</string>
