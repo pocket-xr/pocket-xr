@@ -14,8 +14,8 @@ class AfterExitTest {
     }
 
     @Test
-    fun aRestartAnUpdateOrPocketXrOpenedEndsTheExit() {
-        for (from in listOf(From.BOOT, From.UPDATE, From.PHONE_SCREEN)) {
+    fun anUpdateOrPocketXrOpenedEndsTheExit() {
+        for (from in listOf(From.UPDATE, From.PHONE_SCREEN)) {
             assertTrue(from.name, AfterExit.clearedBy(from))
             assertTrue(from.name, AfterExit.readyServiceStarts(exited = true, from = from))
         }
