@@ -1363,6 +1363,15 @@ class TrackpadActivity : Activity(), PadHost {
         val duty = com.hayeco.flipspaces.spatial.GlassesDisplayControl.glassesDuty
         if (!com.hayeco.flipspaces.core.spatial.GlassesSetup.anchorLikely(model, duty, com.hayeco.flipspaces.spatial.GlassesDisplayControl.dutyOurs)) return
         anchorAskedThisRun = true
+        // 6doftest3 (MrPopkorn, XREAL One with the Eye): the glasses' own anchor is how their 6DoF is turned on, so with an
+        // Eye on these glasses and Steady mode in 6DoF set, or Steady mode on, the card asking for Follow mode is not shown.
+        val ownSixDof = com.hayeco.flipspaces.spatial.GlassesDisplayControl.steadyActive ||
+            (com.hayeco.flipspaces.core.spatial.XrealEye.oneFamily(model) && spaceStore.steadySixDof &&
+                spaceStore.eyeKnown(com.hayeco.flipspaces.spatial.GlassesUsbList.read(this)))
+        if (ownSixDof) {
+            Log.i(TAG, "${model.label} answered a duty of $duty %: likely in their own Anchor mode, which is their 6DoF here (the XREAL Eye on these glasses, or Steady mode on); no card")
+            return
+        }
         Log.i(TAG, "${model.label} answered a duty of $duty % (their world lock range, at most ${com.hayeco.flipspaces.core.spatial.GlassesSetup.WORLD_LOCK_DUTY_MAX} %): likely in their own Anchor mode; card shown")
         screen.showDialog(
             com.hayeco.flipspaces.core.spatial.GlassesSetup.ANCHOR_CARD,

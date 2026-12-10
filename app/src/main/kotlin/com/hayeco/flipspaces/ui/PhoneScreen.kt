@@ -137,7 +137,7 @@ fun PhoneScreen(
     var steadySixDof by remember { mutableStateOf(com.hayeco.flipspaces.spatial.SpaceStore(context).steadySixDof) }
     val glassesModel = remember { com.hayeco.flipspaces.spatial.SpaceStore(context).model }
     val sixDofGlasses = remember {
-        com.hayeco.flipspaces.core.spatial.SteadyMode.sixDofOn(glassesModel, com.hayeco.flipspaces.core.spatial.XrealEye.seen(glassesModel, com.hayeco.flipspaces.spatial.GlassesUsbList.read(context)))
+        com.hayeco.flipspaces.core.spatial.SteadyMode.sixDofOn(glassesModel, com.hayeco.flipspaces.spatial.SpaceStore(context).eyeKnown(com.hayeco.flipspaces.spatial.GlassesUsbList.read(context)))
     }
     val sixDofByUser = !com.hayeco.flipspaces.core.spatial.SteadyMode.appAnchor(glassesModel)
     // 1.6.70: whether to show [DesktopModeOffCard] this visit (it stays once shown, to say what came of turning off).

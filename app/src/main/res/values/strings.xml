@@ -1411,6 +1411,7 @@
     <string name="spatial_steady_not_shown">The glasses\' wide picture for Steady mode does not come up on this phone, so Steady mode is off. Its button tries again</string>
     <string name="spatial_wide_samsung_hint">On a Samsung phone, turning on High resolutions for external display in Good Lock\'s MultiStar can fix this</string>
     <!-- Notice on the glasses -->
+    <string name="spatial_steady_own_anchor">Steady mode is off: your glasses\' own 6DoF (Spatial Anchor) is on, so Pocket XR leaves it to them</string>
     <string name="spatial_steady_turn_off_6dof">Steady mode is off: turn 6DoF off again in your glasses\' menu, and use Follow mode with Stabilizer off</string>
     <!-- Setting that stops windows from being moved or resized -->
     <string name="spatial_lock_label">Lock screens</string>

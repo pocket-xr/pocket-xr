@@ -39,6 +39,9 @@ object GlassesReportFile {
             }
         // 1.1.10: with each interface's class, so a HID interface without a name is listed too.
         val usb = GlassesUsbList.read(context)
+        val store = SpaceStore(context)
+        val eyeRemembered = com.hayeco.flipspaces.core.spatial.XrealEye.oneFamily(store.model) &&
+            !com.hayeco.flipspaces.core.spatial.XrealEye.seen(store.model, usb) && store.eyeKnown(usb)
         val head = HeadTracker.status.value
         val hands = when (val s = GlassesCameraProvider.status.value) {
             is ProviderStatus.Unavailable -> "not available: ${s.reason}"
@@ -68,6 +71,7 @@ object GlassesReportFile {
             hidDescriptors = HidMotionRecorder.newest(context)?.let { f -> runCatching { com.hayeco.flipspaces.core.spatial.HidRecording.descriptorsIn(f.readText()) }.getOrNull() }.orEmpty(),
             // 1.2.13 (Discussion #81): the axis layout, why it is the one, and gravity at the last rest.
             headAxes = HeadTracker.axesReport(context),
+            eyeRemembered = eyeRemembered,
         )
     }
 

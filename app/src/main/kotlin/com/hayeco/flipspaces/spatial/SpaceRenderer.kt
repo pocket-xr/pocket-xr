@@ -1384,6 +1384,12 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 if (launcher.isOpen) launcher.open(yaw, pitch)
                 logLauncher("recentred in front (Recentre)")
             }
+            // 6doftest3 (MrPopkorn): an open Control Center comes in front too, in the recentred frame.
+            if (controls.isOpen) {
+                val (yaw, pitch) = gaze()
+                controls.moveTo(yaw, pitch)
+                Log.i(tag, "control panel recentred in front (Recentre): yaw %.1f, pitch %.1f".format(java.util.Locale.ROOT, controls.yaw, controls.pitch))
+            }
         }
         openLauncherAtStart(nowMs)
         setHeadPos(headPositionAt(presentNs, hoverLocked))

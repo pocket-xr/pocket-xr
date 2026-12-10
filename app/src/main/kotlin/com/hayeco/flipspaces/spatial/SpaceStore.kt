@@ -674,6 +674,24 @@ class SpaceStore(context: Context) {
         get() = prefs.getBoolean(KEY_STEADY_REMEMBERED, false)
         set(value) = prefs.edit().putBoolean(KEY_STEADY_REMEMBERED, value).apply()
 
+    /** 6doftest3: the glasses models an XREAL Eye was seen on ([com.hayeco.flipspaces.core.spatial.XrealEye.known]). */
+    var eyeModels: Set<String>
+        get() = prefs.getStringSet(KEY_EYE_MODELS, emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet(KEY_EYE_MODELS, value).apply()
+
+    /**
+     * 6doftest3: an XREAL Eye on these glasses, now on USB or seen before. The Eye is on USB only while it is powered
+     * (hand tracking turns it on), so a sighting is remembered for the next start.
+     */
+    fun eyeKnown(usb: List<com.hayeco.flipspaces.core.spatial.GlassesReport.Usb>): Boolean {
+        val m = model
+        val now = com.hayeco.flipspaces.core.spatial.XrealEye.seen(m, usb)
+        val before = eyeModels
+        val after = com.hayeco.flipspaces.core.spatial.XrealEye.remember(m, now, before)
+        if (after != before) eyeModels = after
+        return com.hayeco.flipspaces.core.spatial.XrealEye.known(m, now, after)
+    }
+
     /** 0.5.64: the drawn orientation's One Euro filter (Developer); on by default. */
     var drawSmoothing: Boolean
         get() = prefs.getBoolean(KEY_DRAW_SMOOTHING, true)
@@ -917,6 +935,7 @@ class SpaceStore(context: Context) {
         private const val KEY_STEADY_SIX_DOF = "steady_six_dof_140"
         private const val KEY_STEADY_SCREEN_GAP = "steady_screen_gap"
         private const val KEY_STEADY_REMEMBERED = "steady_remembered"
+        private const val KEY_EYE_MODELS = "eye_models"
         // 0.5.96: the key keeps its saved name, so the setting carries over.
         private const val KEY_WARP_NO_LSR = "warp_nebula_0532"
         private const val KEY_WARP_REENTER = "warp_reenter_0532"
