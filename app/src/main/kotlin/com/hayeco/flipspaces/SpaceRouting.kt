@@ -49,7 +49,8 @@ object SpaceRouting {
         // 1.6.81 (Flip 6, no DeX): the app and the shell were both refused on this display, so another try would do
         // nothing the user can see. Say why instead.
         val dex = com.hayeco.flipspaces.platform.WindowingProbe.dexInstalled(caller)
-        if (MirrorOnlyNotice.skip(GlassesAutoOpen.shellRefusedOn, display.id, dex)) {
+        // Presentation mode still draws the Space there from the phone when the display takes one.
+        if (MirrorOnlyNotice.skip(GlassesAutoOpen.shellRefusedOn, display.id, dex) && !AppLauncher.presentsSpace(caller, display.id, refused = true)) {
             ModeLog.decided("$where, display ${display.id}", choice(caller), "not tried: Android and the shell already refused the Space here (the glasses only mirror)")
             return MirrorOnlyNotice.message(dex)
         }
