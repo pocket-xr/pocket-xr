@@ -15,6 +15,7 @@ import com.hayeco.flipspaces.core.spatial.FlatBanner
 import com.hayeco.flipspaces.core.spatial.FlatFix
 import com.hayeco.flipspaces.core.spatial.GlassesSurface
 import com.hayeco.flipspaces.core.spatial.LaunchSource
+import com.hayeco.flipspaces.core.spatial.MirrorOnlyNotice
 import com.hayeco.flipspaces.core.spatial.ModeChoice
 import com.hayeco.flipspaces.core.spatial.SpaceRouter
 import com.hayeco.flipspaces.core.spatial.SpatialModeChooser
@@ -45,6 +46,13 @@ object SpaceRouting {
      * [where] names the caller for the log. Returns null on success, else the message to show.
      */
     fun openOnGlasses(caller: Activity, display: DisplayCandidate, where: String): String? {
+        // 1.6.81 (Flip 6, no DeX): the app and the shell were both refused on this display, so another try would do
+        // nothing the user can see. Say why instead.
+        val dex = com.hayeco.flipspaces.platform.WindowingProbe.dexInstalled(caller)
+        if (MirrorOnlyNotice.skip(GlassesAutoOpen.shellRefusedOn, display.id, dex)) {
+            ModeLog.decided("$where, display ${display.id}", choice(caller), "not tried: Android and the shell already refused the Space here (the glasses only mirror)")
+            return MirrorOnlyNotice.message(dex)
+        }
         val shizuku = ShizukuBridge.status(caller)
         val choice = SpatialModeChooser.choose(HeadTracker.status.value, shizuku)
         val surface = SpaceRouter.surfaceFor(choice)
