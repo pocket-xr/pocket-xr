@@ -1006,7 +1006,7 @@
     <string name="spatial_arrange_kind_adjust_all">Настроить все</string>
     <string name="spatial_follow_smooth">Плавное следование</string>
     <string name="spatial_follow_body_anchor">Привязка к телу</string>
-    <string name="spatial_follow_space_locked">Привязка к пространству</string>
+    <string name="spatial_follow_space_locked">В пространстве</string>
     <string name="spatial_air_mode_unknown">режим %1$d (неизвестен)</string>
     <string name="spatial_air_mode_2d_60">2D, 60 Hz</string>
     <string name="spatial_air_mode_sbs_60">3D бок о бок, 60 Hz</string>
@@ -1295,9 +1295,11 @@
     <string name="tour_shizuku">Shizuku</string>
     <string name="tour_shizuku_what">Бесплатное приложение, с помощью которого Pocket XR даёт каждому приложению своё парящее окно. Без него приложения открываются как обычные окна рабочего стола.</string>
     <string name="tour_shizuku_not_installed">Ещё не установлен.</string>
-    <string name="tour_shizuku_not_running">Установлен, но не запущен. Откройте Shizuku и запустите его; в самом приложении показано как. После перезагрузки телефона запустите его снова.</string>
+    <string name="tour_shizuku_not_running">Установлен, но не запущен. В первый раз запустите его через отладку по Wi-Fi вот так.</string>
     <string name="tour_shizuku_no_permission">Запущен. Теперь разрешите Pocket XR им пользоваться.</string>
     <string name="tour_shizuku_ready">Готов.</string>
+    <string name="tour_shizuku_root">Запущен с root. В этой версии Android root не может открывать окна приложений, поэтому запустите Shizuku через отладку по Wi-Fi.</string>
+    <string name="tour_shizuku_root_start">Откройте Shizuku и нажмите «Запустить» в разделе запуска через отладку по Wi-Fi, а не запуск для устройств с root.</string>
     <string name="tour_shizuku_get">Установить Shizuku</string>
     <string name="tour_shizuku_open">Открыть Shizuku</string>
     <string name="tour_shizuku_allow">Разрешить Pocket XR</string>

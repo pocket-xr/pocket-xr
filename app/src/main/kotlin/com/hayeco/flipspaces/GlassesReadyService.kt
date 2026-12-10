@@ -19,7 +19,8 @@ import com.hayeco.flipspaces.core.pointer.IntroPages
  * service with a quiet, low importance notification. While it runs the process is not cached,
  * so Android delivers the glasses' display added event to [GlassesAutoOpen] even with the
  * pointer service off and nothing of Pocket XR in front, and the plug-in check opens the
- * Space with the shell through Shizuku. Started at boot, after an update and with the app.
+ * Space with the shell through Shizuku. Started after an update and with the app; not at boot since 1.6.80
+ * ([GlassesReady]).
  */
 class GlassesReadyService : Service() {
     override fun onCreate() {
@@ -67,8 +68,8 @@ class GlassesReadyService : Service() {
                 enableVibration(false)
             },
         )
-        // Unreleased (Google Play on 1.5.2, 1.6.0 and 1.6.70: "restricted foreground service types" from BOOT_COMPLETED,
-        // at HandTrackingService.onStartCommand): this service starts at boot, and its tap used to name MainActivity,
+        // 1.6.72 (Google Play on 1.5.2, 1.6.0 and 1.6.70: "restricted foreground service types" from BOOT_COMPLETED,
+        // at HandTrackingService.onStartCommand): this service started at boot (until 1.6.80), and its tap named MainActivity,
         // whose screens can start the camera service. That only ever happens with a Pocket XR screen showing
         // (HandTrackingService.start), but Play traces the link. Tapping now opens Pocket XR the way its home screen icon
         // does, through Android's launch intent (MainActivity, the only launcher screen), which names no screen here.
@@ -136,24 +137,23 @@ class GlassesReadyService : Service() {
                 return
             }
             if (!com.hayeco.flipspaces.core.AfterExit.readyServiceStarts(AppExit.exited, from)) {
-                Log.i(TAG, "glasses ready service not started (${from.name}): Pocket XR was exited; it starts when Pocket XR is opened again or the phone restarts")
+                Log.i(TAG, "glasses ready service not started (${from.name}): Pocket XR was exited; it starts when Pocket XR is opened again")
                 return
             }
             try {
                 context.startForegroundService(Intent(context, GlassesReadyService::class.java))
             } catch (e: RuntimeException) {
-                val note = if (GlassesReady.mayBeRefused(from)) "; the next phone screen or boot starts it" else ""
+                val note = if (GlassesReady.mayBeRefused(from)) "; the next phone screen starts it" else ""
                 Log.w(TAG, "glasses ready service not started (${from.name}): ${e.javaClass.simpleName}: ${e.message}$note")
             }
         }
     }
 }
 
-/** Starts [GlassesReadyService] after boot and after Pocket XR is updated (0.4.4). */
+/** Starts [GlassesReadyService] after Pocket XR is updated (0.4.4). 1.6.80: no longer after boot ([GlassesReady]). */
 class GlassesReadyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!GlassesReady.startsOn(intent.action)) return
-        val from = if (intent.action == GlassesReady.ACTION_BOOT_COMPLETED) GlassesReady.From.BOOT else GlassesReady.From.UPDATE
-        GlassesReadyService.start(context, from)
+        GlassesReadyService.start(context, GlassesReady.From.UPDATE)
     }
 }

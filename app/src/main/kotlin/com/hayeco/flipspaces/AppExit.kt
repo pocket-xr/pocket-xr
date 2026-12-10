@@ -23,8 +23,8 @@ import java.lang.ref.WeakReference
  * tracking, head tracking and its Shizuku helper, stops the glasses ready service and its notification, then finishes
  * every Pocket XR screen.
  *
- * After Exit the plug-in watcher opens nothing ([exited]) until Pocket XR is opened again from its icon or the phone
- * restarts (boot starts the ready service again, as before).
+ * After Exit the plug-in watcher opens nothing ([exited]) until Pocket XR is opened again from its icon or is updated.
+ * 1.6.80: a restart no longer ends it, as the ready service no longer starts at boot ([com.hayeco.flipspaces.core.GlassesReady]).
  *
  * Unreleased (Crr66, test 12: after Exit, plugging the glasses in showed black with the pointer ring, not the phone's
  * mirror): Exit also takes the cursor window off the glasses and keeps it off ([com.hayeco.flipspaces.core.AfterExit]),
@@ -34,7 +34,7 @@ import java.lang.ref.WeakReference
 object AppExit {
     private const val TAG = "FlipSpaces/Mode"
 
-    /** True from Exit until a Pocket XR screen is opened again ([reopened]), the phone restarts or Pocket XR is updated. */
+    /** True from Exit until a Pocket XR screen is opened again ([reopened]) or Pocket XR is updated. */
     @Volatile var exited = false
         private set
 

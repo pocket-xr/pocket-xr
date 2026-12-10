@@ -2,6 +2,31 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.80: Labels that fit in every language, and no glasses service at boot
+
+- **Labels stay inside their tiles.** In Control Center a label that is too long for its tile is now drawn a little
+  smaller, and only cut short if it still doesn't fit. Before, some Russian labels ran past the edges. The two big
+  buttons on the phone's home screen grow taller for a long label instead of cutting it off. Reported in a Google Play
+  review from a vivo X300 Ultra.
+- **The Glasses ready service waits until you open Pocket XR.** After a restart it now starts the first time
+  you open Pocket XR, or when Android asks to open it for your glasses. Android 15 refuses some of what
+  that service could start at boot, and Google Play flagged it. If you tapped Exit, Pocket XR now stays closed after a
+  restart too.
+
+Checked with unit tests and builds. Not yet run on a phone with glasses, and not tried on a vivo.
+
+## 1.6.79: Shizuku set up from the tour, and a warning for Shizuku as root
+
+- **The Shizuku steps are in the tour.** When Shizuku isn't installed or isn't running, the tour's setup checklist
+  now lists the steps to get it going with Wireless debugging. Before, it only said Shizuku's own app shows how. Once
+  Shizuku is ready the checklist also reminds you to start it again after every restart.
+- **Shizuku as root isn't called ready.** On Android 13 and older, Shizuku started as root can't open app windows. The
+  checklist used to tick it anyway, and then every window was refused. Now it says so and shows how to start Shizuku
+  with Wireless debugging instead. Thanks to a tester with a VITURE neckband.
+- The new lines are in every language Pocket XR speaks.
+
+Checked with unit tests and builds. Not yet run on a phone, and not tried on a rooted phone.
+
 ## 1.6.78: Keyboard shortcuts after a click on empty space, steadier VITURE Pro with the bridge
 
 - **Keyboard shortcuts after a click on empty space.** Clicking an empty part of the Space now gives the keyboard back
