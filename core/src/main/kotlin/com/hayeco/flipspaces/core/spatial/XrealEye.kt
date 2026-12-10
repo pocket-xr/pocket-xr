@@ -20,10 +20,23 @@ object XrealEye {
     /** An Eye on One series glasses. */
     fun seen(model: GlassesModel?, usb: List<GlassesReport.Usb>): Boolean = oneFamily(model) && camera(usb) != null
 
+    /**
+     * 6doftest3 (MrPopkorn, XREAL One with the Eye, 9 December 2026): the Eye shows on USB only while it is powered, which
+     * is after hand tracking turns it on, so Steady mode in 6DoF was not offered at a fresh start. An Eye seen once on these
+     * glasses (by model) is remembered, so it counts before the camera is powered again.
+     */
+    fun known(model: GlassesModel?, seenNow: Boolean, remembered: Set<String>): Boolean =
+        oneFamily(model) && (seenNow || (model != null && model.key in remembered))
+
+    /** The remembered set after this look: the model added when the Eye is seen now. */
+    fun remember(model: GlassesModel?, seenNow: Boolean, remembered: Set<String>): Set<String> =
+        if (seenNow && model != null && oneFamily(model)) remembered + model.key else remembered
+
     /** One line for the Glasses report on One series glasses, else null. */
-    fun reportLine(model: GlassesModel?, usb: List<GlassesReport.Usb>): String? {
+    fun reportLine(model: GlassesModel?, usb: List<GlassesReport.Usb>, remembered: Boolean = false): String? {
         if (!oneFamily(model)) return null
-        val cam = camera(usb) ?: return "XREAL Eye: not seen (no camera on the glasses' USB), so Steady mode in 6DoF is not offered"
+        val cam = camera(usb) ?: return if (remembered) "XREAL Eye: not on USB now (it is powered by hand tracking), seen before on these glasses, so Steady mode in 6DoF is offered"
+            else "XREAL Eye: not seen (no camera on the glasses' USB), so Steady mode in 6DoF is not offered"
         return "XREAL Eye: seen (a camera on USB %04X:%04X \"%s\"), so Steady mode in 6DoF is offered".format(java.util.Locale.ROOT, cam.vendorId, cam.productId, cam.name)
     }
 }
