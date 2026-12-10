@@ -17,6 +17,7 @@ import com.hayeco.flipspaces.core.spatial.PanelDisplayFilter
 import com.hayeco.flipspaces.core.spatial.PanelServiceReturn
 import com.hayeco.flipspaces.core.spatial.PlugIn
 import com.hayeco.flipspaces.core.spatial.PlugInBranch
+import com.hayeco.flipspaces.core.spatial.MirrorOnlyNotice
 import com.hayeco.flipspaces.core.spatial.PlugInCheck
 import com.hayeco.flipspaces.core.spatial.PlugInFacts
 import com.hayeco.flipspaces.core.spatial.ServiceReturn
@@ -464,6 +465,23 @@ object GlassesAutoOpen {
         }
     }
 
+    /**
+     * 1.6.81: the display Android and the shell both refused the Space on, or null. A replug gets a new display id, so
+     * it is only skipped until the glasses are plugged in again ([MirrorOnlyNotice.skip]).
+     */
+    @Volatile
+    var shellRefusedOn: Int? = null
+        private set
+
+    /** 1.6.81: says once, in plain words, that the glasses only mirror this phone, instead of nothing happening. */
+    private fun mirrorOnlyFound(context: Context, displayId: Int) {
+        val first = shellRefusedOn != displayId
+        shellRefusedOn = displayId
+        val dex = com.hayeco.flipspaces.platform.WindowingProbe.dexInstalled(context)
+        Log.i(TAG, "display $displayId only mirrors: Android refused the app and the shell there (DeX installed: $dex); the next Open the Space says so instead of trying")
+        if (first) android.widget.Toast.makeText(context.applicationContext, MirrorOnlyNotice.message(dex), android.widget.Toast.LENGTH_LONG).show()
+    }
+
     /** From the bound pointer service, which Android lets start activities from the background. */
     private fun openFrom(service: Context, display: DisplayCandidate, surface: GlassesSurface, choice: ModeChoice) {
         val where = "plug-in from the pointer service, display ${display.id}"
@@ -540,6 +558,7 @@ object GlassesAutoOpen {
                 }
                 return@Thread
             }
+            var mirrorOnly = false
             if (result == ShellOutcome.FAILED) {
                 val second = ShizukuBridge.shell(PlugInCheck.shellCommand(display.id, GlassesSurface.FLAT_HOME, space, entry))
                 outcome += if (PlugInCheck.shellStarted(second.exitCode, second.output)) {
@@ -547,8 +566,14 @@ object GlassesAutoOpen {
                 } else {
                     "; glasses entry failed too (${second.exitCode}): ${second.output.trim()}"
                 }
+                // 1.6.81 (Flip 6, no DeX): the shell was refused for the display as well, so it only mirrors.
+                mirrorOnly = !PlugInCheck.shellStarted(second.exitCode, second.output) &&
+                    MirrorOnlyNotice.shellRefused(first.output, second.output)
             }
-            main.post { ModeLog.decided(where, choice, outcome) }
+            main.post {
+                ModeLog.decided(where, choice, outcome)
+                if (mirrorOnly) mirrorOnlyFound(context, display.id)
+            }
         }.start()
     }
 

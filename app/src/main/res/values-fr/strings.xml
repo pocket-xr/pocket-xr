@@ -851,6 +851,7 @@
     <string name="core_settings_home">Ouvrir les Paramètres</string>
     <string name="core_settings_home_hint">Allez dans Appareils connectés, Samsung DeX, activez-le, puis revenez.</string>
     <string name="core_mirror_message_other">Les lunettes sont en mode miroir, les apps ne peuvent donc pas s\'y ouvrir. Votre téléphone doit étendre son écran aux lunettes au lieu de le copier : les étapes sont ci-dessous.</string>
+    <string name="core_mirror_only_no_dex">Ce téléphone ne fait que dupliquer son écran sur les lunettes. Android n\'y laisse s\'ouvrir aucune app, même via Shizuku. Pocket XR a besoin de Samsung DeX ou d\'un téléphone capable d\'étendre son écran aux lunettes.</string>
     <string name="core_settings_developer">Ouvrir les Options pour les développeurs</string>
     <string name="core_settings_developer_hint">Dans les Options pour les développeurs, activez \"Force desktop mode\", \"Enable freeform windows\", \"Force activities to be resizable\", et \"Enable desktop experience features\" si vous le voyez. Redémarrez ensuite le téléphone et branchez les lunettes. Votre téléphone peut les nommer un peu différemment.</string>
     <string name="core_settings_home_other_hint">Cherchez les réglages d\'écran externe ou de mode bureau et passez les lunettes de la recopie à l\'extension. S\'il n\'y en a pas, activez les Options pour les développeurs et utilisez les interrupteurs indiqués.</string>
