@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import com.hayeco.flipspaces.Log
+import com.hayeco.flipspaces.core.AfterUpdate
 import com.hayeco.flipspaces.core.GlassesReady
 import com.hayeco.flipspaces.core.pointer.IntroPages
 
@@ -19,8 +20,8 @@ import com.hayeco.flipspaces.core.pointer.IntroPages
  * service with a quiet, low importance notification. While it runs the process is not cached,
  * so Android delivers the glasses' display added event to [GlassesAutoOpen] even with the
  * pointer service off and nothing of Pocket XR in front, and the plug-in check opens the
- * Space with the shell through Shizuku. Started after an update and with the app; not at boot since 1.6.80
- * ([GlassesReady]).
+ * Space with the shell through Shizuku. Started with the app; not at boot since 1.6.80 ([GlassesReady]); after an
+ * update only if it was running when the update came (unreleased, Crr66, [AfterUpdate]).
  */
 class GlassesReadyService : Service() {
     override fun onCreate() {
@@ -48,6 +49,7 @@ class GlassesReadyService : Service() {
         try {
             startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             Log.i(TAG, "glasses ready service in the foreground; display events reach the plug-in watcher")
+            noteRunning(this, true)
         } catch (e: RuntimeException) {
             // ForegroundServiceStartNotAllowedException, or a SecurityException for a missing permission.
             Log.w(TAG, "glasses ready service not in the foreground: ${e.javaClass.simpleName}: ${e.message}")
@@ -55,6 +57,12 @@ class GlassesReadyService : Service() {
             return START_NOT_STICKY
         }
         return START_STICKY
+    }
+
+    /** Exit, the switch off or a refused start: the service is no longer running, so an update starts nothing ([AfterUpdate]). */
+    override fun onDestroy() {
+        noteRunning(this, false)
+        super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -101,6 +109,33 @@ class GlassesReadyService : Service() {
 
         /** Starts the service; from the background Android may refuse ([GlassesReady.mayBeRefused]), which is logged. */
         private var xrSkipLogged = false
+
+        private fun bootCount(context: Context): Int =
+            runCatching { android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT) }
+                .getOrDefault(AfterUpdate.UNKNOWN_BOOT_COUNT)
+
+        private fun bootTimeMs(): Long = System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime()
+
+        private fun notes(context: Context) = context.applicationContext.getSharedPreferences(AfterUpdate.PREFS, Context.MODE_PRIVATE)
+
+        /** Unreleased (Crr66): whether the service runs now, with the boot it runs in, kept on disk for the next update. */
+        private fun noteRunning(context: Context, running: Boolean) {
+            val edit = notes(context).edit().putBoolean(AfterUpdate.KEY_RUNNING, running)
+            if (running) edit.putInt(AfterUpdate.KEY_BOOT_COUNT, bootCount(context)).putLong(AfterUpdate.KEY_BOOT_TIME, bootTimeMs())
+            edit.apply()
+        }
+
+        /** Whether an update starts the service again: it was running in this boot when Android stopped Pocket XR for it. */
+        fun restartsAfterUpdate(context: Context): Boolean {
+            val notes = notes(context)
+            return AfterUpdate.restarts(
+                wasRunning = notes.getBoolean(AfterUpdate.KEY_RUNNING, false),
+                notedBootCount = notes.getInt(AfterUpdate.KEY_BOOT_COUNT, AfterUpdate.UNKNOWN_BOOT_COUNT),
+                nowBootCount = bootCount(context),
+                notedBootTimeMs = notes.getLong(AfterUpdate.KEY_BOOT_TIME, 0L),
+                nowBootTimeMs = bootTimeMs(),
+            )
+        }
 
         /** "Open on the glasses when plugged in" ([com.hayeco.flipspaces.core.OpenOnPlugIn]), on by default. */
         fun openOnPlugIn(context: Context): Boolean = com.hayeco.flipspaces.spatial.SpaceStore(context).openOnPlugIn
@@ -150,10 +185,17 @@ class GlassesReadyService : Service() {
     }
 }
 
-/** Starts [GlassesReadyService] after Pocket XR is updated (0.4.4). 1.6.80: no longer after boot ([GlassesReady]). */
+/**
+ * Starts [GlassesReadyService] after Pocket XR is updated (0.4.4). 1.6.80: no longer after boot ([GlassesReady]).
+ * Unreleased (Crr66): only if it was running when the update came ([AfterUpdate]).
+ */
 class GlassesReadyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!GlassesReady.startsOn(intent.action)) return
+        if (!GlassesReadyService.restartsAfterUpdate(context)) {
+            Log.i("FlipSpaces/Mode", AfterUpdate.NOT_RESTARTED_LINE)
+            return
+        }
         GlassesReadyService.start(context, GlassesReady.From.UPDATE)
     }
 }

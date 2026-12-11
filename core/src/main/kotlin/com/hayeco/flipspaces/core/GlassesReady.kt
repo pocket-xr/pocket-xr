@@ -17,7 +17,8 @@ package com.hayeco.flipspaces.core
  * showed why: from the boot receiver this service's plug-in watcher reaches 20+ screens (the Space, the trackpad, the
  * Hands screen and more), and several start hands. Those starts only happen with a screen showing, but the link can't
  * be cut screen by screen. So the ready service now starts after an update, with the app and from a phone screen,
- * and after a restart once Pocket XR is opened (Android's own USB prompt for the glasses opens it too).
+ * and after a restart once Pocket XR is opened (Android's own USB prompt for the glasses opens it too). Unreleased
+ * (Crr66): after an update only if it was running when the update came ([AfterUpdate]).
  */
 object GlassesReady {
     const val ACTION_MY_PACKAGE_REPLACED = "android.intent.action.MY_PACKAGE_REPLACED"
