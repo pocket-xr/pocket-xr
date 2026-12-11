@@ -2533,10 +2533,12 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 }.apply { tag = MENU_SIDE_BY_SIDE })
             }.orEmpty()
             // Unreleased (discussion 303): half or full side by side, while the window shows Side by side 3D.
+            // mirrortest2 (Flip 6 tester: the 3D rows looked like rival checkboxes): Half or Full as one choice of two.
             MenuItem.SIDE_BY_SIDE_FORMAT -> {
                 val full = host.focusedSideBySideFull()
-                listOf(row(R.drawable.ic_cover_view, onOff(c.getString(R.string.pad_side_by_side_full), full), tick = full, subtitle = c.getString(R.string.pad_side_by_side_full_subtitle)) {
-                    host.sideBySideFormatChosen(!full)
+                val f = com.hayeco.flipspaces.core.spatial.SideBySideFormatRow
+                listOf(segmented(R.drawable.ic_cover_view, f.TITLE, listOf(f.HALF to f.HALF_SMALL, f.FULL to f.FULL_SMALL), if (full) 1 else 0) { i ->
+                    host.sideBySideFormatChosen(i == 1)
                     postDelayed({ buildDrawer() }, SHAPE_REFRESH_MS)
                 })
             }
@@ -2553,7 +2555,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 listOf(row(R.drawable.ic_cover_view, onOff(com.hayeco.flipspaces.core.spatial.SideBySideMotion.MENU_ROW, flat), tick = flat, subtitle = com.hayeco.flipspaces.core.spatial.SideBySideMotion.MENU_SUBTITLE) {
                     host.sideBySideFlatChosen(!flat)
                     buildDrawer()
-                })
+                }.apply { setPaddingRelative(paddingStart + context.dp(16f), paddingTop, paddingEnd, paddingBottom) })
             }
             // The tracking mode is in the glasses' Control panel too. 1.2.6: the modes side by side; Space locked (6DoF),
             // which no glasses have yet, is left out rather than greyed.

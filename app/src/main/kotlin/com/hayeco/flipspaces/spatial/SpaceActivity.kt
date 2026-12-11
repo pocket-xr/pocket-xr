@@ -928,7 +928,9 @@ class SpaceActivity : Activity() {
      */
     fun closeForUnplug(why: String) {
         if (isFinishing || !openedOffPhone) return
-        Log.i(MODE_TAG, "glasses unplugged ($why): closing the Space")
+        Log.i(MODE_TAG, "glasses unplugged ($why): closing the Space" +
+            // mirrortest2: what a 3D re-plug in Presentation mode leaves behind, for the Flip 6 report.
+            " (presented ${presented}, view ${SpaceStore(this).view.label}, glasses menu only ${glassesMenuOnly(SpaceStore(this))}, drawn on $drawnOn)")
         // 1.6.77: a display that comes straight back (the glasses' own 2D / 3D switch) opens the Space again.
         com.hayeco.flipspaces.GlassesAutoOpen.spaceClosedForUnplug()
         view.visibility = View.INVISIBLE
@@ -1616,7 +1618,15 @@ class SpaceActivity : Activity() {
     private fun bridgeStereo(store: SpaceStore): Boolean = GlassesBridgeStereo.available(this, store.model)
 
     /** Only the glasses' own button switches their 3D: every glasses but XREAL's, and VITURE's with the bridge. */
-    private fun glassesMenuOnly(store: SpaceStore): Boolean = !store.model.isXreal && !bridgeStereo(store)
+    private fun glassesMenuOnly(store: SpaceStore): Boolean = (!store.model.isXreal || xbxPlugged()) && !bridgeStereo(store)
+
+    /**
+     * mirrortest2 (Flip 6 report, XBX A01+ seen as XREAL Air, 11 Dec 2026: "3D reconnects and goes back to 2D" unless side by
+     * side is on first): the XBX has no HID interface 4, so Pocket XR cannot switch its 3D and asking only fails. It is
+     * treated like glasses only their own button switches, so the view follows what they show. Likely cause, not proven.
+     */
+    private fun xbxPlugged(): Boolean =
+        runCatching { AirImuLink.find(this)?.let { com.hayeco.flipspaces.core.spatial.AirImuProtocol.isXbx(it.productId) } == true }.getOrDefault(false)
 
     /** 0.5.14: the 3D / 2D switch (the launcher tile or the phone's setting): saved, then asked for. UI thread. */
     fun switchView(why: String) {

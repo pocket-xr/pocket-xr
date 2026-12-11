@@ -39,6 +39,60 @@ object AirImuProtocol {
     const val PID_XBX_A01_PLUS = 0x0442
 
     const val PACKET_BYTES = 64
+
+    /**
+     * mirrortest2 (a Galaxy Z Flip 6 with an XBX A01+, Presentation mode, 10 Dec 2026: Smooth Follow and Body Anchor
+     * did nothing): the XBX's controller (MCU) on HID interface 0 gates the IMU stream. wheaney's nrealAirLinuxDriver
+     * (MIT) marks the XBX A01 and A01+ as needing an MCU "heartbeat": a start-up handshake, then 0x1A with the time every
+     * 100 ms. Pocket XR for Steam Deck (0.7.x, hidimu.py) and Mac (0.5.2) send it, and a Mac tester's A01+ tracks with
+     * it. What the Steam Deck tester's A01+ showed, which this follows: samples came within a second of the heartbeat and
+     * never without it; the heartbeat keeps going while the glasses are attached (stopping it led to link resets); it
+     * goes out exactly every 100 ms (a faster one hung the MCU); and the glasses' own buttons may not work while it runs.
+     */
+    const val XBX_MCU_INTERFACE = 0
+    const val MCU_HEAD = 0xFD
+    const val MCU_HEARTBEAT = 0x1A
+    const val MCU_HEARTBEAT_MS = 100L
+    const val MCU_ANSWER_MS = 2000L
+    private val MCU_SDK_VERSION = "3.1.1".toByteArray(Charsets.US_ASCII)
+
+    /** The handshake, in order: 0x26, 0x57, 0x12 (1), 0x02 (1), 0x34, 0x35, then 0x31 with the SDK version. */
+    val MCU_BOOTSTRAP: List<Pair<Int, ByteArray>> = listOf(
+        0x26 to ByteArray(0), 0x57 to ByteArray(0), 0x12 to byteArrayOf(1, 0, 0, 0), 0x02 to byteArrayOf(1, 0, 0, 0),
+        0x34 to ByteArray(0), 0x35 to ByteArray(0), 0x31 to MCU_SDK_VERSION,
+    )
+
+    fun isXbx(productId: Int): Boolean = productId == PID_XBX_A01 || productId == PID_XBX_A01_PLUS
+
+    /**
+     * An XREAL MCU frame: 0xFD, a CRC32 (little endian) of everything after it, the length (17 + data, u16), a timestamp
+     * (u64), the message id (u16), 5 reserved bytes, the data. Not padded, as the Steam Deck and Mac apps send it.
+     */
+    fun mcuCommand(id: Int, data: ByteArray = ByteArray(0), timestamp: Long = 0L): ByteArray {
+        val length = 17 + data.size
+        val body = ByteArray(length)
+        body[0] = length.toByte(); body[1] = (length ushr 8).toByte()
+        for (i in 0..7) body[2 + i] = (timestamp ushr (8 * i)).toByte()
+        body[10] = id.toByte(); body[11] = (id ushr 8).toByte()
+        System.arraycopy(data, 0, body, 17, data.size)
+        val crc = CRC32().apply { update(body) }.value
+        val out = ByteArray(5 + length)
+        out[0] = MCU_HEAD.toByte()
+        for (i in 0..3) out[1 + i] = (crc ushr (8 * i)).toByte()
+        System.arraycopy(body, 0, out, 5, length)
+        return out
+    }
+
+    /** The heartbeat: 0x1A with the time (ns) as its data. */
+    fun mcuHeartbeat(nowNs: Long): ByteArray {
+        val t = ByteArray(8)
+        for (i in 0..7) t[i] = (nowNs ushr (8 * i)).toByte()
+        return mcuCommand(MCU_HEARTBEAT, t)
+    }
+
+    /** Whether [size] bytes read from the MCU are one of its frames (an answer or a report). */
+    fun isMcuFrame(packet: ByteArray, size: Int = packet.size): Boolean = size > 0 && (packet[0].toInt() and 0xFF) == MCU_HEAD
+
     const val COMMAND_HEAD = 0xAA
     const val CMD_IMU_STREAM = 0x19
 

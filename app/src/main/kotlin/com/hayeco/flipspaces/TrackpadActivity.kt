@@ -533,7 +533,13 @@ open class TrackpadActivity : Activity(), PadHost {
         // The screen-lock overlay: back from the screen going off (a pocket), the pad is locked.
         if (screenWentOff) {
             screenWentOff = false
-            if (SpaceSession.active) screen.showLock(true)
+            // mirrortest2 (Flip 6 tester: "phone screen fully off in lock mode"): a Space drawn from the phone (Presentation
+            // mode) shows only while the phone's screen is on, so the lock comes back as Pocket mode: black, lowest
+            // brightness and kept on. Not tried on a phone.
+            if (SpaceSession.active && com.hayeco.flipspaces.spatial.SpaceActivity.alive()?.presented == true) {
+                Log.i(TAG, "the screen went off with the Space drawn from the phone: Pocket mode instead of the lock")
+                pocketMode()
+            } else if (SpaceSession.active) screen.showLock(true)
         }
         submit(PadSignal.Mode(padMode))
         updateSensor()
