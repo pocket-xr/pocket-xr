@@ -53,7 +53,7 @@ object CoverTrackpad {
     private val spaceListener: (Boolean) -> Unit = { active ->
         main.post {
             if (active) {
-                apply(handover.spaceStarted(reading(), place(), SystemClock.uptimeMillis()))
+                apply(handover.spaceStarted(reading(), place(), SystemClock.uptimeMillis(), phoneDisplayIds()))
             } else {
                 handover.spaceEnded()
                 Log.i(TAG, "the Space ended; the trackpad is left where it is")
@@ -114,7 +114,7 @@ object CoverTrackpad {
     }
 
     private fun step() {
-        val s = handover.step(place(), SystemClock.uptimeMillis()) ?: return
+        val s = handover.step(place(), SystemClock.uptimeMillis(), phoneDisplayIds()) ?: return
         apply(s)
     }
 
@@ -181,10 +181,23 @@ object CoverTrackpad {
      * 0.5.18: a built in presentation display is kept, as the Flip7's cover
      * (display 1, INTERNAL, FLAG_PRESENTATION) is one ([PhoneScreenFilter]).
      */
-    fun reading(): PostureReading {
-        val dm = appContext?.getSystemService(DisplayManager::class.java) ?: return FoldPosture.read(emptyList())
+    fun reading(): PostureReading = FoldPosture.read(phoneScreens())
+
+    /**
+     * 1.6.81 (issue #273): the ids of the phone's own screens, on or off, and the glasses, so the trackpad is not moved
+     * off a display that is none of them (SpaceWalker's window on a VITURE neckband). A trackpad on the glasses still
+     * moves to the phone as before. Null when the phone's screens cannot be read: any display counts then.
+     */
+    private fun phoneDisplayIds(): Set<Int>? {
+        val phone = phoneScreens().map { it.displayId }.toSet().takeIf { it.isNotEmpty() } ?: return null
         val glasses = GlassesAutoOpen.glassesDisplayId()
-        val screens = dm.displays.filter { d ->
+        return if (glasses != null && glasses >= 0) phone + glasses else phone
+    }
+
+    private fun phoneScreens(): List<PhoneScreen> {
+        val dm = appContext?.getSystemService(DisplayManager::class.java) ?: return emptyList()
+        val glasses = GlassesAutoOpen.glassesDisplayId()
+        return dm.displays.filter { d ->
             PhoneScreenFilter.keep(
                 PhoneScreenFilter.Listed(
                     d.displayId, d.flags, displayType(d),
@@ -199,7 +212,6 @@ object CoverTrackpad {
             d.getRealMetrics(m)
             PhoneScreen(d.displayId, m.widthPixels, m.heightPixels, m.densityDpi, d.state == Display.STATE_ON || d.state == Display.STATE_VR || d.state == Display.STATE_ON_SUSPEND)
         }
-        return FoldPosture.read(screens)
     }
 
     /** Android's hidden display type (1 internal, 2 external, 5 virtual), or null where it cannot be read. */
