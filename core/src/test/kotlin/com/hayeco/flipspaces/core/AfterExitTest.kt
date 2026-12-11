@@ -14,11 +14,16 @@ class AfterExitTest {
     }
 
     @Test
-    fun anUpdateOrPocketXrOpenedEndsTheExit() {
-        for (from in listOf(From.UPDATE, From.PHONE_SCREEN)) {
-            assertTrue(from.name, AfterExit.clearedBy(from))
-            assertTrue(from.name, AfterExit.readyServiceStarts(exited = true, from = from))
-        }
+    fun pocketXrOpenedEndsTheExit() {
+        assertTrue(AfterExit.clearedBy(From.PHONE_SCREEN))
+        assertTrue(AfterExit.readyServiceStarts(exited = true, from = From.PHONE_SCREEN))
+    }
+
+    @Test
+    fun anUpdateKeepsTheExit() {
+        // Crr66 (Discussion #24): exited, then a Play auto-update brought back "Pocket XR is ready".
+        assertFalse(AfterExit.clearedBy(From.UPDATE))
+        assertFalse(AfterExit.readyServiceStarts(exited = true, from = From.UPDATE))
     }
 
     @Test

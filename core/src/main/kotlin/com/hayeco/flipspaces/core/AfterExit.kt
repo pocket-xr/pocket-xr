@@ -9,13 +9,13 @@ package com.hayeco.flipspaces.core
  * the phone's mirror: black, with the ring in the middle (his test 11 log, display 79 at 10:15:39: "Pocket XR cursor"
  * added the moment the glasses came).
  *
- * After Exit, nothing of Pocket XR's goes on the glasses until Pocket XR is opened again or updated, also when Android
- * starts the process again meanwhile (Exit is kept on disk, not only in memory). 1.6.80: a restart no longer ends it,
- * since the ready service no longer starts at boot ([GlassesReady]).
+ * After Exit, nothing of Pocket XR's goes on the glasses until Pocket XR is opened again, also when Android starts the
+ * process again meanwhile (Exit is kept on disk, not only in memory). 1.6.80: a restart no longer ends it, since the ready
+ * service no longer starts at boot ([GlassesReady]). Unreleased (Crr66, [AfterUpdate]): an update no longer ends it either.
  */
 object AfterExit {
-    /** Starts of the glasses ready service that end an Exit: an update, a Pocket XR screen opened. */
-    fun clearedBy(from: GlassesReady.From): Boolean = from != GlassesReady.From.APP_START
+    /** Starts of the glasses ready service that end an Exit: only a Pocket XR screen opened (not an update since Crr66). */
+    fun clearedBy(from: GlassesReady.From): Boolean = from == GlassesReady.From.PHONE_SCREEN
 
     /** Whether the ready service (and with it the plug-in watcher's process) starts, from [from], after Exit or not. */
     fun readyServiceStarts(exited: Boolean, from: GlassesReady.From): Boolean = !exited || clearedBy(from)
