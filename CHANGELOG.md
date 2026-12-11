@@ -2,6 +2,13 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.82: An update no longer starts Pocket XR by itself
+
+- **An update no longer starts Pocket XR by itself.** After an update the Glasses ready service only comes back if it
+  was running before. If you tapped Exit, Pocket XR stays closed until you open it again. Asked for by a VITURE tester.
+
+Checked with unit tests and builds. Not yet tried on a phone or with glasses.
+
 ## 1.6.81: A plain message on phones that only mirror, and SpaceWalker on the VITURE neckband
 
 - **Phones that only mirror now say so.** On a phone without Samsung DeX that can only mirror its screen to the
