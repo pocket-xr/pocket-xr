@@ -2,6 +2,20 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.81: A plain message on phones that only mirror, and SpaceWalker on the VITURE neckband
+
+- **Phones that only mirror now say so.** On a phone without Samsung DeX that can only mirror its screen to the
+  glasses, Android refuses every app on them, even through Shizuku. Open the Space used to do nothing you could see.
+  Now the phone says it only mirrors and what Pocket XR needs, and later taps show that message instead of trying again
+  until the glasses are plugged in again. Phones with DeX are never skipped. Reported by a tester with a Galaxy Z Flip 6.
+- **Pocket XR stays open in SpaceWalker on the VITURE neckband.** Opened from SpaceWalker, the trackpad sits in
+  SpaceWalker's own window. When the Space started Pocket XR moved it to the neckband's main screen, and Pocket XR was
+  closed within a second every time. A trackpad in another app's window now stays where it is. A trackpad on the
+  glasses still moves to the phone as before. Reported by a tester with a VITURE neckband and XREAL Air 2 Pro.
+
+Checked with unit tests and builds. Not yet run on a phone with glasses, not tried on a Flip 6 and not tried on a
+VITURE neckband.
+
 ## 1.6.80: Labels that fit in every language, and no glasses service at boot
 
 - **Labels stay inside their tiles.** In Control Center a label that is too long for its tile is now drawn a little
