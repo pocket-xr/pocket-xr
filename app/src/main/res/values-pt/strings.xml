@@ -249,6 +249,7 @@
     <string name="pad_dev_draw_smoothing">Suavização do desenho</string>
     <string name="pad_dev_auto_glasses_view">Alternar 3D / 2D dos óculos</string>
     <string name="pad_dev_factory_calibration">Calibração de fábrica</string>
+    <string name="pad_dev_mag_yaw">Retenção de direção pelo magnetómetro</string>
     <string name="pad_dev_npu_hands">Mãos na NPU</string>
     <string name="pad_dev_device_windows">Janelas ficam ativas quando o celular dorme (teste)</string>
     <string name="pad_dev_native_buffer">Trackpad nos pixels da própria tela</string>
@@ -383,6 +384,8 @@
     <string name="pad_auto_glasses_view_off">O 3D / 2D dos óculos fica a cargo deles.</string>
     <string name="pad_factory_calibration_on">Calibração de fábrica ligada.</string>
     <string name="pad_factory_calibration_off">Calibração de fábrica desligada.</string>
+    <string name="pad_mag_yaw_on">Retenção de direção pelo magnetómetro ligada.</string>
+    <string name="pad_mag_yaw_off">Retenção de direção pelo magnetómetro desligada.</string>
     <string name="pad_distance_correction_on">Cada olho centralizado para a distância 3D dos óculos.</string>
     <string name="pad_distance_correction_off">Correção de distância desligada.</string>
     <string name="pad_phone_not_locked">O celular não está bloqueado.</string>

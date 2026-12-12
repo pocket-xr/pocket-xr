@@ -2,6 +2,21 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.84: Steadier head tracking as XREAL glasses warm up
+
+- **Less drift while the glasses warm up.** XREAL One family glasses (One, One Pro, Aura) carry a factory table of how
+  their gyro's drift changes with temperature. Pocket XR now reads it and corrects the gyro for the glasses'
+  temperature, so the view should creep sideways less in the first minutes of wear. Uses the Factory calibration
+  switch, on by default. Asked for by Mike.
+- **Stricter about learning drift while you wear the glasses.** With that table in use, and the drift measured while
+  the glasses lay still, Pocket XR no longer guesses the sideways drift from your head while worn. A slow turn of the
+  head can't be mistaken for drift any more. Other glasses learn as before.
+- **Magnetometer yaw hold (Developer, off by default).** A new switch in the trackpad's Menu, Developer, uses the
+  glasses' magnetometer to pull slow sideways drift back. It ignores readings when something nearby bends the field.
+  It is off until testers have tried it.
+
+Checked with unit tests and builds. Not yet tried on a phone or with glasses.
+
 ## 1.6.83: Rate Pocket XR on Google Play
 
 - **Rate Pocket XR without leaving it.** In the Google Play version, Google Play's own rating sheet can now come up

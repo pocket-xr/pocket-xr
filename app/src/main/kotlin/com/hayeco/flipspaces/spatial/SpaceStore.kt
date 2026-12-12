@@ -640,6 +640,11 @@ class SpaceStore(context: Context) {
         get() = prefs.getBoolean(KEY_FACTORY_CALIBRATION, true)
         set(value) = prefs.edit().putBoolean(KEY_FACTORY_CALIBRATION, value).apply()
 
+    /** 1.6.84: the magnetometer's slow yaw hold in the fusion (Developer); off by default until testers judge it. */
+    var magYaw: Boolean
+        get() = prefs.getBoolean(KEY_MAG_YAW, false)
+        set(value) = prefs.edit().putBoolean(KEY_MAG_YAW, value).apply()
+
     /**
      * 1.2.13 (Discussion #81): Recenter follows head tilt, on by default. A recentre with the head more than 15 degrees
      * up or down puts the windows where it looks; off keeps them on the horizon ([com.hayeco.flipspaces.core.spatial.FusionSettings.recentreFollowsTilt]).
@@ -913,6 +918,7 @@ class SpaceStore(context: Context) {
         private const val KEY_SWIPE_SCROLL = "swipe_scroll_156"
         private const val KEY_AUTO_GLASSES_VIEW = "auto_glasses_view_0565"
         private const val KEY_FACTORY_CALIBRATION = "factory_calibration_0565"
+        private const val KEY_MAG_YAW = "mag_yaw_1684"
         private const val KEY_RECENTRE_FOLLOWS_TILT = "recentre_follows_tilt_1213"
         private const val KEY_STEADY_SIX_DOF = "steady_six_dof_140"
         private const val KEY_STEADY_SCREEN_GAP = "steady_screen_gap"

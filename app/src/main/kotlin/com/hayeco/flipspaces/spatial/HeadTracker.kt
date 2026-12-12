@@ -636,7 +636,7 @@ object HeadTracker {
         if (next.axes != settings.axes) resetRequested.set(true)
         settings = next
         val line = when {
-            next.factoryMount != null || next.gyroMatrix != null -> "fusion uses the glasses' factory calibration: " + (GlassesCalibrationStore.last(context)?.line() ?: "") +
+            next.factoryMount != null || next.gyroMatrix != null || next.gyroTempTable != null -> "fusion uses the glasses' factory calibration: " + (GlassesCalibrationStore.last(context)?.line() ?: "") +
                 if (next.factoryMount == null && GlassesCalibrationStore.last(context)?.displayMount != null) "; its display mount is not used on the ${store.model.label} (checked only on the Aura), the level calibration's is" else ""
             store.factoryCalibration -> "fusion uses the level calibration's mount: no factory calibration read yet"
             else -> "fusion uses the level calibration's mount: factory calibration switched off"
@@ -657,6 +657,8 @@ object HeadTracker {
             axes = store.axisMap, predictSeconds = store.predictMs / 1000f, mountRollDeg = store.mountRollDeg, mountPitchDeg = store.mountPitchDeg,
             recentreFollowsTilt = store.recentreFollowsTilt,
             factoryMount = cal?.displayMount?.takeIf { store.model.factoryMountChecked }, gyroMatrix = cal?.gyroMatrix,
+            // 1.6.84: the glasses' gyro bias against temperature, and the magnetometer's calibration and yaw hold.
+            gyroTempTable = cal?.gyroTempTable, magCalibration = cal?.mag, magYaw = store.magYaw,
         )
     }
 
@@ -910,7 +912,10 @@ object HeadTracker {
                 // from where it was (0.5.6 to 0.5.9 reset here, and forward became wherever the
                 // head pointed, a snap on every drop).
                 val opened = SystemClock.elapsedRealtime()
+                // 1.6.84: with the magnetometer's yaw hold on, its own port is read alongside ([MagSideStream]).
+                val magSide = if (settings.magYaw && route.kind == HeadRouteKind.DIRECT) MagSideStream(route, context).also { it.start() } else null
                 val streamed = stream(link, route.label, fusion)
+                magSide?.stopNow()
                 runCatching { link.close() }
                 openLink = null
                 sourceLine = null
@@ -1490,6 +1495,66 @@ object HeadTracker {
         return line
     }
 
+    /** 1.6.84: magnetometer readings from [MagSideStream], for the head thread to feed the fusion. */
+    private val magQueue = java.util.concurrent.ConcurrentLinkedQueue<com.hayeco.flipspaces.core.spatial.ImuReport>()
+
+    /** The glasses' magnetometer port (seen in our own captures of the phone's connections to the glasses). */
+    private const val MAG_PORT = 52994
+
+    /**
+     * 1.6.84: reads the glasses' magnetometer port while the head stream runs, only with the yaw hold on (Developer).
+     * What the port sends has not been seen on our side yet: it is read with the IMU stream's framing, its counts are
+     * logged every 10 s, and its first bytes once when they do not frame, so one log says what it is.
+     */
+    private class MagSideStream(private val route: GlassesNetwork.Route, private val context: Context) : Thread("head-magnetometer") {
+        @Volatile private var link: GlassesNetwork.Link? = null
+
+        init {
+            isDaemon = true
+        }
+
+        override fun run() {
+            try {
+                val l = route.open(context, route.host, MAG_PORT, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS)
+                link = l
+                Log.i(TAG, "head magnetometer: connected to ${route.host}:$MAG_PORT over ${route.label}")
+                val framer = OneImuFramer()
+                val buf = ByteArray(4096)
+                val out = ArrayList<com.hayeco.flipspaces.core.spatial.ImuReport>(16)
+                var lastLogMs = SystemClock.elapsedRealtime()
+                var dumped = false
+                while (!isInterrupted) {
+                    val n = l.read(buf)
+                    if (n < 0) break
+                    if (n > 0) {
+                        framer.append(buf, n, out)
+                        for (r in out) if (r.type == ImuReportType.MAGNETOMETER && magQueue.size < 512) magQueue.add(r)
+                        if (!dumped && out.isEmpty() && framer.counts.bytes >= 512) {
+                            dumped = true
+                            Log.i(TAG, "head magnetometer: the port's first bytes do not frame: " + buf.take(minOf(n, 64)).joinToString(" ") { "%02x".format(it) })
+                        }
+                    }
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastLogMs >= 10_000L) {
+                        lastLogMs = now
+                        val c = framer.counts
+                        Log.i(TAG, "head magnetometer port: ${c.imu} IMU, ${c.magnetometer} magnetometer, ${c.unknownType} unknown type, ${c.badLength} other length, ${c.droppedBytes} bytes skipped of ${c.bytes}")
+                    }
+                }
+                Log.i(TAG, "head magnetometer: port $MAG_PORT closed")
+            } catch (e: Exception) {
+                if (!isInterrupted) Log.i(TAG, "head magnetometer: port $MAG_PORT over ${route.label}: ${e.javaClass.simpleName}: ${e.message}")
+            } finally {
+                runCatching { link?.close() }
+            }
+        }
+
+        fun stopNow() {
+            interrupt()
+            runCatching { link?.close() }
+        }
+    }
+
     /** 1.1.12: the One family's TCP stream as a report source. */
     private class NetworkSource(private val link: GlassesNetwork.Link) : ImuReportSource {
         private val framer = OneImuFramer()
@@ -1560,8 +1625,11 @@ object HeadTracker {
                 val tapsOn = glassesTaps
                 if (tapsOn) tapsUnreadable(source, label)
                 rawGyroSource = source.measuresAccel
+                // 1.6.84: the magnetometer's own port's readings, if it is read ([MagSideStream]), on this thread.
+                while (true) fusion.update(magQueue.poll() ?: break)
                 for (ri in 0 until reports.size) {
                     val r = reports[ri]
+                    if (r.type == ImuReportType.MAGNETOMETER) fusion.update(r)
                     if (r.type != ImuReportType.IMU) continue
                     fusion.update(r)?.let { fused += it }
                     if (tapsOn) {
@@ -1687,6 +1755,9 @@ object HeadTracker {
                         Log.i(TAG, fusion.attitudeLine())
                         // 0.5.16: the yaw bias and the yaw drift, measured every 10 s.
                         Log.i(TAG, fusion.yawLine())
+                        // 1.6.84: the temperature table's correction and the magnetometer, every 10 s.
+                        Log.i(TAG, fusion.tempLine())
+                        Log.i(TAG, fusion.magLine())
                         // 0.5.14: a bias learned while worn is saved too (each minute of learning), so
                         // the next session starts from it instead of 0. 0.5.15: a static measurement
                         // is saved as such; a worn bias only while it is near the last static one.

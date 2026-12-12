@@ -476,6 +476,32 @@ data class FusionSettings(
      */
     val poolCap: Float = 0.0003f,
     val poolCapLiftS: Float = 0f,
+    /**
+     * 1.6.84 (Mike: use the glasses' temperature table): the gyro bias against temperature from the glasses' factory
+     * calibration ([GyroTempTable]). With it, the change of bias from the table's reference temperature to the IMU's
+     * temperature now (low passed over [tempTauS]) is taken off the raw gyro, so the drift while the glasses warm up
+     * goes. Used only while the reports' temperature is within [TEMP_MARGIN_C] of the table, so a source whose
+     * temperature is not Celsius is left alone.
+     */
+    val gyroTempTable: GyroTempTable? = null,
+    val tempTauS: Float = 2f,
+    /**
+     * 1.6.84 (Mike: stricter about when it learns the bias): with the temperature table in use and the bias measured
+     * at rest this session, the bias about the vertical is no longer learned while worn ([wornYawBias]): the table
+     * covers the warm-up drift that learning was for, and a slow turn of the head can no longer be taken for drift.
+     * Glasses without a table learn as before.
+     */
+    val tempHoldsWornYaw: Boolean = true,
+    /** 1.6.84: the magnetometer's factory calibration ([MagCalibration]); null, the magnetometer is only counted. */
+    val magCalibration: MagCalibration? = null,
+    /** 1.6.84: the magnetometer's slow yaw hold ([MagYaw]), a Developer switch, off by default. */
+    val magYaw: Boolean = false,
+    val magTauS: Float = 30f,
+    val magMaxRate: Float = 0.003f,
+    val magNormTol: Float = 0.05f,
+    val magDipTolDeg: Float = 3f,
+    val magMaxGyro: Float = 0.5f,
+    val magRefS: Float = 3f,
 ) {
     companion object {
         /** 0.5.18's fusion (the yaw pool as a number along up, mixed orientations, 0.03 rest gate, no cap, any orientation), for the tests of 0.5.19. */
@@ -743,8 +769,8 @@ data class HeadPose(
  * 3DoF orientation from gyro and accelerometer: a Mahony complementary filter on a quaternion,
  * with gyro bias learned while the glasses are static (0.5.11: [StaticDetector]) and a recentre
  * that zeroes yaw. Yaw has no
- * absolute reference (the magnetometer is ignored: it is poor indoors), so it drifts slowly;
- * recentre fixes it. Not thread safe: feed it from the reader thread and publish [pose].
+ * absolute reference (the magnetometer is poor indoors; 1.6.84: an optional slow hold, [MagYaw]), so it drifts slowly;
+ * recentre fixes it. 1.6.84: the glasses' temperature table takes the warm-up drift off ([FusionSettings.gyroTempTable]). Not thread safe: feed it from the reader thread and publish [pose].
  */
 class HeadFusion(var settings: FusionSettings = FusionSettings()) {
     private var q = Quat.IDENTITY
@@ -764,16 +790,102 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
     var samples: Long = 0
         private set
 
-    /** Feeds one IMU report. Magnetometer reports are ignored. Returns the new pose or null. */
+    /**
+     * Feeds one report. An IMU report turns the pose (and its temperature feeds the temperature table); 1.6.84: a
+     * magnetometer report feeds [updateMag]. Returns the new pose, or null for a magnetometer report.
+     */
     fun update(report: ImuReport): HeadPose? {
+        if (report.type == ImuReportType.MAGNETOMETER) {
+            updateMag(report.mag, report.timestampNs)
+            return null
+        }
         if (report.type != ImuReportType.IMU) return null
+        noteTemperature(report.temperatureC, report.timestampNs)
+        noteImuMag(report.mag)
         return update(report.gyro, report.accel, report.timestampNs)
     }
+
+    // ---- 1.6.84: the gyro bias against temperature ([FusionSettings.gyroTempTable]) ----
+
+    /** The IMU temperature of the last report, as it came (deg C on the One family). */
+    var lastTempC: Float = Float.NaN
+        private set
+    private var tempFiltered = Float.NaN
+    private var tempLastNs = Long.MIN_VALUE
+    private var tempDelta = Vec3.ZERO
+    private var tempOutside = 0L
+
+    /** Whether the temperature table corrects the gyro now. */
+    val tempActive: Boolean get() = settings.gyroTempTable != null && !tempFiltered.isNaN()
+
+    private fun noteTemperature(c: Float, ns: Long) {
+        lastTempC = c
+        val t = settings.gyroTempTable
+        if (t == null || !c.isFinite() || c < t.minC - TEMP_MARGIN_C || c > t.maxC + TEMP_MARGIN_C) {
+            if (t != null) tempOutside++
+            tempFiltered = Float.NaN
+            tempDelta = Vec3.ZERO
+            return
+        }
+        val dt = if (tempLastNs == Long.MIN_VALUE) -1f else (ns - tempLastNs) / 1e9f
+        tempLastNs = ns
+        tempFiltered = if (tempFiltered.isNaN() || !(dt > 0f && dt < 1f)) c else tempFiltered + (c - tempFiltered) * (dt / (settings.tempTauS + dt))
+        tempDelta = t.delta(tempFiltered)
+    }
+
+    /** The temperature table's state for the 10 s log line. */
+    fun tempLine(): String {
+        val t = settings.gyroTempTable ?: return String.format(java.util.Locale.ROOT, "head temperature: %.2f C, no gyro temperature table", lastTempC)
+        if (!tempActive) return String.format(java.util.Locale.ROOT, "head temperature: %.2f C, outside the table (%.1f to %.1f C), so not corrected (%d reports)", lastTempC, t.minC, t.maxC, tempOutside)
+        val d = tempDelta
+        return String.format(
+            java.util.Locale.ROOT, "head temperature: %.2f C (smoothed %.2f), gyro corrected by %.5f, %.5f, %.5f rad/s from the table's %.1f C; worn yaw learning %s",
+            lastTempC, tempFiltered, d.x, d.y, d.z, t.referenceC, if (tempHoldsYaw()) "held (bias measured at rest)" else "as before",
+        )
+    }
+
+    /** 1.6.84: whether [FusionSettings.tempHoldsWornYaw] stops the worn yaw learning now. */
+    private fun tempHoldsYaw(): Boolean = settings.tempHoldsWornYaw && tempActive && staticLearned
+
+    // ---- 1.6.84: the magnetometer ([MagYaw]) ----
+
+    private val magYaw = MagYaw()
+
+    /** Magnetometer readings fed to [updateMag]. */
+    var magReports = 0L
+        private set
+    private var imuMagNonZero = 0L
+    private var imuMagLast = Vec3.ZERO
+
+    private fun noteImuMag(m: Vec3) {
+        if (m.x != 0f || m.y != 0f || m.z != 0f) {
+            imuMagNonZero++
+            imuMagLast = m
+        }
+    }
+
+    /** One raw magnetometer reading (sensor axes) at [timestampNs]: counted, its dip measured, and with [FusionSettings.magYaw] it holds yaw. */
+    fun updateMag(raw: Vec3, timestampNs: Long) {
+        magReports++
+        val cal = settings.magCalibration ?: return
+        if (!(raw.x.isFinite() && raw.y.isFinite() && raw.z.isFinite()) || !initialised) return
+        val head = settings.axes.apply(cal.apply(raw))
+        if (startAligned) magYaw.diagnose(q, head, settings.axes.apply(cal.apply(raw, transpose = true)), lastOmega, settings.magMaxGyro)
+        if (!settings.magYaw || !startAligned || settings.legacyBias) return
+        val turn = magYaw.step(q, head, lastOmega, timestampNs, settings) ?: return
+        q = (turn * q).normalized()
+    }
+
+    /** The magnetometer's state for the 10 s log line. */
+    fun magLine(): String = magYaw.line(magReports, settings.magCalibration != null, settings.magYaw) +
+        String.format(java.util.Locale.ROOT, "; IMU reports' own field non-zero in %d (last %.1f, %.1f, %.1f)", imuMagNonZero, imuMagLast.x, imuMagLast.y, imuMagLast.z)
 
     fun update(rawGyro: Vec3, rawAccel: Vec3, timestampNs: Long): HeadPose {
         lastRawAccel = rawAccel
         samples++
-        val gyro = settings.axes.apply(settings.gyroMatrix?.let { applyMatrix(it, rawGyro) } ?: rawGyro)
+        // 1.6.84: the table's change of bias with temperature off first, in the gyro's own axes as the table is.
+        val tempGyro = if (tempActive) rawGyro - tempDelta else rawGyro
+        val gyro = settings.axes.apply(settings.gyroMatrix?.let { applyMatrix(it, tempGyro) } ?: tempGyro)
         val accel = settings.axes.apply(rawAccel)
 
         if (!initialised) {
@@ -1232,7 +1344,8 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
         if (!s.wornYawBias) return
         // 0.5.15: a "static" verdict that learned nothing (its halves disagreed: a worn head's sway)
         // no longer stops the still windows; one that learned stops them for a while ([staticFresh]).
-        if ((detector.static && !s.wornYawStillOnly) || settlingNow() || staticFresh() || (s.gravityAfterGate && !startAligned)) {
+        // 1.6.84: and the temperature table with a bias measured at rest holds it ([FusionSettings.tempHoldsWornYaw]).
+        if ((detector.static && !s.wornYawStillOnly) || settlingNow() || staticFresh() || (s.gravityAfterGate && !startAligned) || tempHoldsYaw()) {
             wornSum = Vec3.ZERO
             wornUp = Vec3.ZERO
             wornS = 0f
@@ -2014,6 +2127,8 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
      * ([FusionSettings.recentreFollowsTilt]). The gravity check's rest is in the sensor's axes, apart from this. Returns the log line.
      */
     fun recentre(): String {
+        // 1.6.84: the magnetometer's hold starts over from where the head is now ([MagYaw]).
+        magYaw.reset()
         val before = displayQ().yawPitchRoll()
         val gw = lastGravityWorld
         val steady = startAligned && accelMean.full && gw != null && lastGravityOff <= settings.gravityFull &&
@@ -2202,6 +2317,10 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
         q = Quat.IDENTITY
         integral = Vec3.ZERO
         bias = Vec3.ZERO
+        magYaw.reset()
+        tempFiltered = Float.NaN
+        tempLastNs = Long.MIN_VALUE
+        tempDelta = Vec3.ZERO
         appliedBias = Vec3.ZERO
         kpApplied = 0f
         rateMean = Vec3.ZERO
@@ -2292,6 +2411,9 @@ class HeadFusion(var settings: FusionSettings = FusionSettings()) {
 
         /** A gap in the sensor stream at least this long (s) re-arms the start gate (a reconnect, not a late read). */
         const val REARM_GAP_S = 0.5f
+
+        /** 1.6.84: how far outside the temperature table a report's temperature may be and still be corrected, deg C. */
+        const val TEMP_MARGIN_C = 15f
     }
 }
 

@@ -235,6 +235,7 @@
     <string name="pad_dev_draw_smoothing">繪製平滑化</string>
     <string name="pad_dev_auto_glasses_view">切換眼鏡的 3D / 2D</string>
     <string name="pad_dev_factory_calibration">原廠校正</string>
+    <string name="pad_dev_mag_yaw">磁力計航向保持</string>
     <string name="pad_dev_npu_hands">用 NPU 處理手部追蹤</string>
     <string name="pad_dev_device_windows">手機休眠時視窗保持喚醒 (測試)</string>
     <string name="pad_dev_native_buffer">觸控板使用螢幕原生像素</string>
@@ -369,6 +370,8 @@
     <string name="pad_auto_glasses_view_off">眼鏡的 3D / 2D 交由眼鏡自行控制。</string>
     <string name="pad_factory_calibration_on">原廠校正已開啟。</string>
     <string name="pad_factory_calibration_off">原廠校正已關閉。</string>
+    <string name="pad_mag_yaw_on">磁力計航向保持已開啟。</string>
+    <string name="pad_mag_yaw_off">磁力計航向保持已關閉。</string>
     <string name="pad_distance_correction_on">已依眼鏡的 3D 距離將每隻眼睛置中。</string>
     <string name="pad_distance_correction_off">距離校正已關閉。</string>
     <string name="pad_phone_not_locked">手機沒有鎖定。</string>
