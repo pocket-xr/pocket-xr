@@ -386,6 +386,7 @@
     <string name="pad_factory_calibration_off">Calibração de fábrica desligada.</string>
     <string name="pad_mag_yaw_on">Retenção de direção pelo magnetômetro ligada.</string>
     <string name="pad_mag_yaw_off">Retenção de direção pelo magnetômetro desligada.</string>
+    <string name="head_glasses_went_quiet">Os óculos pararam de enviar o rastreamento da cabeça. Desconecte e conecte de novo.</string>
     <string name="pad_distance_correction_on">Cada olho centralizado para a distância 3D dos óculos.</string>
     <string name="pad_distance_correction_off">Correção de distância desligada.</string>
     <string name="pad_phone_not_locked">O celular não está bloqueado.</string>

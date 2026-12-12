@@ -386,6 +386,7 @@
     <string name="pad_factory_calibration_off">Calibrage d\'usine désactivé.</string>
     <string name="pad_mag_yaw_on">Maintien du cap par magnétomètre activé.</string>
     <string name="pad_mag_yaw_off">Maintien du cap par magnétomètre désactivé.</string>
+    <string name="head_glasses_went_quiet">Les lunettes n\'envoient plus le suivi de la tête. Débranchez-les puis rebranchez-les.</string>
     <string name="pad_distance_correction_on">Chaque œil est centré pour la distance 3D des lunettes.</string>
     <string name="pad_distance_correction_off">Correction de distance désactivée.</string>
     <string name="pad_phone_not_locked">Le téléphone n\'est pas verrouillé.</string>

@@ -372,6 +372,7 @@
     <string name="pad_factory_calibration_off">工場キャリブレーション: オフ。</string>
     <string name="pad_mag_yaw_on">磁気センサーによる向き保持: オン。</string>
     <string name="pad_mag_yaw_off">磁気センサーによる向き保持: オフ。</string>
+    <string name="head_glasses_went_quiet">グラスからヘッドトラッキングが届かなくなりました。いったん抜いて、もう一度接続してください。</string>
     <string name="pad_distance_correction_on">グラスの 3D 距離に合わせて両目を中央に揃えました。</string>
     <string name="pad_distance_correction_off">距離補正: オフ。</string>
     <string name="pad_phone_not_locked">スマホはロックされていません。</string>

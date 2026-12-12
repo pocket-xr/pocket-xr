@@ -379,6 +379,7 @@
     <string name="pad_factory_calibration_off">Werkskalibrierung aus.</string>
     <string name="pad_mag_yaw_on">Magnetometer-Kurshaltung an.</string>
     <string name="pad_mag_yaw_off">Magnetometer-Kurshaltung aus.</string>
+    <string name="head_glasses_went_quiet">Die Brille sendet kein Head-Tracking mehr. Zieh sie ab und steck sie wieder ein.</string>
     <string name="pad_distance_correction_on">Jedes Auge für den 3D-Abstand der Brille zentriert.</string>
     <string name="pad_distance_correction_off">Abstandskorrektur aus.</string>
     <string name="pad_phone_not_locked">Das Handy ist nicht gesperrt.</string>

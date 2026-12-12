@@ -21,7 +21,7 @@ object GlassesDisplayControl {
     private val outbox = LinkedBlockingQueue<ByteArray>()
 
     private val commands = GlassesDisplayCommands(object : GlassesDisplayCommands.Io {
-        override fun send(bytes: ByteArray): Boolean = link != null && outbox.offer(bytes)
+        override fun send(bytes: ByteArray): Boolean = (link != null && outbox.offer(bytes)).also { if (it) lastAskMs = SystemClock.elapsedRealtime() }
         override fun log(line: String) {
             Log.i(TAG, line)
         }
@@ -261,6 +261,23 @@ object GlassesDisplayControl {
     /** 1.6.40: when the glasses last left USB, and when Pocket XR last sent them a 2D / 3D change ([GlassesOwnSwitch]). */
     @Volatile private var usbUnpluggedMs = Long.MIN_VALUE / 2
     @Volatile private var stereoSentMs = Long.MIN_VALUE / 2
+
+    /** 1.6.84: when the display link last got an answer, and when Pocket XR last asked it something. */
+    @Volatile private var lastAnswerMs = Long.MIN_VALUE / 2
+    @Volatile private var lastAskMs = Long.MIN_VALUE / 2
+
+    /**
+     * 1.6.84 (Mike, 12-12: the glasses stopped answering the display link at 02:58:04, the head stream went quiet about
+     * 02:58:15 and the glasses refused every connection until a replug; 6 s before, Pocket XR had asked for 3D): the
+     * display link's timing when the head stream goes quiet, so the next time shows whether a 3D switch comes first.
+     */
+    fun timingLine(): String {
+        val now = SystemClock.elapsedRealtime()
+        fun ago(ms: Long) = if (ms <= Long.MIN_VALUE / 4) "never" else "%.1f s ago".format(java.util.Locale.ROOT, (now - ms) / 1000f)
+        val quiet = lastAskMs > lastAnswerMs && lastAskMs > Long.MIN_VALUE / 4
+        return "display link ${if (link != null) "open" else "closed"}; last answer ${ago(lastAnswerMs)}, last ask ${ago(lastAskMs)}" +
+            (if (quiet) " (unanswered)" else "") + "; 3D or 2D last sent ${ago(stereoSentMs)}; 3D last taken ${if (stereoTookMs == 0L) "never" else ago(stereoTookMs)}; glasses left USB ${ago(usbUnpluggedMs)}"
+    }
 
     /**
      * 1.6.40: the glasses display just came up in 3D through their own switch, not Pocket XR's ask, so the Space's view
@@ -861,6 +878,7 @@ object GlassesDisplayControl {
                 if (n < 0) break
                 if (n == 0) continue
                 val msgs = framer.append(buf, n)
+                if (msgs.isNotEmpty()) lastAnswerMs = SystemClock.elapsedRealtime()
                 synchronized(lock) { msgs.forEach { commands.received(it) } }
             }
         } catch (e: Exception) {

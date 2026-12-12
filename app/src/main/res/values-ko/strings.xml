@@ -372,6 +372,7 @@
     <string name="pad_factory_calibration_off">공장 보정값 꺼짐.</string>
     <string name="pad_mag_yaw_on">자력계 방향 유지 켜짐.</string>
     <string name="pad_mag_yaw_off">자력계 방향 유지 꺼짐.</string>
+    <string name="head_glasses_went_quiet">안경에서 헤드 트래킹이 더 이상 오지 않습니다. 분리했다가 다시 연결하세요.</string>
     <string name="pad_distance_correction_on">글래스의 3D 거리에 맞게 각 눈을 중앙에 맞췄어요.</string>
     <string name="pad_distance_correction_off">거리 보정 꺼짐.</string>
     <string name="pad_phone_not_locked">휴대전화가 잠겨 있지 않아요.</string>

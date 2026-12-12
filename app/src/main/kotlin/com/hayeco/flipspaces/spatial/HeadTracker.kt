@@ -85,6 +85,15 @@ object HeadTracker {
     private const val NO_REPORT_SECONDS = 4
 
     /**
+     * 1.6.84 (Mike, 12-12: the stream went quiet with the glasses still plugged in, then every connect timed out and the
+     * Space stayed head locked until he replugged): set when a stream that had worked goes silent, cleared when a stream
+     * works again or the glasses' network changes. When the next round of connects fails too, the glasses are told to be
+     * replugged, once, instead of the Space staying head locked without a word.
+     */
+    @Volatile private var quietLoss = false
+    @Volatile private var quietNoticeShown = false
+
+    /**
      * 0.5.49: the head thread's rest between reads of the glasses' reports, ns (they come every 1 ms); 0 reads each as it
      * comes. Measured on the Flip at severe heat with the release build: 3 ms rests took the thread from 43 % of a core
      * (the debug build, no rest) to 18 %, 1.5 ms to 21 %, but the gap between reads grew to p95 9.9 and 7.4 ms (at most 21
@@ -847,6 +856,8 @@ object HeadTracker {
             }
             if (lastPrint != null && scan.fingerprint != lastPrint) {
                 Log.i(TAG, "head tracking: the glasses' network changed; trying again with the backoff reset")
+                quietLoss = false
+                quietNoticeShown = false
                 backoff.reset()
                 noRoute.clear()
             }
@@ -928,9 +939,18 @@ object HeadTracker {
                 break
             }
             if (why != null) _answer.value = why
+            if (why == null && quietLoss && !quietNoticeShown && _status.value is HeadTrackingStatus.ConnectFailed) {
+                // 1.6.84: the stream went quiet and the glasses now refuse connections; only a replug has brought them back.
+                quietNoticeShown = true
+                val text = FlipSpacesApp.text(R.string.head_glasses_went_quiet)
+                _answer.value = text
+                GlassesNotice.post(text, 15_000L)
+                Log.i(TAG, "head tracking: the glasses stopped answering after the stream went quiet; asked for a replug on the glasses (${GlassesDisplayControl.timingLine()})")
+            }
             val delay = backoff.nextDelayMs()
             val last = _status.value
-            val reason = why ?: (last as? HeadTrackingStatus.ConnectFailed)?.let { FlipSpacesApp.text(R.string.head_could_not_connect_over, it.network) } ?: FlipSpacesApp.text(R.string.head_could_not_connect)
+            // 1.6.84: while the glasses stay quiet, the phone's status says to replug them too.
+            val reason = why ?: (if (quietLoss && quietNoticeShown) FlipSpacesApp.text(R.string.head_glasses_went_quiet) else null) ?: (last as? HeadTrackingStatus.ConnectFailed)?.let { FlipSpacesApp.text(R.string.head_could_not_connect_over, it.network) } ?: FlipSpacesApp.text(R.string.head_could_not_connect)
             report(HeadTrackingStatus.RetryLater(reason, (delay / 1000).toInt()))
             Log.i(TAG, "head tracking: next try in ${delay / 1000} s (failed round ${backoff.failures}; ${GlassesNetwork.ShellHelper.started} shell helpers started so far)")
             if (!waitFor(delay, scan.fingerprint, context)) return
@@ -1792,6 +1812,8 @@ object HeadTracker {
                     rate.tick(lastReportAtNs, imu)
                     if (!everStreamed) Log.i(TAG, "first IMU report over $label")
                     everStreamed = true
+                    quietLoss = false
+                    quietNoticeShown = false
                 }
             }
             if (levelRequested.getAndSet(false)) takeLevel(fusion)
@@ -1811,7 +1833,13 @@ object HeadTracker {
             if (silentS >= NO_REPORT_SECONDS) {
                 // 0.5.22: a stream that worked and went quiet is lost, not "no sensor reports".
                 report(com.hayeco.flipspaces.core.spatial.HeadSilence.status(label, everStreamed, silentS, ((nowMs - startMs) / 1000).toInt(), source.counts.bytes, source.counts, source.noReportsHint))
-                if (silentS >= NO_REPORT_SECONDS * 3) return everStreamed // reconnect
+                if (silentS >= NO_REPORT_SECONDS * 3) {
+                    if (everStreamed) {
+                        quietLoss = true
+                        Log.i(TAG, "head tracking went quiet over $label after it had streamed: ${GlassesDisplayControl.timingLine()}")
+                    }
+                    return everStreamed // reconnect
+                }
             } else if (everStreamed && (_status.value !is HeadTrackingStatus.Streaming || nowMs - lastStatusMs >= STATUS_EVERY_MS)) {
                 // 0.5.48 (Mike, vc68: windows shaky when looking around, the phone at severe heat): the status at most
                 // twice a second. 0.5.6 to 0.5.47 made a new one, with its formatted line, on every report: a fifth of

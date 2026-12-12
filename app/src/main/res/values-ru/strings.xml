@@ -393,6 +393,7 @@
     <string name="pad_factory_calibration_off">Заводская калибровка выключена.</string>
     <string name="pad_mag_yaw_on">Удержание курса по магнитометру включено.</string>
     <string name="pad_mag_yaw_off">Удержание курса по магнитометру выключено.</string>
+    <string name="head_glasses_went_quiet">Очки перестали передавать отслеживание головы. Отключите их и подключите снова.</string>
     <string name="pad_distance_correction_on">Каждый глаз центрирован под 3D-расстояние очков.</string>
     <string name="pad_distance_correction_off">Коррекция расстояния выключена.</string>
     <string name="pad_phone_not_locked">Телефон не заблокирован.</string>

@@ -14,8 +14,14 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 - **Magnetometer yaw hold (Developer, off by default).** A new switch in the trackpad's Menu, Developer, uses the
   glasses' magnetometer to pull slow sideways drift back. It ignores readings when something nearby bends the field.
   It is off until testers have tried it.
+- **Told to replug when the glasses go quiet.** Sometimes the glasses stop sending head tracking and refuse to
+  reconnect while still plugged in, and the Space stayed stuck to your head with no explanation. Now the glasses and
+  the head tracking screen say "The glasses stopped sending head tracking. Unplug them and plug them back in." The log
+  also notes when the last 3D switch came, to find out what sets it off. Seen by Mike on an XREAL Aura.
 
-Checked with unit tests and builds. Not yet tried on a phone or with glasses.
+Tried on Mike's XREAL Aura with a Galaxy Z Flip 7: the temperature correction runs (the Aura read 28.7 to 33.4 °C),
+and the magnetometer sends about 400 readings a second. Whether the yaw hold keeps the view steadier is not yet known.
+The replug notice is checked with builds only; the glasses haven't gone quiet with it installed yet.
 
 ## 1.6.83: Rate Pocket XR on Google Play
 

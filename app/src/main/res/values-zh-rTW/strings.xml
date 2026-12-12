@@ -372,6 +372,7 @@
     <string name="pad_factory_calibration_off">原廠校正已關閉。</string>
     <string name="pad_mag_yaw_on">磁力計航向保持已開啟。</string>
     <string name="pad_mag_yaw_off">磁力計航向保持已關閉。</string>
+    <string name="head_glasses_went_quiet">眼鏡已停止傳送頭部追蹤資料。請拔下後重新插上。</string>
     <string name="pad_distance_correction_on">已依眼鏡的 3D 距離將每隻眼睛置中。</string>
     <string name="pad_distance_correction_off">距離校正已關閉。</string>
     <string name="pad_phone_not_locked">手機沒有鎖定。</string>

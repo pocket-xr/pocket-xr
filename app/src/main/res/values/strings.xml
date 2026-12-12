@@ -480,6 +480,7 @@
     <string name="pad_factory_calibration_off">Factory calibration off.</string>
     <string name="pad_mag_yaw_on">Magnetometer yaw hold on.</string>
     <string name="pad_mag_yaw_off">Magnetometer yaw hold off.</string>
+    <string name="head_glasses_went_quiet">The glasses stopped sending head tracking. Unplug them and plug them back in.</string>
     <string name="pad_distance_correction_on">Each eye centred for the glasses\' 3D distance.</string>
     <string name="pad_distance_correction_off">Distance correction off.</string>
     <string name="pad_phone_not_locked">The phone is not locked.</string>

@@ -386,6 +386,7 @@
     <string name="pad_factory_calibration_off">Calibrazione di fabbrica disattivata.</string>
     <string name="pad_mag_yaw_on">Mantenimento rotta con magnetometro attivo.</string>
     <string name="pad_mag_yaw_off">Mantenimento rotta con magnetometro disattivato.</string>
+    <string name="head_glasses_went_quiet">Gli occhiali hanno smesso di inviare il tracciamento della testa. Scollegali e ricollegali.</string>
     <string name="pad_distance_correction_on">Ogni occhio centrato per la distanza 3D degli occhiali.</string>
     <string name="pad_distance_correction_off">Correzione della distanza disattivata.</string>
     <string name="pad_phone_not_locked">Il telefono non è bloccato.</string>
