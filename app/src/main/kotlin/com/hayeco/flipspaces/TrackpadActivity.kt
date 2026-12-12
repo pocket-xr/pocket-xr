@@ -2124,6 +2124,15 @@ class TrackpadActivity : Activity(), PadHost {
         screen.showToast(getString(if (on) R.string.pad_factory_calibration_on else R.string.pad_factory_calibration_off))
     }
 
+    override fun magYawOn(): Boolean = com.hayeco.flipspaces.spatial.SpaceStore(this).magYaw
+
+    override fun magYawChosen(on: Boolean) {
+        com.hayeco.flipspaces.spatial.SpaceStore(this).magYaw = on
+        com.hayeco.flipspaces.spatial.HeadTracker.applySettings(this)
+        Log.i(TAG, "magnetometer yaw hold: ${if (on) "on" else "off"} (the trackpad's Menu, Developer, ${if (cover) "cover" else "main"} screen; the magnetometer port opens at the next connect)")
+        screen.showToast(getString(if (on) R.string.pad_mag_yaw_on else R.string.pad_mag_yaw_off))
+    }
+
     override fun distanceFixOn(): Boolean = com.hayeco.flipspaces.spatial.SpaceStore(this).distanceFix
 
     override fun distanceFixChosen(on: Boolean) {

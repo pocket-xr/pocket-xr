@@ -249,6 +249,7 @@
     <string name="pad_dev_draw_smoothing">Lissage de l\'affichage</string>
     <string name="pad_dev_auto_glasses_view">Basculer la 3D / 2D des lunettes</string>
     <string name="pad_dev_factory_calibration">Calibrage d\'usine</string>
+    <string name="pad_dev_mag_yaw">Maintien du cap par magnétomètre</string>
     <string name="pad_dev_npu_hands">Mains sur le NPU</string>
     <string name="pad_dev_device_windows">Les fenêtres restent actives quand le téléphone est en veille (test)</string>
     <string name="pad_dev_native_buffer">Pavé tactile à la résolution native de l\'écran</string>
@@ -383,6 +384,9 @@
     <string name="pad_auto_glasses_view_off">La 3D / 2D des lunettes reste sous leur propre contrôle.</string>
     <string name="pad_factory_calibration_on">Calibrage d\'usine activé.</string>
     <string name="pad_factory_calibration_off">Calibrage d\'usine désactivé.</string>
+    <string name="pad_mag_yaw_on">Maintien du cap par magnétomètre activé.</string>
+    <string name="pad_mag_yaw_off">Maintien du cap par magnétomètre désactivé.</string>
+    <string name="head_glasses_went_quiet">Les lunettes n\'envoient plus le suivi de la tête. Débranchez-les puis rebranchez-les.</string>
     <string name="pad_distance_correction_on">Chaque œil est centré pour la distance 3D des lunettes.</string>
     <string name="pad_distance_correction_off">Correction de distance désactivée.</string>
     <string name="pad_phone_not_locked">Le téléphone n\'est pas verrouillé.</string>

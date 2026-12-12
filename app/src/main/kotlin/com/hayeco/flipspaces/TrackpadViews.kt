@@ -934,6 +934,8 @@ interface PadHost {
     fun autoGlassesViewChosen(on: Boolean)
     fun factoryCalibrationOn(): Boolean
     fun factoryCalibrationChosen(on: Boolean)
+    fun magYawOn(): Boolean
+    fun magYawChosen(on: Boolean)
 
     /** 0.5.32: the glasses warp without LSR, and its way back in after a drop (Developer). Applied at the next switch on. */
     fun warpNoLsrOn(): Boolean
@@ -2835,6 +2837,8 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         switch(c.getString(R.string.pad_dev_auto_glasses_view), host.autoGlassesViewOn()) { host.autoGlassesViewChosen(it) }
         // 0.5.65: the glasses' factory calibration in the head tracking, on by default; off for an A/B.
         switch(c.getString(R.string.pad_dev_factory_calibration), host.factoryCalibrationOn()) { host.factoryCalibrationChosen(it) }
+        // 1.6.84: the magnetometer's slow yaw hold, off by default until testers judge it.
+        switch(c.getString(R.string.pad_dev_mag_yaw), host.magYawOn()) { host.magYawChosen(it) }
         // 0.5.43: the hand models on the Exynos 2500's NPU, MediaPipe behind them.
         switch(c.getString(R.string.pad_dev_npu_hands), host.npuHandsOn()) { host.npuHandsChosen(it) }
         // 0.5.52: window displays on a virtual device, in a display group of their own (applies to windows opened after).

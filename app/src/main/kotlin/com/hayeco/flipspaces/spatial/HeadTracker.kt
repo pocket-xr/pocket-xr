@@ -85,6 +85,15 @@ object HeadTracker {
     private const val NO_REPORT_SECONDS = 4
 
     /**
+     * 1.6.84 (Mike, 12-12: the stream went quiet with the glasses still plugged in, then every connect timed out and the
+     * Space stayed head locked until he replugged): set when a stream that had worked goes silent, cleared when a stream
+     * works again or the glasses' network changes. When the next round of connects fails too, the glasses are told to be
+     * replugged, once, instead of the Space staying head locked without a word.
+     */
+    @Volatile private var quietLoss = false
+    @Volatile private var quietNoticeShown = false
+
+    /**
      * 0.5.49: the head thread's rest between reads of the glasses' reports, ns (they come every 1 ms); 0 reads each as it
      * comes. Measured on the Flip at severe heat with the release build: 3 ms rests took the thread from 43 % of a core
      * (the debug build, no rest) to 18 %, 1.5 ms to 21 %, but the gap between reads grew to p95 9.9 and 7.4 ms (at most 21
@@ -636,7 +645,7 @@ object HeadTracker {
         if (next.axes != settings.axes) resetRequested.set(true)
         settings = next
         val line = when {
-            next.factoryMount != null || next.gyroMatrix != null -> "fusion uses the glasses' factory calibration: " + (GlassesCalibrationStore.last(context)?.line() ?: "") +
+            next.factoryMount != null || next.gyroMatrix != null || next.gyroTempTable != null -> "fusion uses the glasses' factory calibration: " + (GlassesCalibrationStore.last(context)?.line() ?: "") +
                 if (next.factoryMount == null && GlassesCalibrationStore.last(context)?.displayMount != null) "; its display mount is not used on the ${store.model.label} (checked only on the Aura), the level calibration's is" else ""
             store.factoryCalibration -> "fusion uses the level calibration's mount: no factory calibration read yet"
             else -> "fusion uses the level calibration's mount: factory calibration switched off"
@@ -657,6 +666,8 @@ object HeadTracker {
             axes = store.axisMap, predictSeconds = store.predictMs / 1000f, mountRollDeg = store.mountRollDeg, mountPitchDeg = store.mountPitchDeg,
             recentreFollowsTilt = store.recentreFollowsTilt,
             factoryMount = cal?.displayMount?.takeIf { store.model.factoryMountChecked }, gyroMatrix = cal?.gyroMatrix,
+            // 1.6.84: the glasses' gyro bias against temperature, and the magnetometer's calibration and yaw hold.
+            gyroTempTable = cal?.gyroTempTable, magCalibration = cal?.mag, magYaw = store.magYaw,
         )
     }
 
@@ -845,6 +856,8 @@ object HeadTracker {
             }
             if (lastPrint != null && scan.fingerprint != lastPrint) {
                 Log.i(TAG, "head tracking: the glasses' network changed; trying again with the backoff reset")
+                quietLoss = false
+                quietNoticeShown = false
                 backoff.reset()
                 noRoute.clear()
             }
@@ -910,7 +923,10 @@ object HeadTracker {
                 // from where it was (0.5.6 to 0.5.9 reset here, and forward became wherever the
                 // head pointed, a snap on every drop).
                 val opened = SystemClock.elapsedRealtime()
+                // 1.6.84: with the magnetometer's yaw hold on, its own port is read alongside ([MagSideStream]).
+                val magSide = if (settings.magYaw && route.kind == HeadRouteKind.DIRECT) MagSideStream(route, context).also { it.start() } else null
                 val streamed = stream(link, route.label, fusion)
+                magSide?.stopNow()
                 runCatching { link.close() }
                 openLink = null
                 sourceLine = null
@@ -923,9 +939,18 @@ object HeadTracker {
                 break
             }
             if (why != null) _answer.value = why
+            if (why == null && quietLoss && !quietNoticeShown && _status.value is HeadTrackingStatus.ConnectFailed) {
+                // 1.6.84: the stream went quiet and the glasses now refuse connections; only a replug has brought them back.
+                quietNoticeShown = true
+                val text = FlipSpacesApp.text(R.string.head_glasses_went_quiet)
+                _answer.value = text
+                GlassesNotice.post(text, 15_000L)
+                Log.i(TAG, "head tracking: the glasses stopped answering after the stream went quiet; asked for a replug on the glasses (${GlassesDisplayControl.timingLine()})")
+            }
             val delay = backoff.nextDelayMs()
             val last = _status.value
-            val reason = why ?: (last as? HeadTrackingStatus.ConnectFailed)?.let { FlipSpacesApp.text(R.string.head_could_not_connect_over, it.network) } ?: FlipSpacesApp.text(R.string.head_could_not_connect)
+            // 1.6.84: while the glasses stay quiet, the phone's status says to replug them too.
+            val reason = why ?: (if (quietLoss && quietNoticeShown) FlipSpacesApp.text(R.string.head_glasses_went_quiet) else null) ?: (last as? HeadTrackingStatus.ConnectFailed)?.let { FlipSpacesApp.text(R.string.head_could_not_connect_over, it.network) } ?: FlipSpacesApp.text(R.string.head_could_not_connect)
             report(HeadTrackingStatus.RetryLater(reason, (delay / 1000).toInt()))
             Log.i(TAG, "head tracking: next try in ${delay / 1000} s (failed round ${backoff.failures}; ${GlassesNetwork.ShellHelper.started} shell helpers started so far)")
             if (!waitFor(delay, scan.fingerprint, context)) return
@@ -1490,6 +1515,66 @@ object HeadTracker {
         return line
     }
 
+    /** 1.6.84: magnetometer readings from [MagSideStream], for the head thread to feed the fusion. */
+    private val magQueue = java.util.concurrent.ConcurrentLinkedQueue<com.hayeco.flipspaces.core.spatial.ImuReport>()
+
+    /** The glasses' magnetometer port (seen in our own captures of the phone's connections to the glasses). */
+    private const val MAG_PORT = 52994
+
+    /**
+     * 1.6.84: reads the glasses' magnetometer port while the head stream runs, only with the yaw hold on (Developer).
+     * What the port sends has not been seen on our side yet: it is read with the IMU stream's framing, its counts are
+     * logged every 10 s, and its first bytes once when they do not frame, so one log says what it is.
+     */
+    private class MagSideStream(private val route: GlassesNetwork.Route, private val context: Context) : Thread("head-magnetometer") {
+        @Volatile private var link: GlassesNetwork.Link? = null
+
+        init {
+            isDaemon = true
+        }
+
+        override fun run() {
+            try {
+                val l = route.open(context, route.host, MAG_PORT, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS)
+                link = l
+                Log.i(TAG, "head magnetometer: connected to ${route.host}:$MAG_PORT over ${route.label}")
+                val framer = OneImuFramer()
+                val buf = ByteArray(4096)
+                val out = ArrayList<com.hayeco.flipspaces.core.spatial.ImuReport>(16)
+                var lastLogMs = SystemClock.elapsedRealtime()
+                var dumped = false
+                while (!isInterrupted) {
+                    val n = l.read(buf)
+                    if (n < 0) break
+                    if (n > 0) {
+                        framer.append(buf, n, out)
+                        for (r in out) if (r.type == ImuReportType.MAGNETOMETER && magQueue.size < 512) magQueue.add(r)
+                        if (!dumped && out.isEmpty() && framer.counts.bytes >= 512) {
+                            dumped = true
+                            Log.i(TAG, "head magnetometer: the port's first bytes do not frame: " + buf.take(minOf(n, 64)).joinToString(" ") { "%02x".format(it) })
+                        }
+                    }
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastLogMs >= 10_000L) {
+                        lastLogMs = now
+                        val c = framer.counts
+                        Log.i(TAG, "head magnetometer port: ${c.imu} IMU, ${c.magnetometer} magnetometer, ${c.unknownType} unknown type, ${c.badLength} other length, ${c.droppedBytes} bytes skipped of ${c.bytes}")
+                    }
+                }
+                Log.i(TAG, "head magnetometer: port $MAG_PORT closed")
+            } catch (e: Exception) {
+                if (!isInterrupted) Log.i(TAG, "head magnetometer: port $MAG_PORT over ${route.label}: ${e.javaClass.simpleName}: ${e.message}")
+            } finally {
+                runCatching { link?.close() }
+            }
+        }
+
+        fun stopNow() {
+            interrupt()
+            runCatching { link?.close() }
+        }
+    }
+
     /** 1.1.12: the One family's TCP stream as a report source. */
     private class NetworkSource(private val link: GlassesNetwork.Link) : ImuReportSource {
         private val framer = OneImuFramer()
@@ -1560,8 +1645,11 @@ object HeadTracker {
                 val tapsOn = glassesTaps
                 if (tapsOn) tapsUnreadable(source, label)
                 rawGyroSource = source.measuresAccel
+                // 1.6.84: the magnetometer's own port's readings, if it is read ([MagSideStream]), on this thread.
+                while (true) fusion.update(magQueue.poll() ?: break)
                 for (ri in 0 until reports.size) {
                     val r = reports[ri]
+                    if (r.type == ImuReportType.MAGNETOMETER) fusion.update(r)
                     if (r.type != ImuReportType.IMU) continue
                     fusion.update(r)?.let { fused += it }
                     if (tapsOn) {
@@ -1687,6 +1775,9 @@ object HeadTracker {
                         Log.i(TAG, fusion.attitudeLine())
                         // 0.5.16: the yaw bias and the yaw drift, measured every 10 s.
                         Log.i(TAG, fusion.yawLine())
+                        // 1.6.84: the temperature table's correction and the magnetometer, every 10 s.
+                        Log.i(TAG, fusion.tempLine())
+                        Log.i(TAG, fusion.magLine())
                         // 0.5.14: a bias learned while worn is saved too (each minute of learning), so
                         // the next session starts from it instead of 0. 0.5.15: a static measurement
                         // is saved as such; a worn bias only while it is near the last static one.
@@ -1721,6 +1812,8 @@ object HeadTracker {
                     rate.tick(lastReportAtNs, imu)
                     if (!everStreamed) Log.i(TAG, "first IMU report over $label")
                     everStreamed = true
+                    quietLoss = false
+                    quietNoticeShown = false
                 }
             }
             if (levelRequested.getAndSet(false)) takeLevel(fusion)
@@ -1740,7 +1833,13 @@ object HeadTracker {
             if (silentS >= NO_REPORT_SECONDS) {
                 // 0.5.22: a stream that worked and went quiet is lost, not "no sensor reports".
                 report(com.hayeco.flipspaces.core.spatial.HeadSilence.status(label, everStreamed, silentS, ((nowMs - startMs) / 1000).toInt(), source.counts.bytes, source.counts, source.noReportsHint))
-                if (silentS >= NO_REPORT_SECONDS * 3) return everStreamed // reconnect
+                if (silentS >= NO_REPORT_SECONDS * 3) {
+                    if (everStreamed) {
+                        quietLoss = true
+                        Log.i(TAG, "head tracking went quiet over $label after it had streamed: ${GlassesDisplayControl.timingLine()}")
+                    }
+                    return everStreamed // reconnect
+                }
             } else if (everStreamed && (_status.value !is HeadTrackingStatus.Streaming || nowMs - lastStatusMs >= STATUS_EVERY_MS)) {
                 // 0.5.48 (Mike, vc68: windows shaky when looking around, the phone at severe heat): the status at most
                 // twice a second. 0.5.6 to 0.5.47 made a new one, with its formatted line, on every report: a fifth of

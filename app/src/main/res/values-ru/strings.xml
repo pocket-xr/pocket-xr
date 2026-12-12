@@ -256,6 +256,7 @@
     <string name="pad_dev_draw_smoothing">Сглаживание отрисовки</string>
     <string name="pad_dev_auto_glasses_view">Переключать 3D / 2D очков</string>
     <string name="pad_dev_factory_calibration">Заводская калибровка</string>
+    <string name="pad_dev_mag_yaw">Удержание курса по магнитометру</string>
     <string name="pad_dev_npu_hands">Руки на NPU</string>
     <string name="pad_dev_device_windows">Окна не засыпают, когда телефон спит (тест)</string>
     <string name="pad_dev_native_buffer">Трекпад в родном разрешении экрана</string>
@@ -390,6 +391,9 @@
     <string name="pad_auto_glasses_view_off">3D / 2D очков переключаются самими очками.</string>
     <string name="pad_factory_calibration_on">Заводская калибровка включена.</string>
     <string name="pad_factory_calibration_off">Заводская калибровка выключена.</string>
+    <string name="pad_mag_yaw_on">Удержание курса по магнитометру включено.</string>
+    <string name="pad_mag_yaw_off">Удержание курса по магнитометру выключено.</string>
+    <string name="head_glasses_went_quiet">Очки перестали передавать отслеживание головы. Отключите их и подключите снова.</string>
     <string name="pad_distance_correction_on">Каждый глаз центрирован под 3D-расстояние очков.</string>
     <string name="pad_distance_correction_off">Коррекция расстояния выключена.</string>
     <string name="pad_phone_not_locked">Телефон не заблокирован.</string>

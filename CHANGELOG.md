@@ -2,6 +2,27 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.84: Steadier head tracking as XREAL glasses warm up
+
+- **Less drift while the glasses warm up.** XREAL One family glasses (One, One Pro, Aura) carry a factory table of how
+  their gyro's drift changes with temperature. Pocket XR now reads it and corrects the gyro for the glasses'
+  temperature, so the view should creep sideways less in the first minutes of wear. Uses the Factory calibration
+  switch, on by default. Asked for by Mike.
+- **Stricter about learning drift while you wear the glasses.** With that table in use, and the drift measured while
+  the glasses lay still, Pocket XR no longer guesses the sideways drift from your head while worn. A slow turn of the
+  head can't be mistaken for drift any more. Other glasses learn as before.
+- **Magnetometer yaw hold (Developer, off by default).** A new switch in the trackpad's Menu, Developer, uses the
+  glasses' magnetometer to pull slow sideways drift back. It ignores readings when something nearby bends the field.
+  It is off until testers have tried it.
+- **Told to replug when the glasses go quiet.** Sometimes the glasses stop sending head tracking and refuse to
+  reconnect while still plugged in, and the Space stayed stuck to your head with no explanation. Now the glasses and
+  the head tracking screen say "The glasses stopped sending head tracking. Unplug them and plug them back in." The log
+  also notes when the last 3D switch came, to find out what sets it off. Seen by Mike on an XREAL Aura.
+
+Tried on Mike's XREAL Aura with a Galaxy Z Flip 7: the temperature correction runs (the Aura read 28.7 to 33.4 °C),
+and the magnetometer sends about 400 readings a second. Whether the yaw hold keeps the view steadier is not yet known.
+The replug notice is checked with builds only; the glasses haven't gone quiet with it installed yet.
+
 ## 1.6.83: Rate Pocket XR on Google Play
 
 - **Rate Pocket XR without leaving it.** In the Google Play version, Google Play's own rating sheet can now come up

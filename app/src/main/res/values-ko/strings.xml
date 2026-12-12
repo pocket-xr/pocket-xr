@@ -235,6 +235,7 @@
     <string name="pad_dev_draw_smoothing">그리기 보정</string>
     <string name="pad_dev_auto_glasses_view">글래스 3D / 2D 전환</string>
     <string name="pad_dev_factory_calibration">공장 보정값</string>
+    <string name="pad_dev_mag_yaw">자력계 방향 유지</string>
     <string name="pad_dev_npu_hands">NPU로 손 인식</string>
     <string name="pad_dev_device_windows">휴대전화가 잠들어도 창 유지(테스트)</string>
     <string name="pad_dev_native_buffer">화면 원본 해상도로 트랙패드 표시</string>
@@ -369,6 +370,9 @@
     <string name="pad_auto_glasses_view_off">글래스의 3D / 2D는 글래스가 직접 제어해요.</string>
     <string name="pad_factory_calibration_on">공장 보정값 켜짐.</string>
     <string name="pad_factory_calibration_off">공장 보정값 꺼짐.</string>
+    <string name="pad_mag_yaw_on">자력계 방향 유지 켜짐.</string>
+    <string name="pad_mag_yaw_off">자력계 방향 유지 꺼짐.</string>
+    <string name="head_glasses_went_quiet">안경에서 헤드 트래킹이 더 이상 오지 않습니다. 분리했다가 다시 연결하세요.</string>
     <string name="pad_distance_correction_on">글래스의 3D 거리에 맞게 각 눈을 중앙에 맞췄어요.</string>
     <string name="pad_distance_correction_off">거리 보정 꺼짐.</string>
     <string name="pad_phone_not_locked">휴대전화가 잠겨 있지 않아요.</string>
