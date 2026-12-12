@@ -519,6 +519,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         wallpaperTurn = com.hayeco.flipspaces.core.spatial.Wallpaper.turn(s.turnDeg)
         WallpaperLoader.request(context, s.copy(turnDeg = 0))
+        // Unreleased: the lenses darkened behind a wallpaper where the glasses can ([GlassesDisplayControl.wallpaperDim]).
+        GlassesDisplayControl.wallpaperDim(s.darkens)
     }
 
     /** 1.6.41: what turns this frame's view into the wallpaper's, the recentre's tilt taken off; null when there is none. */

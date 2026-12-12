@@ -19,4 +19,9 @@
     <string name="wallpaper_saved_panorama">Panorama listo: %1$d × %2$d, a tu alrededor</string>
     <string name="wallpaper_not_saved">No se pudo abrir esa imagen</string>
     <string name="wallpaper_chosen">%1$s, elegido</string>
+    <!-- Unreleased: the lenses' dimming film darkened behind a wallpaper (XREAL Aura and others with one) -->
+    <string name="wallpaper_darken">Oscurecer las lentes</string>
+    <string name="wallpaper_darken_help">En las gafas que lo permiten, las lentes se oscurecen para que la escena tape la habitación. Desactivado, ves la habitación a través de ella.</string>
+    <string name="wallpaper_motion">Movimiento</string>
+    <string name="wallpaper_motion_help">La aurora, las estrellas, las nubes y el polvo se mueven despacio. Desactivado, la escena se queda quieta.</string>
 </resources>

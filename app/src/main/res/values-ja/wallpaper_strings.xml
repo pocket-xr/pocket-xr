@@ -19,4 +19,9 @@
     <string name="wallpaper_saved_panorama">パノラマの準備完了: %1$d × %2$d、周り全体に</string>
     <string name="wallpaper_not_saved">その画像を開けませんでした</string>
     <string name="wallpaper_chosen">%1$s、選択中</string>
+    <!-- Unreleased: the lenses' dimming film darkened behind a wallpaper (XREAL Aura and others with one) -->
+    <string name="wallpaper_darken">レンズを暗くする</string>
+    <string name="wallpaper_darken_help">対応しているグラスでは、レンズが暗くなり、シーンが部屋を覆います。オフにすると、シーン越しに部屋が見えます。</string>
+    <string name="wallpaper_motion">動き</string>
+    <string name="wallpaper_motion_help">オーロラ、星、雲、ちりがゆっくり動きます。オフにすると、シーンは止まったままです。</string>
 </resources>
