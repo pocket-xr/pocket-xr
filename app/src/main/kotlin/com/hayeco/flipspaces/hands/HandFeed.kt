@@ -54,6 +54,10 @@ object HandFeed {
     @Volatile
     var forceImageMode: Boolean = false
 
+    /** 12 December 2026: finger touch ([HandsPrefs.fingerTouch]); read from the settings when the recognizer is made. */
+    @Volatile
+    var fingerTouch: Boolean = false
+
     /** The last head tracking state logged for the hand rays, so a change is logged once. */
     @Volatile
     private var headLogged: String? = null
@@ -77,6 +81,7 @@ object HandFeed {
             display?.heightPx ?: 1080,
         )
         val prefs = HandsPrefs(context)
+        fingerTouch = prefs.fingerTouch
         val rayMode = !forceImageMode
         // 0.5.9: the glasses' real field of view (GlassesOptics), the same projection the Space draws with.
         // 0.5.26: the glasses' screen in the mode in use, as the Space's projection.
@@ -169,6 +174,8 @@ object HandFeed {
             val dragGain = if (SpaceSession.active) com.hayeco.flipspaces.core.hands.AimGain.DRAG_GAIN else 1f
             r.primary.dragGain = dragGain
             r.second?.dragGain = dragGain
+            if (r.fingerTouch != fingerTouch) Log.i(TAG, "Finger touch ${if (fingerTouch) "on" else "off"}: ${com.hayeco.flipspaces.core.hands.PokeSettings().line()}")
+            r.fingerTouch = fingerTouch
             r.update(frame, capturedAtMs, latencyMs)
         }
         if (frame.isNotEmpty()) logHeadTracking()

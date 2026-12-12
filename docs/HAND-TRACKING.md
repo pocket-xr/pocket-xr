@@ -117,6 +117,23 @@ section 9.
   landmarks, the aim locks where the cursor was before the fingers started closing, the press threshold is learnt per
   hand, and a pinch is a tap until it is held still past its learnt tap limit. One hand is tracked by default; two
   hands are an option, and pulling two pinching hands apart scales a window.
+- **Finger touch (12 December 2026, off by default, not yet tried on glasses).** Mike asked for windows you touch and
+  scroll like a tablet, as Android XR does on the Aura's puck. With Hands, "Touch with your finger" on, a hand that
+  points (index straight, middle and ring or pinky curled, thumb clear of the index: core's `PointingPose`) is handled
+  by core's `PokeRecognizer` instead of the pinch: a dot aims through the index fingertip with the same camera ray as
+  the pinch cursor, a push of the hand toward the window presses there, moving the hand drags (a scroll in an app,
+  with the Space's drag gain and a 1.2 degree slop), and pulling back lets go. Any other hand pinches as before, and a
+  pinch held when the finger starts pointing ends first. The push is read from the palm's apparent size
+  (`CameraModel.palmSize`): its smoothed log must grow 0.07 (about 7 %, roughly 3 cm at 45 cm) within 500 ms, and a
+  press lets go after a 0.035 fall from its nearest point on two frames in a row, when the finger stops pointing for
+  250 ms, or when the hand is lost for 200 ms. The dot holds still once a push is a third of the way, so the push
+  does not move it, and the touch lands where the dot was when the push began. These numbers are first guesses.
+  What it is not: Android XR on the puck sees the hand in 3D from the glasses' two grey tracking cameras and knows how
+  far each window is, so a fingertip meeting a window is a real contact. The phone reads only the colour camera (the
+  grey cameras are not on USB, see `docs/6DOF-PLAN.md`), one picture with no depth, so here the touch is a push, not
+  a contact, and the dot need not sit exactly under the finger (the hand ray is scaled by `AimGain.RAY_SCALE`).
+  Glasses without a camera have no hands, so no finger touch either. On the Aura's puck itself Pocket XR runs as an
+  Android XR app whose windows the system places and handles, so this switch is for a phone with glasses.
 - **Start.** After the first Start hands, hands start by themselves whenever the Space opens on the glasses. The
   notification's Stop button stops them until the next plug-in.
 

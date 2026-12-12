@@ -112,6 +112,7 @@ class HandsActivity : ComponentActivity() {
                         message = message,
                         autoStart = checks.autoStart,
                         shoulderRay = checks.shoulderRay,
+                        fingerTouch = checks.fingerTouch,
                         twoHands = checks.twoHands,
                         usbHint = checks.usbHint,
                         micAllowed = checks.micAllowed,
@@ -147,6 +148,10 @@ class HandsActivity : ComponentActivity() {
                         HandFeed.resize()
                         refresh()
                     },
+                    onFingerTouchChange = {
+                        prefs.fingerTouch = it
+                        refresh()
+                    },
                     onAllowMic = { askMic.launch(Manifest.permission.RECORD_AUDIO) },
                     onUsbHintDone = {
                         prefs.usbHintShown = true
@@ -155,6 +160,7 @@ class HandsActivity : ComponentActivity() {
                     // 0.5.101 (Mike: a reset to Pocket XR's defaults on each settings screen).
                     onResetAll = {
                         prefs.shoulderRay = false
+                        prefs.fingerTouch = false
                         HandFeed.resize()
                         message = getString(R.string.hands_reset_done)
                         refresh()
@@ -204,6 +210,7 @@ class HandsActivity : ComponentActivity() {
         val modelReady: Boolean,
         val autoStart: Boolean,
         val shoulderRay: Boolean,
+        val fingerTouch: Boolean,
         val twoHands: Boolean,
         val usbHint: Boolean,
         val micAllowed: Boolean,
@@ -226,6 +233,7 @@ class HandsActivity : ComponentActivity() {
             modelReady = HandModelStore.available(this),
             autoStart = prefs.autoStart,
             shoulderRay = prefs.shoulderRay,
+            fingerTouch = prefs.fingerTouch,
             twoHands = prefs.twoHands,
             // Shown once, after hands have been started (when the plug-in prompt matters).
             usbHint = !prefs.usbHintShown && prefs.autoStart,
