@@ -18,10 +18,15 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   reconnect while still plugged in, and the Space stayed stuck to your head with no explanation. Now the glasses and
   the head tracking screen say "The glasses stopped sending head tracking. Unplug them and plug them back in." The log
   also notes when the last 3D switch came, to find out what sets it off. Seen by Mike on an XREAL Aura.
+- **Saved YouTube windows open again on the VITURE neckband.** A window restored from a saved Space could fail when
+  the app had changed its start screen since. Pocket XR now tries once more with the app's current start screen.
+  Photos, Chrome and Play Store windows that go empty a few seconds after opening are not fixed yet; the log now says
+  where their apps went, to find out why. Reported by a tester with a VITURE neckband and XREAL Air 2 Pro.
 
 Tried on Mike's XREAL Aura with a Galaxy Z Flip 7: the temperature correction runs (the Aura read 28.7 to 33.4 °C),
 and the magnetometer sends about 400 readings a second. Whether the yaw hold keeps the view steadier is not yet known.
-The replug notice is checked with builds only; the glasses haven't gone quiet with it installed yet.
+The replug notice is checked with builds only; the glasses haven't gone quiet with it installed yet. The neckband fix
+is not yet tried on a neckband.
 
 ## 1.6.83: Rate Pocket XR on Google Play
 
