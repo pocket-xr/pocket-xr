@@ -178,6 +178,8 @@ dependencies {
     if ((findProperty("pocketxr.play") as String?) == "true") implementation(project(":addon-play"))
     // 1.6.26: the tip through Google Play (src/playtip/TipJar.kt), in the Play build only. It adds the BILLING permission.
     if ((findProperty("pocketxr.play") as String?) == "true") implementation(libs.billing.ktx)
+    // Unreleased (Mike, 12 Dec 2026): Google Play's in-app rating sheet (src/playtip/ReviewPrompt.kt), in the Play build only.
+    if ((findProperty("pocketxr.play") as String?) == "true") implementation(libs.play.review)
 
     // OpenXR: the Java side of Monado, built from the pocket-xr branch of our Monado fork (docs/OPENXR.md).
     implementation(files("libs/monado/monado-ipc.aar", "libs/monado/monado-auxiliary.aar"))

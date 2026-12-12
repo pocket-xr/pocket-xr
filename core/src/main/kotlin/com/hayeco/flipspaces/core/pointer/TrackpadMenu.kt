@@ -100,6 +100,9 @@ object TrackpadMenu {
         // 1.5.0: the tour of Pocket XR ([com.hayeco.flipspaces.core.tutorial.Tour]), over the gesture cards' row.
         TOUR(Section.HELP),
         HOW_TO(Section.HELP),
+        // Unreleased (Mike, 12 Dec 2026): the Play build's "Rate Pocket XR on Google Play", which opens Pocket XR's Play page.
+        // Play's rules: a button never calls the in-app rating sheet ([com.hayeco.flipspaces.core.ReviewAsk]).
+        RATE(Section.HELP),
         // 1.6.38 (Mike, 28 Nov 2026): the trackpad's button guide again ([ButtonGuide]); the open phone's buttons only.
         BUTTON_GUIDE(Section.HELP),
         // PC screens: an old phone at home as the PC's wake relay ([com.hayeco.flipspaces.pcscreen.WakeRelayService]).
@@ -139,6 +142,8 @@ object TrackpadMenu {
         val developerShown: Boolean = false,
         /** 1.6.75: the glasses are plugged in (their display is there), whether or not the Space is up on them. */
         val glassesConnected: Boolean = false,
+        /** Unreleased: the Google Play build (BuildConfig.PLAY_BUILD), for [Item.RATE]. */
+        val playBuild: Boolean = false,
     )
 
     /** Whether [item] shows in [s]. */
@@ -186,6 +191,7 @@ object TrackpadMenu {
         Item.WAKE_RELAY -> !s.cover
         Item.BUTTON_GUIDE -> !s.cover
         Item.HOW_TO, Item.RESET, Item.DEVELOPER, Item.BACKUP_SETTINGS, Item.RESTORE_SETTINGS -> true
+        Item.RATE -> s.playBuild
         Item.DEVELOPER_CARD -> s.developerShown
         Item.EXIT -> true
     }
