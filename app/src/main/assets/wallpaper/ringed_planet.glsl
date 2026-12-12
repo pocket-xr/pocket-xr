@@ -46,7 +46,7 @@ float ringDensity(float r, float fw) {
   return clamp(d * (1.0 + 1.6 * fine / n), 0.0, 1.0);
 }
 
-// Space: black, with a faint nebula across it; below the far crater rim, its sunlit rock face.
+// Space: black, with faint glowing gas clouds across it; below the far crater rim, its sunlit rock face.
 vec4 bakeSky(vec3 d) {
   float az = azOf(d);
   vec4 r = bakeRidges(az);
@@ -90,7 +90,7 @@ vec3 live(vec3 d, float pix) {
   float rr = length(q - GIANT) / rad;
   float fw = fwidth(rr);
 
-  // Behind everything: space, the nebula, the steady stars.
+  // Behind everything: space, the gas clouds, the steady stars.
   vec3 o = sky(d).rgb;
   vec3 st = stars(d, 320.0, 0.09, 1.1, pix, 0.0) + stars(d * vec3(1.0, -1.0, 1.0), 900.0, 0.05, 0.45, pix, 0.0);
 
