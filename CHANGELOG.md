@@ -2,6 +2,28 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.85: Sharper, brighter wallpapers that move, and a new Ringed planet
+
+- **Wallpapers drawn live at the glasses' own pixels.** Users said the wallpapers looked low quality, bland and
+  boring. They were one small picture stretched around you, so they looked soft on glasses, and they were very dark
+  and still. Now the GPU draws each scene every frame at the glasses' full sharpness. They're brighter, and the
+  aurora, stars, clouds and dust move gently. Aurora, Night sky, Dusk and Studio are all redone.
+- **Ringed planet, a new scene.** A banded gas giant with wide rings and a small moon, seen from the surface of an
+  airless moon. Its clouds turn slowly. Asked for by Mike.
+- **Night sky has a lake.** The ground below you is now a still lake that mirrors the Milky Way and the stars. Dusk's
+  ground fades smoothly into the distance. Both looked blocky in the first test build (Mike, XREAL Aura).
+- **Darken the lenses (on by default).** On glasses with a dimming film, like the XREAL Aura, the lenses go dark while
+  a wallpaper shows, so the scene covers the room. They go back to your level when the Space ends.
+- **Motion switch (on by default).** Turn it off to keep a scene still.
+- **Brightness starts at 100 %.** Everyone starts at full brightness again. The old default was 70 %.
+- **Wallpaper on the cover screen.** The trackpad Menu on the Flip's cover screen has the Wallpaper tile too. If the
+  phone is locked, it asks you to unlock first.
+- The phone's wallpaper previews are now pictures made by the same shaders, so what you pick is what you get.
+
+Tried on Mike's XREAL Aura with a Galaxy Z Flip 7 in the first test build. Night sky, Dusk, Aurora and Studio ran,
+and Mike said they "look great". The lake, Dusk's new ground and Ringed planet are only checked in a PC render of the
+same shaders, not on glasses yet.
+
 ## 1.6.84: Steadier head tracking as XREAL glasses warm up
 
 - **Less drift while the glasses warm up.** XREAL One family glasses (One, One Pro, Aura) carry a factory table of how
