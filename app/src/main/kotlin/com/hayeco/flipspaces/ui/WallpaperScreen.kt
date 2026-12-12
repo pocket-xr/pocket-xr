@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -69,6 +71,9 @@ import kotlin.math.roundToInt
  * accent's rim with a tick. Your own picture and your own 360 panorama are tiles in the same grid; each opens the photo
  * picker until it has a picture. Under the grid: brightness, and for your picture its width and turn, as before. The
  * setting and its keys are unchanged ([com.hayeco.flipspaces.spatial.SpaceStore.wallpaper]).
+ *
+ * Unreleased (users: the wallpapers look low quality and bland): each scene's preview is a picture made on a PC by its
+ * own shader (tools/wallpaper-preview), and two switches go under brightness: Motion, and Darken the lenses.
  */
 @Composable
 fun WallpaperScreen(
@@ -155,6 +160,14 @@ fun WallpaperScreen(
                                 // Smooth to drag (no tick marks); the value is rounded to 5 %.
                                 valueRange = Wallpaper.MIN_BRIGHTNESS.toFloat()..Wallpaper.MAX_BRIGHTNESS.toFloat(),
                             )
+                            SwitchRow(stringResource(R.string.wallpaper_darken), stringResource(R.string.wallpaper_darken_help), settings.darkenLenses) {
+                                onChange(settings.copy(darkenLenses = it))
+                            }
+                        }
+                    }
+                    AnimatedVisibility(settings.scene.painted) {
+                        SwitchRow(stringResource(R.string.wallpaper_motion), stringResource(R.string.wallpaper_motion_help), settings.motion) {
+                            onChange(settings.copy(motion = it))
                         }
                     }
                     AnimatedVisibility(pictureChosen) {
@@ -263,15 +276,34 @@ private fun AddPhoto(panorama: Boolean) {
     }
 }
 
-/** The previews' size in pixels: big enough for a 2-column tile on a phone, small enough to paint quickly. */
-private const val PREVIEW_W = 400
-private const val PREVIEW_H = PREVIEW_W * 9 / 16
+/** A switch with its name and one line under it; the whole row toggles it. */
+@Composable
+private fun SwitchRow(name: String, help: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .selectable(selected = on, role = Role.Switch, onClick = { onChange(!on) })
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge)
+            Text(help, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = on, onCheckedChange = null)
+    }
+}
 
-/** A scene's preview, painted off the main thread once and kept for as long as the app runs, the gradient until then. */
+/**
+ * A scene's preview: assets/wallpaper/previews/<scene>.jpg, drawn on a PC by the same shader the glasses run (ahead,
+ * gently brightened for a phone's screen in daylight), read off the main thread once and kept while the app runs.
+ */
 @Composable
 private fun ScenePreview(scene: Wallpaper.Scene) {
+    val context = LocalContext.current
     val bmp by produceState<Bitmap?>(PREVIEWS[scene], scene) {
-        if (value == null) value = withContext(Dispatchers.Default) { preview(scene) }
+        if (value == null) value = withContext(Dispatchers.IO) { preview(context, scene) }
     }
     val b = bmp
     if (b == null) {
@@ -286,31 +318,13 @@ private val PREVIEWS = java.util.concurrent.ConcurrentHashMap<Wallpaper.Scene, B
 /** Every painted scene's preview is ready (the screenshot test waits for them). */
 internal val previewsReady: Boolean get() = Wallpaper.Scene.SHOWN.filter { it.painted }.all { PREVIEWS.containsKey(it) }
 
-/**
- * [scene] as its tile shows it: the whole sphere painted four previews wide, the middle quarter of its width cut out
- * (ahead, 90 degrees wide) and 16:9 of that tall, from 40 degrees above the horizon down, where each scene's sky is.
- * Brightened, as the phone's screen in daylight is far brighter than the glasses' dark-adapted view; the scenes
- * themselves stay as they are.
- */
-private fun preview(scene: Wallpaper.Scene): Bitmap {
+private fun preview(context: android.content.Context, scene: Wallpaper.Scene): Bitmap? {
     PREVIEWS[scene]?.let { return it }
-    val w = PREVIEW_W
-    val h = PREVIEW_H
-    val fw = w * 4
-    // The sphere is 360 by 180 degrees, so twice as wide as it is tall.
-    val fh = fw / 2
-    val full = Wallpaper.Painter.argb(scene, fw, fh)
-    val top = fh * 50 / 180
-    val out = IntArray(w * h)
-    for (j in 0 until h) for (i in 0 until w) {
-        val p = full[(j + top) * fw + i + fw * 3 / 8]
-        out[j * w + i] = (0xFF shl 24) or (lift(p shr 16 and 255) shl 16) or (lift(p shr 8 and 255) shl 8) or lift(p and 255)
-    }
-    return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888).also { PREVIEWS[scene] = it }
+    val bmp = runCatching {
+        context.assets.open("wallpaper/previews/${scene.shader}.jpg").use { android.graphics.BitmapFactory.decodeStream(it) }
+    }.getOrNull() ?: return null
+    return bmp.also { PREVIEWS[scene] = it }
 }
-
-/** The preview's lift: dark values brought up (a gentle curve), bright ones kept. */
-private fun lift(c: Int): Int = (255f * Math.pow(c / 255.0, 0.62).toFloat()).roundToInt().coerceIn(0, 255)
 
 private fun sceneName(scene: Wallpaper.Scene): Int = when (scene) {
     Wallpaper.Scene.NONE -> R.string.wallpaper_none
@@ -318,5 +332,6 @@ private fun sceneName(scene: Wallpaper.Scene): Int = when (scene) {
     Wallpaper.Scene.DUSK -> R.string.wallpaper_dusk
     Wallpaper.Scene.AURORA -> R.string.wallpaper_aurora
     Wallpaper.Scene.STUDIO -> R.string.wallpaper_studio
+    Wallpaper.Scene.RINGED_PLANET -> R.string.wallpaper_ringed_planet
     Wallpaper.Scene.PICTURE -> R.string.wallpaper_picture
 }

@@ -25,10 +25,10 @@ class FindSpaceWallpaper175Test {
     }
 
     @Test
-    fun wallpaperIsAlwaysOnTheOpenPhoneButNotTheCover() {
+    fun wallpaperIsAlwaysInTheMenuTheCoverToo() {
         assertTrue(Item.WALLPAPER in TrackpadMenu.items(State()))
         assertTrue(Item.WALLPAPER in TrackpadMenu.items(State(spaceActive = true)))
-        assertFalse(Item.WALLPAPER in TrackpadMenu.items(State(cover = true)))
+        assertTrue(Item.WALLPAPER in TrackpadMenu.items(State(cover = true)))
     }
 
     @Test

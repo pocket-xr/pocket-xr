@@ -525,14 +525,50 @@ object GlassesDisplayControl {
         synchronized(lock) { commands.frame(turnSpeedDegS, nowMs) }
     }
 
-    /** 0.5.37: Immersive on dims the lenses' film to its darkest; off puts the level back (sent at once on the open link). */
+    /**
+     * 0.5.37: Immersive on dims the lenses' film to its darkest; off puts the level back (sent at once on the open link).
+     * Unreleased: the wallpaper can want it too ([wallpaperDim]); the film stays dark while either does.
+     */
     fun immersiveDim(on: Boolean) {
+        immersiveDimWant = on
         if (link == null) {
             Log.i(TAG, "Immersive ${if (on) "on" else "off"}: no display control link, so the lenses' dimming stays as it is")
             return
         }
-        synchronized(lock) { commands.immersiveDim(on) }
+        applyDim(SystemClock.elapsedRealtime())
     }
+
+    /**
+     * Unreleased (users: the wallpapers look bland): a scene of Pocket XR's own covers the room, so the lenses' film goes
+     * to its darkest while the Space is up and [on] holds ([com.hayeco.flipspaces.core.spatial.Wallpaper.Settings.darkens]),
+     * and back to the glasses' own level when it ends. The link is held for it while the Space is up.
+     */
+    fun wallpaperDim(on: Boolean) {
+        if (wallpaperDimWant == on) return
+        wallpaperDimWant = on
+        Log.i(TAG, "wallpaper ${if (on) "wants the lenses darkened" else "leaves the lenses as they are"}")
+        if (link != null) applyDim(SystemClock.elapsedRealtime())
+        if (wanted()) ensureLoop()
+    }
+
+    @Volatile private var immersiveDimWant = false
+    @Volatile private var wallpaperDimWant = false
+
+    /** The film's state as last sent on this link (false again on a new link). */
+    @Volatile private var dimApplied = false
+
+    /**
+     * The film darkened or put back to match Immersive and the wallpaper. Not in a new link's first 2 s unless the
+     * glasses' own level was read, so the level put back later is theirs and not a guess.
+     */
+    private fun applyDim(now: Long) {
+        val want = immersiveDimWant || (spaceUp && wallpaperDimWant)
+        if (want == dimApplied) return
+        if (want && commands.ecLevel == null && now - linkOpenedMs < DIM_WAIT_MS) return
+        synchronized(lock) { commands.immersiveDim(want) }
+        dimApplied = want
+    }
+    private const val DIM_WAIT_MS = 2_000L
 
     /** The Developer card's "Try 3D at 72 Hz": done once the link is up and the glasses' EDID index is read. */
     fun request72(context: Context) {
@@ -591,7 +627,8 @@ object GlassesDisplayControl {
     // A 72 Hz try keeps the link through the display's re-plug (the Space ends and comes back), so its revert can go out.
     // 0.5.65: also while a 2D / 3D change waits, and once per run of the app for the factory calibration.
     // 0.5.91: and for [STEREO_HOLD_MS] after the glasses took a 2D / 3D change ([stereoHoldUntilMs]).
-    private fun wanted(): Boolean = ((spaceUp && (turnDutyOn || want72 || want60 || !calibrationRead || hoverTestWanted || pictureWide)) || stereoWant != null || steadyWant != null || commands.tryingSinceMs != null ||
+    // Unreleased: and while the wallpaper wants the lenses darkened.
+    private fun wanted(): Boolean = ((spaceUp && (turnDutyOn || want72 || want60 || !calibrationRead || hoverTestWanted || pictureWide || wallpaperDimWant)) || stereoWant != null || steadyWant != null || commands.tryingSinceMs != null ||
         SystemClock.elapsedRealtime() < stereoHoldUntilMs) && !GlassesWarp.linkWanted
 
     /**
@@ -649,11 +686,13 @@ object GlassesDisplayControl {
                 !want && l != null -> {
                     // The glasses' own duty back before the link goes (the warp taking it, the Space ending, the switch off).
                     synchronized(lock) { commands.restoreAll() }
+                    dimApplied = false
                     flush(l)
                     close(l, "no longer wanted")
                 }
                 l != null -> {
                     rememberedSteady(now)
+                    applyDim(now)
                     synchronized(lock) {
                         if (stereoReadWanted) {
                             stereoReadWanted = false
@@ -897,6 +936,7 @@ object GlassesDisplayControl {
             synchronized(lock) { commands.hover.stop() }
             hoverTestApplied = false
             anchorChecked = false
+            dimApplied = false
         }
         runCatching { l.close() }
     }
