@@ -237,6 +237,13 @@ object SpaceSession {
 
     /** 0.5.32: how many windows the Space has open, for the Menu's Arrange layouts ([com.hayeco.flipspaces.core.spatial.ArrangeLayouts.forCount]). */
     @Volatile var windowCount: Int = 0
+        set(value) {
+            field = value
+            if (value > mostWindows) mostWindows = value
+        }
+
+    /** Unreleased: the most windows open at once since [ReviewMoment] last reset it, for the Play review's good session. */
+    @Volatile var mostWindows: Int = 0
 
     /** 1.2.3 (issue 57): the focused window's label and its app's text size in percent, for the trackpad's Menu; null with none. */
     @Volatile var focusedTextSize: Pair<String, Int>? = null

@@ -2353,11 +2353,10 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         val koFi = com.hayeco.flipspaces.core.Support.MenuTop.KO_FI in top
         if (koFi) drawerBody.addView(supportPill(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, c.dp(48f)).apply { topMargin = c.dp(20f) })
         var gap = if (koFi) 12f else 25f
-        // Unreleased (Mike: sideload users into the Play closed test): the testers card, under the Ko-fi pill and over the
-        // update row. Never in the Play build.
-        val testers = com.hayeco.flipspaces.core.PlayTesters.card(BuildConfig.PLAY_BUILD, padPrefs.playTesters, System.currentTimeMillis())
-        if (testers != com.hayeco.flipspaces.core.PlayTesters.Card.HIDDEN) {
-            drawerBody.addView(playTestersCard(testers), cardParams(gap))
+        // Unreleased (Mike, 12 Dec 2026): a copy from GitHub is told Pocket XR is on Google Play, under the Ko-fi pill and
+        // over the update row. Never in the Play build. It replaces 1.6.68's closed-test card.
+        if (com.hayeco.flipspaces.core.PlayMove.shows(BuildConfig.PLAY_BUILD, padPrefs.playMove, System.currentTimeMillis())) {
+            drawerBody.addView(playMoveCard(), cardParams(gap))
             gap = 12f
         }
         // 1.1.15: a newer Pocket XR, in a card of its own until Later.
@@ -2420,6 +2419,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             directionApplies = com.hayeco.flipspaces.core.pointer.TrackpadSettings.directionApplies(settings.mode),
             developerShown = developerShown,
             glassesConnected = host.glassesConnected(),
+            playBuild = BuildConfig.PLAY_BUILD,
         )
     }
 
@@ -2773,6 +2773,12 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 closeDrawer()
                 showIntro(host.introPages())
             })
+            // Unreleased (Mike, 12 Dec 2026): the Play build's Rate row opens Pocket XR's Play page, never Play's in-app sheet,
+            // which Play's quota may leave unshown ([com.hayeco.flipspaces.core.ReviewAsk]).
+            MenuItem.RATE -> listOf(row(R.drawable.ic_star, com.hayeco.flipspaces.core.ReviewAsk.RATE_ROW, subtitle = com.hayeco.flipspaces.core.ReviewAsk.RATE_SUBTITLE) {
+                closeDrawer()
+                ReviewMoment.openPlayPage(c)
+            }.apply { tag = MENU_RATE })
             // 1.6.38 (Mike, 28 Nov 2026): the button guide again, as it showed the first time; not while Game keys or the
             // Game controller take the place of the buttons it explains.
             MenuItem.BUTTON_GUIDE -> if (gameKeysShown || controllerShown) emptyList() else listOf(row(R.drawable.ic_usage_intro, c.getString(R.string.pad_button_guide)) {
@@ -3243,19 +3249,20 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         }
     }
 
-    /** Unreleased: where the Play testers card's state is kept ([TrackpadPrefs.playTesters]). */
+    /** Unreleased: where the Play card's state is kept ([TrackpadPrefs.playMove]). */
     private val padPrefs by lazy { TrackpadPrefs(context) }
 
     /**
-     * Unreleased (Mike: get the sideload users into the Play closed test): a soft blue card with the Ko-fi pill's round
-     * corners, fill and rim ([com.hayeco.flipspaces.core.Support.FILL], [com.hayeco.flipspaces.core.Support.RIM]). Join opens the Google Group, and the card then also offers Open Play invite; opening that finishes it. Not
-     * now hides it for 7 days, I already joined for good ([com.hayeco.flipspaces.core.PlayTesters]).
+     * Unreleased (Mike, 12 Dec 2026): "Pocket XR is on Google Play", a soft blue card with the Ko-fi pill's round corners,
+     * fill and rim ([com.hayeco.flipspaces.core.Support.FILL], [com.hayeco.flipspaces.core.Support.RIM]). Open Google Play
+     * opens Pocket XR's Play page and ends the card; Not now hides it for 7 days, Don't show again for good
+     * ([com.hayeco.flipspaces.core.PlayMove]).
      */
-    private fun playTestersCard(card: com.hayeco.flipspaces.core.PlayTesters.Card): View {
+    private fun playMoveCard(): View {
         val c = context
-        val t = com.hayeco.flipspaces.core.PlayTesters
-        fun save(change: (com.hayeco.flipspaces.core.PlayTesters.State) -> com.hayeco.flipspaces.core.PlayTesters.State) {
-            padPrefs.playTesters = change(padPrefs.playTesters)
+        val t = com.hayeco.flipspaces.core.PlayMove
+        fun save(change: (com.hayeco.flipspaces.core.PlayMove.State) -> com.hayeco.flipspaces.core.PlayMove.State) {
+            padPrefs.playMove = change(padPrefs.playMove)
             buildDrawer()
         }
         fun pill(label: String, primary: Boolean, tagged: String, onClick: () -> Unit) = c.padText(label, 14f, if (primary) DARK_TEXT else WHITE, bold = primary).apply {
@@ -3274,28 +3281,22 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 setColor(com.hayeco.flipspaces.core.Support.FILL)
                 setStroke(c.dp(1f), com.hayeco.flipspaces.core.Support.RIM)
             }
-            tag = MENU_PLAY_TESTERS
+            tag = MENU_PLAY_MOVE
             addView(c.padText(t.TITLE, 14f, WHITE, bold = true))
             addView(c.padText(t.BODY, 12f, TEXT_B3), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(4f); marginEnd = c.dp(6f) })
             addView(LinearLayout(c).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(pill(t.JOIN, primary = card == com.hayeco.flipspaces.core.PlayTesters.Card.JOIN, tagged = MENU_PLAY_TESTERS_JOIN) {
-                    SupportLink.openUrl(c, t.GROUP_URL)
-                    save { t.joined(it) }
+                addView(pill(t.OPEN_PLAY, primary = true, tagged = MENU_PLAY_MOVE_OPEN) {
+                    SupportLink.openUrl(c, t.PLAY_URL)
+                    save { t.opened(it) }
                 })
-                if (card == com.hayeco.flipspaces.core.PlayTesters.Card.PLAY_INVITE) {
-                    addView(pill(t.OPEN_PLAY, primary = true, tagged = MENU_PLAY_TESTERS_PLAY) {
-                        SupportLink.openUrl(c, t.PLAY_URL)
-                        save { t.playOpened(it) }
-                    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = c.dp(8f) })
-                }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(12f) })
             addView(LinearLayout(c).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(pill(t.NOT_NOW, primary = false, tagged = MENU_PLAY_TESTERS_NOT_NOW) { save { t.notNow(it, System.currentTimeMillis()) } })
-                addView(pill(t.ALREADY_JOINED, primary = false, tagged = MENU_PLAY_TESTERS_ALREADY) { save { t.alreadyJoined(it) } })
+                addView(pill(t.NOT_NOW, primary = false, tagged = MENU_PLAY_MOVE_NOT_NOW) { save { t.notNow(it, System.currentTimeMillis()) } })
+                addView(pill(t.HIDE, primary = false, tagged = MENU_PLAY_MOVE_HIDE) { save { t.hide(it) } })
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(4f) })
         }
     }
@@ -3793,12 +3794,12 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         private const val QUICK_TILE_DP = 76f
         private const val QUICK_REFRESH_MS = 200L
 
-        /** Unreleased: the Google Play testers card and its buttons. */
-        const val MENU_PLAY_TESTERS = "menu:play-testers"
-        const val MENU_PLAY_TESTERS_JOIN = "menu:play-testers:join"
-        const val MENU_PLAY_TESTERS_PLAY = "menu:play-testers:play"
-        const val MENU_PLAY_TESTERS_NOT_NOW = "menu:play-testers:not-now"
-        const val MENU_PLAY_TESTERS_ALREADY = "menu:play-testers:already"
+        /** Unreleased: the "Pocket XR is on Google Play" card and its buttons, and the Play build's Rate row. */
+        const val MENU_PLAY_MOVE = "menu:play-move"
+        const val MENU_PLAY_MOVE_OPEN = "menu:play-move:open"
+        const val MENU_PLAY_MOVE_NOT_NOW = "menu:play-move:not-now"
+        const val MENU_PLAY_MOVE_HIDE = "menu:play-move:hide"
+        const val MENU_RATE = "menu:rate"
 
         /** Unreleased (John Davis): This window's Text size and Side by side 3D rows. */
         const val MENU_TEXT_SIZE = "menu:text-size"

@@ -58,6 +58,8 @@ class FlipSpacesApp : Application() {
         com.hayeco.flipspaces.spatial.PlainDisplaySession.restoreLeftOver(this)
         // 1.1.15: the GitHub update check at app start and every 12 hours, not only when Settings opens. Never on Play.
         UpdateChecker.start(this)
+        // Unreleased (Mike, 12 Dec 2026): Google Play's rating sheet after a good Space session. Only the Play build.
+        ReviewMoment.start(this)
         // 1.6.38: what Pocket XR was given, kept from start to start, and put back after an update took it.
         com.hayeco.flipspaces.platform.AccessKeeper.start(this)
     }
