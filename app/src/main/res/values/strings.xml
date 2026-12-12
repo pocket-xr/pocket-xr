@@ -623,6 +623,8 @@
     <string name="hands_got_it">Got it</string>
     <string name="hands_allow_mic">Allow microphone</string>
     <string name="hands_with_glasses">Hands with the glasses</string>
+    <string name="hands_finger_touch">Touch with your finger</string>
+    <string name="hands_finger_touch_note">Point with your index finger and a dot shows where it aims. Push your hand forward a little to touch, move it to scroll or drag, and pull back to let go. Pinching still works with the other fingers open. New and not yet tried with glasses. The phone sees your hand with one camera and no depth, so the touch is a push, not contact with the window as on Android XR.</string>
     <string name="hands_start_with_glasses">Start hands with the glasses</string>
     <string name="hands_auto_note">Turned on the first time Start hands works. Hands then start when the Space opens on the glasses. Stop in the notification pauses them until the next plug-in.</string>
     <string name="hands_cursor_note">The cursor goes where the glasses camera sees your knuckles\' pinch point, just in front of the index knuckle, about 1:1 with where you see your hand. Closing the fingers does not move it.</string>
