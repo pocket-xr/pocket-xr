@@ -622,6 +622,9 @@ class PanelHostService : IPanelHost.Stub() {
             process.destroy()
             return@guardText "am start did not finish in 10 seconds. Output: $output"
         }
+        // 1.6.84 (issue #273, a VITURE neckband): windows started fine and were empty seconds later; what `am start` said
+        // on success (a "Warning: ... brought to the front" or a plain Starting line) was never kept.
+        logI("am start $packageName on display $displayId (exit ${process.exitValue()}): ${output.trim().lines().joinToString(" | ").take(300)}")
         ShellLaunch.failureIn(process.exitValue(), output)?.message
     }
 

@@ -4138,10 +4138,29 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                         Log.i(PANEL_TAG, "panel ${p.panel.id} ${p.panel.label}: display $display has no task ($tasks); App closed")
                         problem = str(R.string.space_problem_closed, p.panel.label)
                         askWhyClosed(p)
+                        logWhereAppWent(p.panel.id, p.panel.label, p.panel.packageName, display)
                         newer?.let { checkMovedTo(p, it.id) }
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * 1.6.84 (a tester on a VITURE neckband, issue #273): a window found empty seconds after its app started. Every display
+     * Android lists is searched for the app's task and the result logged, since only the phone's screen was looked at
+     * before ([keepAppsOnWindows]) and the app was not there. Logging only; nothing is moved.
+     */
+    private fun logWhereAppWent(id: Int, label: String, pkg: String, display: Int) {
+        val dm = context.getSystemService(android.hardware.display.DisplayManager::class.java) ?: return
+        val displays = runCatching { dm.displays.map { it.displayId to it.name.orEmpty() } }.getOrDefault(emptyList())
+        PanelHost.whereIs(pkg, displays) { found ->
+            val list = displays.joinToString { "${it.first} ${it.second}" }
+            Log.i(PANEL_TAG, "panel $id $label: after display $display went empty, $pkg's tasks: " + when {
+                found == null -> "not known (the panel service did not answer)"
+                found.isEmpty() -> "on none of the displays ($list)"
+                else -> found.joinToString("; ") + " (displays: $list)"
+            })
         }
     }
 
