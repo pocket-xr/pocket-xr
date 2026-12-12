@@ -62,9 +62,27 @@ object CoverTrackpad {
     }
 
     private val displays = object : DisplayManager.DisplayListener {
-        override fun onDisplayAdded(displayId: Int) = changed()
-        override fun onDisplayRemoved(displayId: Int) = changed()
+        override fun onDisplayAdded(displayId: Int) {
+            logOtherDisplay(displayId, "added")
+            changed()
+        }
+        override fun onDisplayRemoved(displayId: Int) {
+            logOtherDisplay(displayId, "removed")
+            changed()
+        }
         override fun onDisplayChanged(displayId: Int) = changed()
+    }
+
+    /**
+     * 1.6.84 (a tester on a VITURE neckband, issue #273): displays not of Pocket XR's came and went as its windows went
+     * empty, and the log named none of them. A display that is not a Pocket XR panel is named here, with its flags and owner.
+     */
+    private fun logOtherDisplay(displayId: Int, what: String) {
+        if (displayId in PanelHost.reportedDisplayIds) return
+        val d = appContext?.getSystemService(DisplayManager::class.java)?.getDisplay(displayId)
+        if (d != null && PanelDisplayFilter.isOwnPanel(displayId, d.name, PanelHost.reportedDisplayIds)) return
+        val about = if (d == null) "gone" else "\"${d.name}\", ${d.mode.physicalWidth}x${d.mode.physicalHeight}, flags 0x${Integer.toHexString(d.flags)}, owner ${runCatching { Display::class.java.getMethod("getOwnerPackageName").invoke(d) }.getOrNull() ?: "not known"}"
+        Log.i(TAG, "display $displayId $what (not Pocket XR's): $about")
     }
 
     fun start(context: Context) {

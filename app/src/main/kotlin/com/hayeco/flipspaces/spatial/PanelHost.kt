@@ -463,8 +463,10 @@ object PanelHost {
                 // brought it to the front there and the new window stayed grey ([com.hayeco.flipspaces.pcscreen.PcScreenOldTask]).
                 if (packageName == FlipSpacesApp.app.packageName) com.hayeco.flipspaces.pcscreen.PcScreenOldTask.clear(FlipSpacesApp.app, activityName)
                 // 0.5.37: a new instance when the Menu's switch is on.
-                val launchError = h.launchNew(id, packageName, activityName, newInstance)
+                var launchError = h.launchNew(id, packageName, activityName, newInstance)
                 Log.i(PANEL_TAG, "launch $label on display $id: ${launchError ?: "launched"}; ${h.describeDisplay(id)}")
+                // 1.6.84 (issue #273): a saved window's launcher activity the app no longer has: its current one, once.
+                launchError = retryStaleActivity(h, id, label, packageName, activityName, newInstance, launchError)
                 done(id, launchError?.let { FlipSpacesApp.text(R.string.panel_launch_refused, label, it) }, gen)
             } catch (e: Exception) {
                 val why = "${e.javaClass.simpleName}: ${e.message}"
@@ -643,6 +645,24 @@ object PanelHost {
         }
     }
 
+    /**
+     * 1.6.84 (a tester on a VITURE neckband, issue #273): `am start` said the saved launcher activity "does not exist"
+     * (YouTube's old one), so the window stayed empty. The package's launcher activity now is tried once; [error] is
+     * returned unchanged when there is none to try. Panel thread only.
+     */
+    private fun retryStaleActivity(h: IPanelHost, displayId: Int, label: String, packageName: String, activityName: String, newInstance: Boolean, error: String?): String? {
+        if (!com.hayeco.flipspaces.core.spatial.StaleActivity.isMissing(error)) return error
+        val current = runCatching { FlipSpacesApp.app.packageManager.getLaunchIntentForPackage(packageName)?.component?.className }.getOrNull()
+        val instead = com.hayeco.flipspaces.core.spatial.StaleActivity.replacement(packageName, error, activityName, current)
+        if (instead == null) {
+            Log.i(PANEL_TAG, "launch $label on display $displayId: $activityName is gone and Android names no other launcher activity (${current ?: "none"}); not retried")
+            return error
+        }
+        val again = runCatching { h.launchNew(displayId, packageName, instead, newInstance) }.getOrElse { "${it.javaClass.simpleName}: ${it.message}" }
+        Log.i(PANEL_TAG, "launch $label on display $displayId again with its launcher activity now, $instead (the saved $activityName is gone): ${again ?: "launched"}")
+        return again
+    }
+
     /** What runs on [displayId] (0.4.2); null when the service could not tell. */
     fun tasks(displayId: Int, done: (DisplayTasks?) -> Unit) {
         calls.execute {
@@ -656,6 +676,24 @@ object PanelHost {
         calls.execute {
             val h = host ?: return@execute done(null)
             done(runCatching { h.rootTaskLines(displayId) }.getOrNull()?.let { com.hayeco.flipspaces.core.spatial.LaunchDisplay.parse(it) })
+        }
+    }
+
+    /**
+     * 1.6.84 (a tester on a VITURE neckband, issue #273: Photos, Chrome and Play Store started on their windows' displays
+     * and those displays had no task seconds later): every display's root tasks of [packageName], as "display D (name):
+     * task T" lines, so the log shows where the app went. Empty when it is on none; null when the service could not tell.
+     */
+    fun whereIs(packageName: String, displays: List<Pair<Int, String>>, done: (List<String>?) -> Unit) {
+        calls.execute {
+            val h = host ?: return@execute done(null)
+            val found = ArrayList<String>()
+            for ((id, name) in displays) {
+                val lines = runCatching { h.rootTaskLines(id) }.getOrNull() ?: continue
+                val tasks = com.hayeco.flipspaces.core.spatial.LaunchDisplay.parse(lines)
+                for (t in tasks) if (t.packageName == packageName) found += "display $id ($name): task ${t.taskId}${if (t.visible == false) ", not shown" else ""}"
+            }
+            done(found)
         }
     }
 
@@ -677,9 +715,9 @@ object PanelHost {
             // (0.5.37's New instance, NEW_TASK | MULTIPLE_TASK): the window gets the app; a copy left on the phone stays there.
             // 1.6.52: a PC screen is one task (singleTask, so a new instance is not made): its old one goes first.
             if (packageName == FlipSpacesApp.app.packageName) com.hayeco.flipspaces.pcscreen.PcScreenOldTask.clear(FlipSpacesApp.app, activityName)
-            val err = runCatching { h.launchNew(displayId, packageName, activityName, true) }.getOrElse { "${it.javaClass.simpleName}: ${it.message}" }
-            Log.i(PANEL_TAG, "reopen $label on display $displayId (a new instance there): ${err ?: "launched"}")
-            done(err)
+            val first = runCatching { h.launchNew(displayId, packageName, activityName, true) }.getOrElse { "${it.javaClass.simpleName}: ${it.message}" }
+            Log.i(PANEL_TAG, "reopen $label on display $displayId (a new instance there): ${first ?: "launched"}")
+            done(retryStaleActivity(h, displayId, label, packageName, activityName, true, first))
         }
     }
 
