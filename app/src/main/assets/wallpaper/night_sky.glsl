@@ -71,20 +71,34 @@ vec3 meteor(vec3 d, float pix) {
   return vec3(0.9, 0.95, 1.0) * exp(-off * off / (w * w)) * pow((along - head + tail) / tail, 2.0) * fade;
 }
 
-vec3 live(vec3 d, float pix) {
+// Everything above the water: sky, stars, the meteor, the far ridge and the near hills, cut sharp at every pixel.
+vec3 nightAbove(vec3 d, float pix) {
   vec4 b = sky(d);
   vec3 o = b.rgb;
   float az = azOf(d);
   vec4 r = ridges(az);
   float open = 1.0 - below(d.y, r.x, pix);
-  // Stars, more and brighter along the Milky Way.
   // Stars, and the Milky Way's dust of countless faint ones where its light is.
   vec3 st = stars(d, 300.0, 0.06, 1.0, pix, 0.2) + stars(d * vec3(1.0, -1.0, 1.0), 700.0, 0.025 + 0.3 * b.a, 0.45, pix, 0.0)
     + stars(d.zxy, 1400.0, min(0.7 * b.a, 0.4), 0.3, pix, 0.0);
   o += (st + meteor(d, pix)) * open * sm(0.0, 0.12, d.y);
-  // The far ridge cut sharp, the near hills in front of it.
-  vec3 hills = vec3(0.03, 0.036, 0.05) * (0.85 + 0.3 * noiseT(d * 140.0));
-  hills += vec3(0.02, 0.025, 0.035) * exp(-max(r.y - d.y, 0.0) / 0.004);   // a faint skyglow rim on their crest
-  o = mix(o, hills, below(d.y, r.y, pix));
-  return o;
+  // The near hills in front of the far ridge, smooth and a little darker toward their crest, a faint skyglow rim on it.
+  vec3 hills = vec3(0.028, 0.034, 0.048) * (0.9 + 0.1 * sm(r.y - 0.05, r.y, d.y));
+  hills += vec3(0.02, 0.025, 0.035) * exp(-max(r.y - d.y, 0.0) / 0.004);
+  return mix(o, hills, below(d.y, r.y, pix));
+}
+
+vec3 live(vec3 d, float pix) {
+  vec4 r = ridges(azOf(d));
+  float shore = min(r.y, 0.0) - 0.002;
+  if (d.y >= shore) return nightAbove(d, pix);
+  // A still lake from the hills' foot to yours: the sky and its stars mirrored, a slow faint ripple, a dark shore line.
+  float dist = 1.7 / max(-d.y, 1e-3);
+  vec2 p = d.xz * dist;
+  float calm = sm(0.0, 0.3, -d.y);
+  float rip = (noiseT(vec3(p * 0.9, uTime * cellsPerLoop(1200.0))) - 0.5) * 0.003 * calm
+    + (noiseT(vec3(p * 3.1 + 17.0, uTime * cellsPerLoop(2600.0))) - 0.5) * 0.0015 * calm;
+  vec3 m = normalize(vec3(d.x, -d.y + rip, d.z));
+  vec3 o = nightAbove(m, pix) * 0.6 + vec3(0.01, 0.013, 0.018);
+  return mix(vec3(0.02, 0.024, 0.032), o, sm(0.0, 0.004, shore - d.y));
 }

@@ -160,8 +160,9 @@ object TrackpadMenu {
         Item.RECORD -> s.spaceActive || s.recording
         Item.UNLOCK -> s.phoneLocked
         Item.PHONE_HOME, Item.SETTINGS -> true
-        // 1.6.75: set before or during a session; not on the cover, too small for the picker and the photo chooser.
-        Item.WALLPAPER -> !s.cover
+        // 1.6.75: set before or during a session. Unreleased (Mike: "also on cover screen since there are two open button
+        // slots there"): on the cover too; the picker scrolls.
+        Item.WALLPAPER -> true
         Item.TEXT_SIZE -> s.textSizeShown
         Item.SHAPE -> s.shapeShown
         Item.SIDE_BY_SIDE -> s.sideBySideShown

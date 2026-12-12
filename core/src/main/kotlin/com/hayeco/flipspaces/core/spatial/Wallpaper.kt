@@ -36,6 +36,12 @@ object Wallpaper {
         /** A quiet dark studio: one smooth curve of floor and wall, warm pools of light, a beam from above. For films. */
         STUDIO("studio"),
 
+        /**
+         * Unreleased (Mike: "add 1 more extremely well made wallpaper thats much different than the rest"): a banded gas
+         * giant with wide rings and a small moon, seen from an airless moon's surface.
+         */
+        RINGED_PLANET("ringed_planet"),
+
         /** A picture of yours: a 360 panorama all around, any other picture as a big screen ahead. */
         PICTURE("picture"),
         ;
@@ -57,7 +63,7 @@ object Wallpaper {
             fun of(key: String?): Scene = entries.firstOrNull { it.key == key } ?: NONE
 
             /** The order the phone shows them in. */
-            val SHOWN = listOf(NONE, NIGHT_SKY, DUSK, AURORA, STUDIO, PICTURE)
+            val SHOWN = listOf(NONE, NIGHT_SKY, DUSK, AURORA, STUDIO, RINGED_PLANET, PICTURE)
         }
     }
 

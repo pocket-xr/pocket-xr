@@ -81,6 +81,28 @@ float dotn(vec3 d, vec3 a) { return dot(d, normalize(a)); }
 vec4 sky(vec3 d) { return textureLod(uSky, vec2(azOf(d) / TAU + 0.5, 0.5 + asin(clamp(d.y, -1.0, 1.0)) / PI), 0.0); }
 vec4 ridges(float az) { return textureLod(uRidges, vec2(az / TAU + 0.5, 0.5), 0.0); }
 
+// The ground below you, seen as a real plane: the point toward d (looking down, d.y < 0) on ground h metres below the
+// eye. Noise laid on it shrinks toward the horizon as real ground does, instead of a grid of patches on the sphere.
+vec2 groundAt(vec3 d, float h) { return d.xz * (h / max(-d.y, 0.002)); }
+// Ground texture, 0 to 1, a cell `cell` metres across: octaves turned against each other (no grid), each faded to its
+// mean where one of the glasses' pixels covers more ground than its cells (no shimmer near the horizon).
+float groundTex(vec3 d, float h, float cell, float pix, int oct) {
+  vec2 g = groundAt(d, h) / cell;
+  float foot = pix * h / max(d.y * d.y, 4e-6) / cell;   // ground under one pixel, in cells
+  float s = 0.0, a = 0.5, n = 0.0, f = 1.0;
+  mat2 turn = mat2(0.8, -0.6, 0.6, 0.8);
+  for (int k = 0; k < 6; k++) {
+    if (k >= oct) break;
+    float w = 1.0 - sm(0.25, 0.9, foot * f);
+    s += a * mix(0.5, noiseT(vec3(g, 3.7 * float(k))), w);
+    n += a;
+    g = turn * g * 2.03;
+    f *= 2.03;
+    a *= 0.5;
+  }
+  return s / n;
+}
+
 // How much of a point at height y a skyline at edge covers: 1 below, 0 above, over about a pixel.
 float below(float y, float edge, float pix) { float w = max(pix * 0.6, 1e-5); return 1.0 - smoothstep(-w, w, y - edge); }
 

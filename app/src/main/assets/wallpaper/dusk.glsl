@@ -56,7 +56,14 @@ vec3 live(vec3 d, float pix) {
   o = mix(o, far * away, below(y, r.x, pix));
   vec3 mid = vec3(0.12, 0.07, 0.13) + vec3(0.25, 0.10, 0.03) * exp(-max(r.y - y, 0.0) / 0.003) * lit * lit;
   o = mix(o, mid * away, below(y, r.y, pix));
-  vec3 near = vec3(0.05, 0.035, 0.07) * (0.85 + 0.3 * noiseT(d * 160.0));
+  // The near ground as a real plane, warmer far off toward the sun where the last light lies along it.
+  // The near ground as a real plane: broad soft patches of grass that shrink toward the horizon, warmer far off toward
+  // the sun where the last light lies along it.
+  float patches = groundTex(d, 1.7, 9.0, pix, 4);
+  float distant = sm(-0.3, 0.0, y);
+  vec3 grass = vec3(0.05, 0.035, 0.065) * (0.6 + 0.8 * sm(0.3, 0.7, patches));
+  vec3 near = mix(grass, vec3(0.05, 0.035, 0.07), sm(-0.01, 0.01, y))
+    + vec3(0.05, 0.025, 0.02) * distant * lit * lit;
   o = mix(o, near, below(y, r.z, pix));
   return o;
 }

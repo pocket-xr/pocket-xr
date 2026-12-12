@@ -332,5 +332,6 @@ private fun sceneName(scene: Wallpaper.Scene): Int = when (scene) {
     Wallpaper.Scene.DUSK -> R.string.wallpaper_dusk
     Wallpaper.Scene.AURORA -> R.string.wallpaper_aurora
     Wallpaper.Scene.STUDIO -> R.string.wallpaper_studio
+    Wallpaper.Scene.RINGED_PLANET -> R.string.wallpaper_ringed_planet
     Wallpaper.Scene.PICTURE -> R.string.wallpaper_picture
 }

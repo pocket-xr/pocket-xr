@@ -1493,7 +1493,26 @@ class TrackpadActivity : Activity(), PadHost {
     /** The wallpaper picker ([WallpaperActivity]); Back comes back here. */
     override fun openWallpaper() {
         screen.closeDrawer()
-        startActivity(Intent(this, WallpaperActivity::class.java))
+        // Unreleased (Mike: on the cover screen too): over the lock screen the picker waits for the phone to unlock first.
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (keyguard == null || !keyguard.isKeyguardLocked) {
+            startActivity(Intent(this, WallpaperActivity::class.java))
+            return
+        }
+        keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() {
+                runOnUiThread { startActivity(Intent(this@TrackpadActivity, WallpaperActivity::class.java)) }
+            }
+
+            override fun onDismissCancelled() {
+                Log.i(TAG, "keyguard dismiss cancelled: Wallpaper not opened")
+            }
+
+            override fun onDismissError() {
+                Log.w(TAG, "keyguard dismiss refused: Wallpaper not opened")
+                runOnUiThread { screen.showToast(getString(R.string.pad_unlock_from_lock_screen)) }
+            }
+        })
     }
 
     override fun recordingGlasses(): Boolean = com.hayeco.flipspaces.spatial.SpaceSession.recording || com.hayeco.flipspaces.spatial.SpaceSession.recordWanted
