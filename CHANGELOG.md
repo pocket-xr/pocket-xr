@@ -2,6 +2,20 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.83: Rate Pocket XR on Google Play
+
+- **Rate Pocket XR without leaving it.** In the Google Play version, Google Play's own rating sheet can now come up
+  once on the phone, right after you close a Space. It only comes after a session of 10 minutes or more with a window
+  open, and never on your first day. Google Play decides whether it actually shows. You can also rate Pocket XR any
+  time from Help and more, Rate Pocket XR on Google Play. Asked for by Mike.
+- **Copies from GitHub now say Pocket XR is on Google Play.** The Menu's card that asked people to join the Play
+  testers now links to Pocket XR's Play page, with the steps to keep your settings when you switch.
+- **Library updates.** OkHttp and Bouncy Castle (used by PC screens) have security fixes. The OpenXR loader for PC VR
+  on Android XR and the build tools are newer too.
+
+Checked with unit tests and builds. Not yet tried on a phone or with glasses. Google Play's rating sheet only appears
+on a copy installed from Play.
+
 ## 1.6.82: An update no longer starts Pocket XR by itself
 
 - **An update no longer starts Pocket XR by itself.** After an update the Glasses ready service only comes back if it
