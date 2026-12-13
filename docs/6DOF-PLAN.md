@@ -327,3 +327,42 @@ What this means:
   Luma Pro, Luma Cyber and Luma Ultra (0C45:636B) and the Beast (0C45:6368), at 1920x1080, 30 fps, MJPEG. It lists no
   camera on the Luma, One, Lite, Pro and Pro 2. Whether that camera shows on the phone as a plain USB camera (so
   Pocket XR can read it as it reads the Aura's) or only through the SDK is not known. No tester has said.
+
+## 8. What other projects found (read 13 December 2026)
+
+Their sources were read, not run here. Quotes and claims are theirs.
+
+**XREAL Aura.** [afjk/xreal-aura-sensor-lab](https://github.com/afjk/xreal-aura-sensor-lab) (no licence, 8 December)
+reads the Aura's 6DoF pose only on the Aura's puck, through Android XR (`ArDevice`, `DeviceTrackingMode.SPATIAL`,
+about 30 a second). Plugged into a PC its direct path reads 52998, 52992, 52994, 52996 and 52991: two motion sensors,
+the magnetometer, timing and status, and no position. Nobody was found reading an Aura's position on a phone or PC.
+The Aura's firmware config (`pilot_default_config_hylla.json`) sets `perception_remote_enable: true`, so it has the
+remote head tracking described next.
+
+**XREAL One series with the Eye.** [pablo-collantes/xreal-spatial-desk](https://github.com/pablo-collantes/xreal-spatial-desk)
+(MIT, 6 December) took apart firmware 2.1.0 and probed a 1S live. The glasses track themselves in 6DoF
+(`nr_perception_head_tracking_6dof_lite`) and use the pose only inside. It is not on 52998 ("even with 6DoF on"), in
+52999's 333 requests and 114 events, in the Frames gRPC service on 50051 ("No pose sensor") or in the net log. Their
+words: "The glasses track themselves in 6DoF but never send the pose out." Their reading of XREAL SDK 3.1 is that it
+runs its own VIO on the phone (`libnr_plugin_6dof.so`), marked "inferred, strongly supported".
+
+What they found that Pocket XR can use:
+
+- **6DoF on and off: 10404 reads it, 10405 sets it** (0x28A4 / 0x28A5), "refused with no camera". These are the ids
+  Pocket XR already sends for the Aura's Spatial Anchor. Space mode read 10421 matches ours too. So Pocket XR can likely
+  turn on a One's 6DoF itself instead of asking the user to use the glasses' menu.
+- **Remote head tracking.** Scene mode 1 (0x2829) makes the glasses warp each frame to a pose the host sends in device
+  messages 0x2AF8 (`nr_perception_head_tracking_remote`). Proven in 3DoF on a 1S. Pose in, never out.
+- **The Eye's video over TCP.** Keep 52995 open, send 0x2781 with body `1A 00` on 52999, and 0x2785 messages carry HEVC
+  (1280x720 at 59 fps on a 1S, capture time on the motion sensor's clock). Pocket XR reads the Eye over UVC instead.
+- **Their own VIO** (`tools/linux/vio/xvio.cpp`, OpenVINS mono, GPL-3.0 when built): a 90 s hand-held walk "came back
+  to its start within 5 cm of 7.6 m". Experimental, one take, on a 1S.
+
+**VITURE.** Only the Luma Ultra gives a host a position, through VITURE's SDK (`xr_device_provider_get_gl_pose_carina`,
+with `libcarina_vio` loaded on the host), at the camera's rate, 25 a second (VITURE's SDK page). This is what the
+Glasses Bridge does. DroidDeck PR 1035 (GPL-3.0) saw it work on a Galaxy Z Fold7 (15 October), after an unstable
+start that settled once worn and recentered, with axes and scale not checked. XRLinuxDriver and Breezy (GPL-3.0)
+ship it on Linux, uxspace (Apache-2.0) on Windows and Android, with no public results. VITURE's SDK table lists every
+other model as 3DoF. VITURE's FAQ says Beast 6DoF "will be added through future software and firmware updates"; not
+shipped. The front camera (0C45:636B, 0C45:6368) is a plain UVC camera, but DroidDeck found reading it on Android
+unreliable (frames once, then none; libusb ENOMEM on isochronous transfers). Nobody uses it for tracking.
