@@ -465,8 +465,11 @@ object GlassesDisplayControl {
         // Coming in, the setting decides; going out, the kind it was decides, so a 6DoF Steady mode puts Spatial Anchor off.
         if (on) {
             steadySixDof = sixDofWanted()
-            steadyAppAnchor = com.hayeco.flipspaces.core.spatial.SteadyMode.appAnchor(SpaceStore(context).model)
-            if (steadySixDof && !steadyAppAnchor) Log.i(TAG, "Steady mode in 6DoF on ${SpaceStore(context).model.label} with the XREAL Eye: the user turns 6DoF on in the glasses' menu; Pocket XR leaves their anchor alone")
+            // 6doftest4: the One series with the Eye too: Pocket XR sets their 6DoF (10405) as it does the Aura's.
+            val store = SpaceStore(context)
+            steadyAppAnchor = com.hayeco.flipspaces.core.spatial.SteadyMode.appAnchor(store.model, store.eyeKnown(GlassesUsbList.read(context)))
+            if (steadySixDof && !steadyAppAnchor) Log.i(TAG, "Steady mode in 6DoF on ${store.model.label}: the user turns 6DoF on in the glasses' menu; Pocket XR leaves their anchor alone")
+            else if (steadySixDof && com.hayeco.flipspaces.core.spatial.XrealEye.oneFamily(store.model)) Log.i(TAG, "Steady mode in 6DoF on ${store.model.label} with the XREAL Eye: Pocket XR turns their 6DoF on itself (10405 = 1, read back on 10404), as on the Aura")
         }
         // The user's own change: a drop seen after this is the glasses' own.
         if (!on) steadyHeld = false
@@ -853,7 +856,7 @@ object GlassesDisplayControl {
                         // undo. Putting Steady mode back took the anchor off again within a second (21:12 and 21:13 in his
                         // log), so his own 6DoF never stayed on. Steady mode steps aside and is not remembered.
                         if (steadyWant == null && steadyHeld && lastUltrawide == 1 && uw == 0 &&
-                            com.hayeco.flipspaces.core.spatial.SteadyMode.ownAnchor(steadyAppAnchor, commands.spatialAnchor)) {
+                            com.hayeco.flipspaces.core.spatial.SteadyMode.ownAnchor(com.hayeco.flipspaces.core.spatial.SteadyMode.anchorIsOurs(steadyAppAnchor, steadySixDof, app?.let { com.hayeco.flipspaces.core.spatial.XrealEye.oneFamily(SpaceStore(it).model) } == true), commands.spatialAnchor)) {
                             steadyHeld = false
                             steadySixDof = false
                             stereoWant = null

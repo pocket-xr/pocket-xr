@@ -129,7 +129,10 @@ fun PhoneScreen(
     val sixDofGlasses = remember {
         com.hayeco.flipspaces.core.spatial.SteadyMode.sixDofOn(glassesModel, com.hayeco.flipspaces.spatial.SpaceStore(context).eyeKnown(com.hayeco.flipspaces.spatial.GlassesUsbList.read(context)))
     }
-    val sixDofByUser = !com.hayeco.flipspaces.core.spatial.SteadyMode.appAnchor(glassesModel)
+    // 6doftest4: the One series with the Eye is set by Pocket XR too, so only glasses without a known Eye are left to the user.
+    val sixDofByUser = remember {
+        !com.hayeco.flipspaces.core.spatial.SteadyMode.appAnchor(glassesModel, com.hayeco.flipspaces.spatial.SpaceStore(context).eyeKnown(com.hayeco.flipspaces.spatial.GlassesUsbList.read(context)))
+    }
     // 1.6.70: whether to show [DesktopModeOffCard] this visit (it stays once shown, to say what came of turning off).
     val desktopModeCard = remember {
         !com.hayeco.flipspaces.platform.WindowingProbe.dexInstalled(context) && com.hayeco.flipspaces.platform.WindowingProbe.desktopModeOn(context)

@@ -36,6 +36,31 @@ class SixDofTest3Test {
     }
 
     @Test
+    fun theOneWithTheEyeIsSetLikeTheAura() {
+        // 6doftest4: with the Eye Pocket XR turns the One's 6DoF on last and off first, as on the Aura.
+        fun g(stereo: Int? = 0, ultrawide: Int = 0, anchor: Int? = 0, size: Float = 1.2f) = SteadyMode.Glasses(stereo, ultrawide, anchor, size, 1.2f)
+        val app = SteadyMode.appAnchor(GlassesModel.ONE, eye = true)
+        assertTrue(app)
+        assertEquals(SteadyMode.Step.WAIT, SteadyMode.next(true, g(anchor = null), sixDof = true, appAnchor = app))
+        assertEquals(SteadyMode.Step.ULTRAWIDE_ON, SteadyMode.next(true, g(), sixDof = true, appAnchor = app))
+        assertEquals(SteadyMode.Step.ANCHOR_ON, SteadyMode.next(true, g(ultrawide = 1), sixDof = true, appAnchor = app))
+        assertEquals(SteadyMode.Step.DONE, SteadyMode.next(true, g(ultrawide = 1, anchor = 1), sixDof = true, appAnchor = app))
+        assertEquals(SteadyMode.Step.ANCHOR_OFF, SteadyMode.next(false, g(ultrawide = 1, anchor = 1), sixDof = true, appAnchor = app))
+    }
+
+    @Test
+    fun anAnchorPocketXrDidNotAskForIsStillTheUsers() {
+        // Aura: always Pocket XR's, as before 6doftest4.
+        assertTrue(SteadyMode.anchorIsOurs(appAnchor = true, sixDof = false, oneFamily = false))
+        // One with the Eye: Pocket XR's only while Steady mode in 6DoF set it.
+        assertTrue(SteadyMode.anchorIsOurs(appAnchor = true, sixDof = true, oneFamily = true))
+        assertFalse(SteadyMode.anchorIsOurs(appAnchor = true, sixDof = false, oneFamily = true))
+        assertTrue(SteadyMode.ownAnchor(SteadyMode.anchorIsOurs(appAnchor = true, sixDof = false, oneFamily = true), anchor = 1))
+        // One without the Eye: never Pocket XR's.
+        assertFalse(SteadyMode.anchorIsOurs(appAnchor = false, sixDof = false, oneFamily = true))
+    }
+
+    @Test
     fun exitPutsBack2dThenUltrawide() {
         // Never read: nothing to put back.
         assertEquals(Step.DONE, ExitRestore.next(null, null, 1, 0))
