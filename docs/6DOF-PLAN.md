@@ -296,3 +296,34 @@ Pocket XR can own end to end.
 - Normal Space 6DoF needs mono VIO on the phone (OpenVINS). Plan: record the Eye's frames with the 1000 Hz motion data
   and the 10015 calibration on a tester's phone, run OpenVINS on a PC on the recording, and port only if that tracks
   well. Not started.
+
+## 7. Per glasses, where things stand (13 December 2026)
+
+Gathered from this page, `docs/AURA-6DOF.md` (2 December, on the `feature/aura-6dof-rec` work), the 6doftest builds and
+VITURE SDK 2.4.3's headers. Two kinds of 6DoF matter here:
+
+- **Canvas 6DoF.** The glasses hold one wide canvas in the room. Pocket XR draws it fixed. Windows live on that canvas.
+- **Space 6DoF.** Pocket XR gets a head position and every window around the user stays put (Space locked).
+
+| Glasses | Canvas 6DoF | Space 6DoF | Where the pose comes from | Tried on glasses? |
+| --- | --- | --- | --- | --- |
+| XREAL Aura on a phone | Yes, Steady mode in 6DoF (1.4.0) | No | Glasses only (Spatial Anchor). No pose reaches the phone: ports 52991 and 52992 carry a motion sensor and a light sensor (3 December), and the Frames service is refused on a phone link | Canvas: yes, Mike, 10 November |
+| XREAL Aura on its puck | Android XR's own | Yes, through Android XR | The puck's tracking | Yes, Mike (PC VR, 1 December) |
+| XREAL One or One Pro with the Eye | Yes, the glasses' own Spatial Display. 6doftest3 stops Pocket XR undoing it | No | Glasses only. Which control message turns it on is not known yet (`ControlWatch` listens) | No. 6doftest3 is built from a tester's 6doftest2 logs, no reply since |
+| XREAL One, One Pro or 1S without the Eye, Air family | No | No | None | |
+| VITURE Luma Ultra | Pocket XR holds the wide canvas itself | Yes, built | VITURE's SDK (Carina) in the Glasses Bridge 0.2.0, product ids 0x1101 and 0x1104 | No. No Luma Ultra tester has tried it |
+| VITURE Beast, Luma Pro, Luma Cyber | No | No | None. They have a front camera (below) but the SDK gives them 3DoF only | |
+| VITURE Luma, Pro, Pro 2, One, Lite, first-generation Luma XR | No | No | None | |
+
+What this means:
+
+- **Space 6DoF on XREAL glasses from a phone needs Pocket XR's own tracking** (route 3). The cameras a phone can read
+  are the Aura's colour camera (not on firmware 16.1.04, which drops it from USB) and the One's Eye (HEVC 1920x1080,
+  proven by a tester). Both are single colour cameras, so it would be mono VIO (OpenVINS, GPL-3.0) with the 1000 Hz
+  motion sensor and the 10015 factory calibration. First step, as planned: record on Mike's Aura and run OpenVINS on a
+  PC. Several weeks of work, and the result is not known until the recording is tried.
+- **Loading XREAL Control Glasses' tracking at runtime** waits on XREAL's answer (asked 12 December). Nothing is built.
+- **VITURE cameras, for hand tracking (priority 2).** SDK 2.4.3's camera header lists a separate USB camera on the
+  Luma Pro, Luma Cyber and Luma Ultra (0C45:636B) and the Beast (0C45:6368), at 1920x1080, 30 fps, MJPEG. It lists no
+  camera on the Luma, One, Lite, Pro and Pro 2. Whether that camera shows on the phone as a plain USB camera (so
+  Pocket XR can read it as it reads the Aura's) or only through the SDK is not known. No tester has said.
