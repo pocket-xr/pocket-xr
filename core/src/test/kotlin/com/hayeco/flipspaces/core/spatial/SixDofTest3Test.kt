@@ -78,6 +78,22 @@ class SixDofTest3Test {
     }
 
     @Test
+    fun exitUndoesSteadyModeIn6Dof() {
+        // 6doftest4, Mike's Aura log (13 December 2026): started 2D, no Ultrawide, anchor off; left in Steady mode in 6DoF.
+        assertEquals(Step.ANCHOR_OFF, ExitRestore.next(0, 0, 0, 1, firstAnchor = 0, anchor = 1))
+        assertEquals(Step.WAIT, ExitRestore.next(0, 0, 0, 1, firstAnchor = 0, anchor = null))
+        assertEquals(Step.ULTRAWIDE_OFF, ExitRestore.next(0, 0, 0, 1, firstAnchor = 0, anchor = 0))
+        assertEquals(Step.WAIT, ExitRestore.next(0, 0, 0, null, firstAnchor = 0, anchor = 0))
+        assertEquals(Step.DONE, ExitRestore.next(0, 0, 0, 0, firstAnchor = 0, anchor = 0))
+        // Ultrawide off before 3D comes back: 3D cannot be set in Ultrawide.
+        assertEquals(Step.ULTRAWIDE_OFF, ExitRestore.next(1, 0, 0, 1))
+        assertEquals(Step.TO_2D, ExitRestore.next(0, 0, 1, 0))
+        // An anchor the user had on at the start stays on, and one never read is left alone.
+        assertEquals(Step.DONE, ExitRestore.next(0, 1, 0, 1, firstAnchor = 1, anchor = 1))
+        assertEquals(Step.DONE, ExitRestore.next(0, 1, 0, 1, firstAnchor = null, anchor = 1))
+    }
+
+    @Test
     fun anOpenControlCenterMovesInFrontOnRecentre() {
         val c = ControlCenter()
         c.moveTo(40f, 5f)
