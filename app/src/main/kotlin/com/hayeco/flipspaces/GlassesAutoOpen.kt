@@ -6,6 +6,7 @@ import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
 import com.hayeco.flipspaces.Log
+import com.hayeco.flipspaces.R
 import com.hayeco.flipspaces.core.ContentMode
 import com.hayeco.flipspaces.core.DisplayCandidate
 import com.hayeco.flipspaces.core.DisplaySelector
@@ -515,8 +516,38 @@ object GlassesAutoOpen {
         shellRefusedOn = displayId
         val dex = com.hayeco.flipspaces.platform.WindowingProbe.dexInstalled(context)
         Log.i(TAG, "display $displayId only mirrors: Android refused the app and the shell there (DeX installed: $dex); the next Open the Space says so instead of trying")
-        if (first) android.widget.Toast.makeText(context.applicationContext, MirrorOnlyNotice.message(dex), android.widget.Toast.LENGTH_LONG).show()
+        if (first) mirrorOnlyNotice(context.applicationContext, MirrorOnlyNotice.message(dex))
     }
+
+    /**
+     * Unreleased (a tester on 1.6.92, 15 Dec 2026: "There is a Toast error at the bottom but I can only read the first
+     * part"): Android 12 and later cut a toast to two lines, and this message has three sentences. It is a notification
+     * now, which shows the whole text; the toast stays only for a phone where the notification can't show.
+     */
+    private fun mirrorOnlyNotice(app: Context, text: String) {
+        val shown = runCatching {
+            val manager = app.getSystemService(android.app.NotificationManager::class.java) ?: return@runCatching false
+            if (!manager.areNotificationsEnabled()) return@runCatching false
+            manager.createNotificationChannel(
+                android.app.NotificationChannel(NOTICE_CHANNEL, app.getString(R.string.sys_notif_channel_setup), android.app.NotificationManager.IMPORTANCE_DEFAULT),
+            )
+            val n = android.app.Notification.Builder(app, NOTICE_CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(app.getString(R.string.mirror_only_title))
+                .setContentText(text)
+                .setStyle(android.app.Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .build()
+            manager.notify(MIRROR_ONLY_ID, n)
+            true
+        }.onFailure { Log.w(TAG, "mirror-only notification not shown: ${it.javaClass.simpleName}: ${it.message}") }.getOrDefault(false)
+        Log.i(TAG, "mirror-only notice: ${if (shown) "a notification with the whole text" else "a toast (notifications are off)"}")
+        if (!shown) android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    /** The Setup channel the access prompts use too ([com.hayeco.flipspaces.platform.AccessKeeper]). */
+    private const val NOTICE_CHANNEL = "accessibility_prompt"
+    private const val MIRROR_ONLY_ID = 63
 
     /** From the bound pointer service, which Android lets start activities from the background. */
     private fun openFrom(service: Context, display: DisplayCandidate, surface: GlassesSurface, choice: ModeChoice) {

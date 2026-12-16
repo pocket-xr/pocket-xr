@@ -62,11 +62,27 @@ object HelperSetup {
 
     /** What the phone says now. */
     fun facts(context: Context): HelperTour.Facts = HelperTour.Facts(
-        developerOptions = globalFlag(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
+        developerOptions = developerOptions(context),
         wirelessDebugging = globalFlag(context, ADB_WIFI_ENABLED),
         status = BuiltInShell.helperStatus(context),
         notificationsBlocked = notificationsBlocked(context),
     )
+
+    /**
+     * Unreleased: whether Developer options are on, from their own setting, USB debugging and Wireless debugging
+     * ([HelperNextStep.developerOptions]); after the About phone step was already shown once, a 0 no longer holds setup up.
+     */
+    fun developerOptions(context: Context): Boolean? {
+        val flag = globalFlag(context, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED)
+        val usb = globalFlag(context, Settings.Global.ADB_ENABLED)
+        val wireless = globalFlag(context, ADB_WIFI_ENABLED)
+        val on = HelperNextStep.developerOptions(flag, usb, wireless, developerStepShown)
+        if (flag != on) Log.i(TAG, "setup: Developer options read $flag, USB debugging $usb, Wireless debugging $wireless, the step shown before $developerStepShown: taken as $on")
+        return on
+    }
+
+    /** Unreleased: About phone was opened for Developer options once since Pocket XR started. Main thread only. */
+    private var developerStepShown = false
 
     /** A 0/1 global setting, or null when it is missing or this app may not read it (some phones hide Wireless debugging's). */
     fun globalFlag(context: Context, name: String): Boolean? = runCatching {
@@ -118,6 +134,7 @@ object HelperSetup {
             HelperNextStep.Step.READY -> stopWatching("the helper runs")
             HelperNextStep.Step.STARTING -> Unit
             HelperNextStep.Step.DEVELOPER_OPTIONS -> {
+                developerStepShown = true
                 hint(app, step, facts)
                 openAboutPhone(app)
                 watch(app, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) { go(app, "Developer options turned on") }

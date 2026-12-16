@@ -116,4 +116,18 @@ class HelperNextStepTest {
         assertEquals(Button.START, HelperNextStep.button(f))
         assertTrue(HelperNextStep.canPairAgain(f))
     }
+
+    @Test fun developerOptionsCountAsOnWhenDebuggingIsOn() {
+        // 1.6.92 tester: the setting read 0 although Developer options showed as on, so setup stopped at that step.
+        assertEquals(true, HelperNextStep.developerOptions(flag = false, usbDebugging = true, wirelessDebugging = null))
+        assertEquals(true, HelperNextStep.developerOptions(flag = null, usbDebugging = null, wirelessDebugging = true))
+        assertEquals(true, HelperNextStep.developerOptions(flag = true, usbDebugging = false, wirelessDebugging = false))
+    }
+
+    @Test fun developerOptionsOffStaysOffUntilTheStepWasShown() {
+        assertEquals(false, HelperNextStep.developerOptions(flag = false, usbDebugging = false, wirelessDebugging = false))
+        // After Settings was opened once, a flag that still reads 0 no longer holds setup at this step.
+        assertNull(HelperNextStep.developerOptions(flag = false, usbDebugging = false, wirelessDebugging = false, shownOnce = true))
+        assertNull(HelperNextStep.developerOptions(flag = null, usbDebugging = null, wirelessDebugging = null))
+    }
 }

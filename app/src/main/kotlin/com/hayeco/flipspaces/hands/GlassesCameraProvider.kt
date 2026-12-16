@@ -721,7 +721,14 @@ object GlassesCameraProvider {
                     }
                 },
                 // 8 December 2026: the Eye's exposure for hands, not the window (EyeExposure).
-                afterCommit = { session -> if (eye) com.hayeco.flipspaces.hands.uvc.EyeExposure.apply(context, session) },
+                // 16 December 2026: other glasses cameras (not XREAL's) get auto exposure if they start in manual
+                // (CameraExposure; a Luma Ultra's hands preview was near black). XREAL cameras are left as they were.
+                afterCommit = { session ->
+                    when {
+                        eye -> com.hayeco.flipspaces.hands.uvc.EyeExposure.apply(context, session)
+                        device.vendorId != XrealEyeCamera.XREAL_VENDOR -> com.hayeco.flipspaces.hands.uvc.CameraExposure.apply(session)
+                    }
+                },
             )
             if (!stopRequested) throw UsbLinkLostException("The camera stream ended")
         } finally {

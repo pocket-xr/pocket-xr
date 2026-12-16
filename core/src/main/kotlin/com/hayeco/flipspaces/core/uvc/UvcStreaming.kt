@@ -6,6 +6,7 @@ object UvcRequest {
     const val GET_CUR = 0x81
     const val GET_MIN = 0x82
     const val GET_MAX = 0x83
+    const val GET_RES = 0x84
     const val GET_DEF = 0x87
 
     /** bmRequestType: class request to an interface, host to device and device to host. */

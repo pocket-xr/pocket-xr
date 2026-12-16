@@ -1500,7 +1500,18 @@ class TrackpadActivity : Activity(), PadHost {
         }
         val failure = SpaceRouting.openOnGlasses(this, glasses.display, "the trackpad's Open the Space")
         Log.i(TAG, "Open the Space from the trackpad, display ${glasses.display.id}: ${failure ?: "asked"}")
-        failure?.let { toast(it) }
+        failure?.let { if (it.length > LONG_TOAST_CHARS) longMessage(it) else toast(it) }
+    }
+
+    /**
+     * Unreleased (a tester on 1.6.92: the mirror-only message was cut off after two lines): Android 12 and later cut a
+     * toast to two lines, so a longer answer is shown in a dialog instead.
+     */
+    private fun longMessage(text: String) {
+        android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setMessage(text)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     /** The wallpaper picker ([WallpaperActivity]); Back comes back here. */
@@ -2465,6 +2476,8 @@ class TrackpadActivity : Activity(), PadHost {
 
     companion object {
         private const val TAG = "FlipSpaces/Trackpad"
+        /** Unreleased: about two lines of a toast; a longer answer goes in a dialog ([longMessage]). */
+        private const val LONG_TOAST_CHARS = 90
 
         /** 1.2.3 (issue 54): after a switch the Air's mode is read again this long later, once its screen is back. */
         private const val AIR_REREAD_MS = 4000L
@@ -2618,5 +2631,7 @@ private class KeySink(private val activity: Activity, private val takesMouse: ()
 
     companion object {
         private const val TAG = "FlipSpaces/Trackpad"
+        /** Unreleased: about two lines of a toast; a longer answer goes in a dialog ([longMessage]). */
+        private const val LONG_TOAST_CHARS = 90
     }
 }

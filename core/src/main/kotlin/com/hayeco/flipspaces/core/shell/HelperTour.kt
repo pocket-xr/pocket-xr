@@ -112,6 +112,20 @@ object HelperNextStep {
         READY,
     }
 
+    /**
+     * Unreleased (a tester on 1.6.92, 15 Dec 2026: "it shows already enabled and then the process stops"; turning
+     * Developer options off and on again let setup carry on): some phones show Developer options on while
+     * DEVELOPMENT_SETTINGS_ENABLED still reads 0, so setup waited on About phone for a change that never came. USB or
+     * Wireless debugging can only be on with Developer options on, so either one counts as on too. [shownOnce]: the
+     * user was already sent to About phone for this step once since Pocket XR started and pressed the button again,
+     * so a 0 is taken as "Android would not say" (null) and setup goes on to pairing, whose page says what is missing.
+     */
+    fun developerOptions(flag: Boolean?, usbDebugging: Boolean?, wirelessDebugging: Boolean?, shownOnce: Boolean = false): Boolean? = when {
+        flag == true || usbDebugging == true || wirelessDebugging == true -> true
+        flag == false && shownOnce -> null
+        else -> flag
+    }
+
     /** The step for what the phone says now ([HelperTour.Facts]; a setting is null when Android would not say). */
     fun next(facts: HelperTour.Facts): Step = when {
         facts.status == HelperStatus.RUNNING -> Step.READY

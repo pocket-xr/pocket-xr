@@ -116,7 +116,7 @@ class HandsActivity : ComponentActivity() {
                         twoHands = checks.twoHands,
                         usbHint = checks.usbHint,
                         micAllowed = checks.micAllowed,
-                        usbHintText = UsbAsk.hint(checks.micAllowed),
+                        usbHintText = UsbAsk.hint(checks.micAllowed, checks.glassesName),
                     ),
                     onMessageShown = { message = null },
                     // 1.1.11 (Google Play): the add-on's disclosure first; it opens the service's page once agreed.
@@ -214,6 +214,8 @@ class HandsActivity : ComponentActivity() {
         val twoHands: Boolean,
         val usbHint: Boolean,
         val micAllowed: Boolean,
+        /** The USB product name Android's plug-in prompt shows (for UsbAsk.hint). */
+        val glassesName: String? = null,
     )
 
     private val prefs by lazy { HandsPrefs(this) }
@@ -238,6 +240,7 @@ class HandsActivity : ComponentActivity() {
             // Shown once, after hands have been started (when the plug-in prompt matters).
             usbHint = !prefs.usbHintShown && prefs.autoStart,
             micAllowed = UsbPrompt.recordAudioGranted(this),
+            glassesName = device?.let { runCatching { it.productName }.getOrNull() },
         )
     }
 
