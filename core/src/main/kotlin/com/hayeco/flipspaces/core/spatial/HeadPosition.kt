@@ -32,6 +32,13 @@ class PositionTrack(
     val easeMs: Long = 1_000L,
     val maxM: Float = 5f,
     val maxPredictMs: Long = 30L,
+    /**
+     * Smoothing of the speed used to predict ahead, in ms (0: the speed between the last two samples, as before).
+     * 16 December 2026 (6doftest4, a Luma Ultra tester saw jitter in 6DoF): the speed between two samples a few ms
+     * apart carries their noise, and predicting ahead with it can shake the room. Unproven as the cause; not tried
+     * on glasses.
+     */
+    val velocityTauMs: Long = 40L,
 ) {
     private var offset = Vec3.ZERO
     private var ease = Vec3.ZERO
@@ -42,6 +49,7 @@ class PositionTrack(
     private var held: Vec3? = null
     private var holding = false
     private var velocity = Vec3.ZERO
+    private var velocityKnown = false
     private var prevRaw: Vec3? = null
     private var prevNs = 0L
 
@@ -65,10 +73,21 @@ class PositionTrack(
                 holding = held != null
             }
             velocity = Vec3.ZERO
+            velocityKnown = false
             prevRaw = null
             return
         }
         if (lastRaw == null) offset = -p
+        if (rebasePending && lastRaw != null) {
+            // Unreleased: the source moved its own origin (its recenter). Carry on from the position shown now.
+            val shown = if (holding) held ?: Vec3.ZERO else output(s.tNs, predict = false) ?: Vec3.ZERO
+            offset = shown - p
+            ease = Vec3.ZERO
+            holding = false
+            held = null
+            prevRaw = null
+        }
+        rebasePending = false
         if (holding) {
             val h = held ?: Vec3.ZERO
             ease = h - (p + offset)
@@ -80,10 +99,17 @@ class PositionTrack(
         }
         val before = prevRaw
         if (before != null && s.tNs > prevNs) {
-            val v = (p - before) * (1e9f / (s.tNs - prevNs))
-            velocity = if (v.length > MAX_SPEED_M_S) v * (MAX_SPEED_M_S / v.length) else v
+            val dtNs = s.tNs - prevNs
+            val m = (p - before) * (1e9f / dtNs)
+            val v = if (m.length > MAX_SPEED_M_S) m * (MAX_SPEED_M_S / m.length) else m
+            velocity = if (!velocityKnown || velocityTauMs <= 0L) v else {
+                val a = 1f - exp(-(dtNs / 1e6f) / velocityTauMs)
+                velocity + (v - velocity) * a
+            }
+            velocityKnown = true
         } else {
             velocity = Vec3.ZERO
+            velocityKnown = false
         }
         prevRaw = p
         prevNs = s.tNs
@@ -106,6 +132,16 @@ class PositionTrack(
         return output(tNs, predict = live(tNs))
     }
 
+    private var rebasePending = false
+
+    /**
+     * Unreleased: the source is about to move its own origin (the VITURE SDK's recenter). Its next stable sample is
+     * taken as the position shown then, so the jump in its numbers never moves the room.
+     */
+    fun rebase() {
+        rebasePending = true
+    }
+
     /** The current position becomes the origin. */
     fun recentre() {
         val raw = lastRaw ?: return
@@ -124,9 +160,11 @@ class PositionTrack(
         held = null
         holding = false
         velocity = Vec3.ZERO
+        velocityKnown = false
         prevRaw = null
         resumes = 0
         unsure = 0
+        rebasePending = false
     }
 
     private fun output(tNs: Long, predict: Boolean): Vec3? {

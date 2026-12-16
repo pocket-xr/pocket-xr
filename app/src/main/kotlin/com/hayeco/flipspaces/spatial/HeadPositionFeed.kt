@@ -25,6 +25,21 @@ object HeadPositionFeed {
 
     private var samples = 0L
 
+    /** Unreleased: the source's rate over the last whole second, for the Glasses report. */
+    @Volatile var rateHz = 0
+        private set
+    private var rateFromNs = 0L
+    private var rateCount = 0
+    private var unstable = 0L
+
+    /**
+     * Unreleased: a source of Pocket XR's own (not the debug replay) is streaming, so in the glasses' wide mode Pocket
+     * XR holds the canvas in the room itself ([SpaceRenderer]'s room held canvas).
+     */
+    val holdsCanvas: Boolean get() = source.let { it != null && it != DEBUG_REPLAY }
+
+    const val DEBUG_REPLAY = "debug replay"
+
     /** One sample from [from]. A different source than the last one starts a new origin. */
     fun push(sample: PositionSample, from: String) {
         val wasLive: Boolean
@@ -34,9 +49,19 @@ object HeadPositionFeed {
                 Log.i(TAG, "6DoF source: $from (was ${source ?: "none"})")
                 source = from
                 samples = 0
+                unstable = 0
+                rateFromNs = sample.tNs
+                rateCount = 0
             }
             track.push(sample)
             samples++
+            if (!sample.stable) unstable++
+            rateCount++
+            if (sample.tNs - rateFromNs >= 1_000_000_000L) {
+                rateHz = rateCount
+                rateCount = 0
+                rateFromNs = sample.tNs
+            }
             wasLive = SixDof.live
             SixDof.live = track.live(sample.tNs)
         }
@@ -58,6 +83,11 @@ object HeadPositionFeed {
         synchronized(track) { track.recentre() }
     }
 
+    /** Unreleased: [from] is moving its own origin (its recenter); its next stable sample carries on from here. */
+    fun rebase(from: String) {
+        synchronized(track) { if (from == source) track.rebase() }
+    }
+
     /** [from] stopped: no position until a source pushes again. */
     fun stop(from: String) {
         synchronized(track) {
@@ -65,6 +95,7 @@ object HeadPositionFeed {
             Log.i(TAG, "6DoF source $from stopped after $samples samples, ${track.unsure} unsure, ${track.resumes} eased back")
             track.reset()
             source = null
+            rateHz = 0
             SixDof.live = false
         }
     }
@@ -72,6 +103,8 @@ object HeadPositionFeed {
     /** One line for the Glasses report and the logs. */
     fun summary(): String = synchronized(track) {
         val s = source ?: return@synchronized "6DoF: none (3DoF only)"
-        "6DoF: $s, ${if (SixDof.live) "live" else "not live"}, $samples samples, ${track.unsure} unsure, ${track.resumes} eased back"
+        val share = if (samples > 0) "%.1f".format(java.util.Locale.ROOT, 100.0 * unstable / samples) else "0"
+        "6DoF: $s, ${if (SixDof.live) "live" else "not live"}, $rateHz a second, $samples samples, $unstable unstable ($share %), " +
+            "${track.unsure} unsure, ${track.resumes} eased back"
     }
 }

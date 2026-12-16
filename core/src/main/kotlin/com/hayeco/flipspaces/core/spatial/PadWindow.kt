@@ -494,6 +494,13 @@ enum class FollowMode(private val key: String, private val english: String, val 
     val label: String get() = UiText.get(key, english)
 
     val available: Boolean get() = always || SixDof.live
+
+    /**
+     * Unreleased (6DoF): the mode drawn and shown as chosen. Space locked chosen while no 6DoF source is live is Body
+     * Anchor until one is; the choice itself is kept, so a source going live (the glasses plugged in, the bridge
+     * started) brings Space locked back without a restart.
+     */
+    val inUse: FollowMode get() = if (available) this else BODY_ANCHOR
 }
 
 /**

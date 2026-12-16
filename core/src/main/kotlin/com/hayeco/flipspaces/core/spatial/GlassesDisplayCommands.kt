@@ -148,6 +148,38 @@ class GlassesDisplayCommands(private val io: Io) {
     private var settingsAskedMs = Long.MIN_VALUE / 2
     private var stillSentMs = Long.MIN_VALUE / 2
 
+    /** 6doftest3: the 2D / 3D state and Ultrawide as first answered this run, for Exit ([ExitRestore]). Never reset. */
+    @Volatile var firstStereo: Int? = null
+        private set
+    @Volatile var firstUltrawide: Int? = null
+        private set
+    /** 6doftest4: Spatial Anchor as first read this run (only a read the glasses answered), so Exit can put it back off. */
+    @Volatile var firstAnchor: Int? = null
+        private set
+    private var exitSentMs = Long.MIN_VALUE / 2
+    private var exitReadMs = Long.MIN_VALUE / 2
+
+    /** One beat of the Exit put-back: reads each second, one set each [STILL_RETRY_MS]. Answers the step. */
+    fun exitRestore(nowMs: Long): ExitRestore.Step {
+        val step = ExitRestore.next(firstStereo, firstUltrawide, stereo, ultrawide, firstAnchor, spatialAnchor)
+        if (nowMs - exitReadMs >= STILL_READ_MS) {
+            exitReadMs = nowMs
+            rpc(ControlWire::stereoGet, "2D / 3D state read (10273), Exit")
+            if (firstUltrawide != null) rpc({ ControlWire.settingGet(it, GlassesControl.ULTRAWIDE_GET) }, "Ultrawide read (10277), Exit")
+            if (firstAnchor == 0) rpc({ ControlWire.settingGet(it, GlassesControl.SPATIAL_ANCHOR_GET) }, "Spatial Anchor read (10404), Exit")
+        }
+        if (step == ExitRestore.Step.WAIT || step == ExitRestore.Step.DONE || nowMs - exitSentMs < STILL_RETRY_MS) return step
+        exitSentMs = nowMs
+        when (step) {
+            ExitRestore.Step.TO_2D -> rpc({ ControlWire.stereoSet(it, false) }, "2D (10274 = 0), back as it was before Pocket XR (Exit)")
+            ExitRestore.Step.ULTRAWIDE_ON -> rpc({ ControlWire.ultrawideSet(it, true) }, "Ultrawide on (10278 = 1), back as it was before Pocket XR (Exit)")
+            ExitRestore.Step.ANCHOR_OFF -> rpc({ ControlWire.spatialAnchorSet(it, false) }, "Spatial Anchor off (10405 = 0), back as it was before Pocket XR (Exit)")
+            ExitRestore.Step.ULTRAWIDE_OFF -> rpc({ ControlWire.ultrawideSet(it, false) }, "Ultrawide off (10278 = 0), back as it was before Pocket XR (Exit)")
+            else -> Unit
+        }
+        return step
+    }
+
     /** Spatial Anchor offs sent for this change: glasses where it does not hold are not held up by it. */
     private var anchorTries = 0
 
@@ -366,7 +398,10 @@ class GlassesDisplayCommands(private val io: Io) {
                 }
             }
             // An empty answer is 0 (proto3 leaves zero out): 2D.
-            GlassesControl.STEREO_GET -> if (m.result == 0L) stereo = (m.value ?: 0L).toInt()
+            GlassesControl.STEREO_GET -> if (m.result == 0L) {
+                stereo = (m.value ?: 0L).toInt()
+                if (firstStereo == null) firstStereo = stereo
+            }
             GlassesControl.STEREO_SET -> if (m.result != 0L) io.log("display control: the glasses did not take the 2D / 3D change (result ${m.result})")
             GlassesControl.CALIBRATION_GET -> if (m.result == 0L) m.valueText?.takeIf { it.startsWith("{") }?.let {
                 calibrationJson = it
@@ -387,12 +422,18 @@ class GlassesDisplayCommands(private val io: Io) {
                 perform(hover.spaceAnswer(m.result))
                 if (m.result != null && m.result != 0L) io.log("display control: the glasses did not take the space mode (result ${m.result}); hover duty test: ${hover.line()}")
             }
-            GlassesControl.ULTRAWIDE_GET -> if (m.result == 0L) ultrawide = (m.value ?: 0L).toInt()
+            GlassesControl.ULTRAWIDE_GET -> if (m.result == 0L) {
+                ultrawide = (m.value ?: 0L).toInt()
+                if (firstUltrawide == null) firstUltrawide = ultrawide
+            }
             // The Aura has answered NaN just after a mode change: such a value is not kept.
             GlassesControl.SCREEN_SIZE_GET -> if (m.result == 0L) m.valueFloat?.takeIf { it.isFinite() }?.let { screenSize = it } else sizeUnanswered()
             GlassesControl.SCREEN_SIZE_RANGE -> if (m.result == 0L) m.field3Float?.takeIf { it.isFinite() && it in SCREEN_SIZE_LOWEST..SCREEN_SIZE_HIGHEST }?.let { screenSizeMax = it } else sizeUnanswered()
             // Glasses that refuse these have nothing here to change, and the rest of Steady mode goes on without them.
-            GlassesControl.SPATIAL_ANCHOR_GET -> spatialAnchor = if (m.result == 0L) (m.value ?: 0L).toInt() else 0
+            GlassesControl.SPATIAL_ANCHOR_GET -> {
+                spatialAnchor = if (m.result == 0L) (m.value ?: 0L).toInt() else 0
+                if (m.result == 0L && firstAnchor == null) firstAnchor = spatialAnchor
+            }
             GlassesControl.SPACE_MODE_GET -> if (m.result == 0L) {
                 spaceMode = (m.value ?: 0L).toInt()
                 if (spaceMode == GlassesControl.SPACE_FOLLOW) followTries = 0

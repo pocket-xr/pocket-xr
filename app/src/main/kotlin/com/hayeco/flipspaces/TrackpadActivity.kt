@@ -925,6 +925,13 @@ class TrackpadActivity : Activity(), PadHost {
             }
             // Unreleased (John Davis): the open Menu follows the focused window.
             screen.refreshDrawerForFocus()
+            // Unreleased (6DoF): Space locked comes and goes with a live 6DoF source, so the open Menu shows it then,
+            // without leaving and opening it again.
+            val sixDofNow = com.hayeco.flipspaces.core.spatial.SixDof.live
+            if (sixDofNow != shownSixDof) {
+                shownSixDof = sixDofNow
+                screen.refreshDrawer()
+            }
             if (unlock.tick(now)) unlocked()
             if (screen.locked) screen.lockProgress(unlock.progress(now), unlock.holding)
             while (true) buzz(SpaceSession.haptics.poll() ?: break)
@@ -1369,6 +1376,15 @@ class TrackpadActivity : Activity(), PadHost {
         val duty = com.hayeco.flipspaces.spatial.GlassesDisplayControl.glassesDuty
         if (!com.hayeco.flipspaces.core.spatial.GlassesSetup.anchorLikely(model, duty, com.hayeco.flipspaces.spatial.GlassesDisplayControl.dutyOurs)) return
         anchorAskedThisRun = true
+        // 6doftest3 (MrPopkorn, XREAL One with the Eye): the glasses' own anchor is how their 6DoF is turned on, so with an
+        // Eye on these glasses and Steady mode in 6DoF set, or Steady mode on, the card asking for Follow mode is not shown.
+        val ownSixDof = com.hayeco.flipspaces.spatial.GlassesDisplayControl.steadyActive ||
+            (com.hayeco.flipspaces.core.spatial.XrealEye.oneFamily(model) && spaceStore.steadySixDof &&
+                spaceStore.eyeKnown(com.hayeco.flipspaces.spatial.GlassesUsbList.read(this)))
+        if (ownSixDof) {
+            Log.i(TAG, "${model.label} answered a duty of $duty %: likely in their own Anchor mode, which is their 6DoF here (the XREAL Eye on these glasses, or Steady mode on); no card")
+            return
+        }
         Log.i(TAG, "${model.label} answered a duty of $duty % (their world lock range, at most ${com.hayeco.flipspaces.core.spatial.GlassesSetup.WORLD_LOCK_DUTY_MAX} %): likely in their own Anchor mode; card shown")
         screen.showDialog(
             com.hayeco.flipspaces.core.spatial.GlassesSetup.ANCHOR_CARD,
@@ -1376,6 +1392,9 @@ class TrackpadActivity : Activity(), PadHost {
             cancel = com.hayeco.flipspaces.core.spatial.GlassesSetup.ANCHOR_CARD_LATER,
         ) { openGlassesCheck(model, plugged(), "the Anchor card") }
     }
+
+    /** Unreleased: whether the open Menu was built with a live 6DoF source (Space locked offered). */
+    private var shownSixDof = com.hayeco.flipspaces.core.spatial.SixDof.live
 
     override fun followChosen(mode: FollowMode) {
         if (!mode.available) {
@@ -1386,7 +1405,7 @@ class TrackpadActivity : Activity(), PadHost {
         prefs.follow = mode
     }
 
-    override fun currentFollow(): FollowMode = SpaceSession.follow
+    override fun currentFollow(): FollowMode = SpaceSession.follow.inUse
 
     override fun steadyOffered(): Boolean = com.hayeco.flipspaces.core.spatial.SteadyMode.offeredOn(com.hayeco.flipspaces.spatial.SpaceStore(this).model)
     override fun steadyOn(): Boolean = com.hayeco.flipspaces.spatial.GlassesDisplayControl.steadyOn

@@ -339,7 +339,7 @@ object GlassesDisplayControl {
 
     private fun sixDofWanted(): Boolean = app?.let {
         val store = SpaceStore(it)
-        val eye = com.hayeco.flipspaces.core.spatial.XrealEye.seen(store.model, GlassesUsbList.read(it))
+        val eye = store.eyeKnown(GlassesUsbList.read(it))
         store.steadySixDof && com.hayeco.flipspaces.core.spatial.SteadyMode.sixDofOn(store.model, eye)
     } == true
 
@@ -411,6 +411,29 @@ object GlassesDisplayControl {
         }
     }
 
+    /** 6doftest3: when Exit began putting the glasses' 2D / 3D and Ultrawide back ([com.hayeco.flipspaces.core.spatial.ExitRestore]), null when not. */
+    @Volatile private var exitRestoringMs: Long? = null
+
+    /**
+     * 6doftest3 (MrPopkorn): Exit puts the glasses' 2D / 3D and Ultrawide back to what Pocket XR first read this run, so the
+     * phone's own desktop comes back as the user had it. Steady mode is let go first, without forgetting it. Not tried on
+     * glasses yet; the log says what was first read and what was sent.
+     */
+    fun exitRestore(context: Context) {
+        app = context.applicationContext
+        val first = commands.firstStereo
+        if (first == null) {
+            Log.i(TAG, "Exit: the glasses' 2D / 3D was never read this run, so nothing is put back")
+            return
+        }
+        steadyWant = null
+        steadyHeld = false
+        stereoWant = null
+        exitRestoringMs = SystemClock.elapsedRealtime()
+        Log.i(TAG, "Exit: putting the glasses back as first read this run (2D / 3D ${commands.firstStereo}, Ultrawide ${commands.firstUltrawide ?: "not read"}); now 2D / 3D ${commands.stereo}, Ultrawide ${commands.ultrawide}")
+        ensureLoop()
+    }
+
     fun steady(context: Context, on: Boolean) {
         app = context.applicationContext
         steadyWant = on
@@ -420,8 +443,11 @@ object GlassesDisplayControl {
         // Coming in, the setting decides; going out, the kind it was decides, so a 6DoF Steady mode puts Spatial Anchor off.
         if (on) {
             steadySixDof = sixDofWanted()
-            steadyAppAnchor = com.hayeco.flipspaces.core.spatial.SteadyMode.appAnchor(SpaceStore(context).model)
-            if (steadySixDof && !steadyAppAnchor) Log.i(TAG, "Steady mode in 6DoF on ${SpaceStore(context).model.label} with the XREAL Eye: the user turns 6DoF on in the glasses' menu; Pocket XR leaves their anchor alone")
+            // 6doftest4: the One series with the Eye too: Pocket XR sets their 6DoF (10405) as it does the Aura's.
+            val store = SpaceStore(context)
+            steadyAppAnchor = com.hayeco.flipspaces.core.spatial.SteadyMode.appAnchor(store.model, store.eyeKnown(GlassesUsbList.read(context)))
+            if (steadySixDof && !steadyAppAnchor) Log.i(TAG, "Steady mode in 6DoF on ${store.model.label}: the user turns 6DoF on in the glasses' menu; Pocket XR leaves their anchor alone")
+            else if (steadySixDof && com.hayeco.flipspaces.core.spatial.XrealEye.oneFamily(store.model)) Log.i(TAG, "Steady mode in 6DoF on ${store.model.label} with the XREAL Eye: Pocket XR turns their 6DoF on itself (10405 = 1, read back on 10404), as on the Aura")
         }
         // The user's own change: a drop seen after this is the glasses' own.
         if (!on) steadyHeld = false
@@ -627,8 +653,8 @@ object GlassesDisplayControl {
     // A 72 Hz try keeps the link through the display's re-plug (the Space ends and comes back), so its revert can go out.
     // 0.5.65: also while a 2D / 3D change waits, and once per run of the app for the factory calibration.
     // 0.5.91: and for [STEREO_HOLD_MS] after the glasses took a 2D / 3D change ([stereoHoldUntilMs]).
-    // Unreleased: and while the wallpaper wants the lenses darkened.
-    private fun wanted(): Boolean = ((spaceUp && (turnDutyOn || want72 || want60 || !calibrationRead || hoverTestWanted || pictureWide || wallpaperDimWant)) || stereoWant != null || steadyWant != null || commands.tryingSinceMs != null ||
+    // Unreleased: and while the wallpaper wants the lenses darkened, and while Exit puts the glasses back.
+    private fun wanted(): Boolean = ((spaceUp && (turnDutyOn || want72 || want60 || !calibrationRead || hoverTestWanted || pictureWide || wallpaperDimWant)) || stereoWant != null || steadyWant != null || exitRestoringMs != null || commands.tryingSinceMs != null ||
         SystemClock.elapsedRealtime() < stereoHoldUntilMs) && !GlassesWarp.linkWanted
 
     /**
@@ -715,7 +741,16 @@ object GlassesDisplayControl {
                             else if (commands.spatialAnchor == 1 && sixDofHold) Log.i(TAG, "Spatial Anchor left on: Steady mode in 6DoF holds the canvas")
                             else if (commands.spatialAnchor == 1 && !headTracking && auraOn()) Log.i(TAG, "Spatial Anchor left on: Head tracking is off, so the glasses' anchor holds the Space (6DoF)")
                         }
-                        steadyWant?.let { on ->
+                        exitRestoringMs?.let { started ->
+                            val step = commands.exitRestore(now)
+                            if (step == com.hayeco.flipspaces.core.spatial.ExitRestore.Step.DONE || now - started > com.hayeco.flipspaces.core.spatial.ExitRestore.GIVE_UP_MS) {
+                                exitRestoringMs = null
+                                // The One drops a mode its link set when the link goes, so it is held a while after.
+                                stereoHoldUntilMs = now + STEREO_HOLD_MS
+                                Log.i(TAG, "Exit: ${if (step == com.hayeco.flipspaces.core.spatial.ExitRestore.Step.DONE) "the glasses are back as first read" else "gave up after ${(now - started) / 1000} s at $step"} (2D / 3D ${commands.stereo}, Ultrawide ${commands.ultrawide})")
+                            }
+                        }
+                        if (exitRestoringMs == null) steadyWant?.let { on ->
                             val step = commands.steady(on, now, steadySixDof, steadyAppAnchor)
                             // 1.6.65: Ultrawide is watched until the glasses show it, as a 3D ask is.
                             if (on && step == com.hayeco.flipspaces.core.spatial.SteadyMode.Step.ULTRAWIDE_ON) notShown.sent(now, com.hayeco.flipspaces.core.spatial.StereoNotShown.Ask.ULTRAWIDE)
@@ -740,7 +775,21 @@ object GlassesDisplayControl {
                         // 1.3.3: Ultrawide went off without Pocket XR asking (the glasses' button pressed twice): back in once, and
                         // out properly if it happens again soon ([com.hayeco.flipspaces.core.spatial.SteadyMode.dropped]).
                         val uw = commands.ultrawide
-                        if (steadyWant == null && steadyHeld && lastUltrawide == 1 && uw == 0) {
+                        // 6doftest3 (MrPopkorn, XREAL One, 9 December 2026): on glasses whose 6DoF the user turns on in
+                        // their own menu, Ultrawide gone with their Spatial Anchor now on is that switch, not a re-plug to
+                        // undo. Putting Steady mode back took the anchor off again within a second (21:12 and 21:13 in his
+                        // log), so his own 6DoF never stayed on. Steady mode steps aside and is not remembered.
+                        if (steadyWant == null && steadyHeld && lastUltrawide == 1 && uw == 0 &&
+                            com.hayeco.flipspaces.core.spatial.SteadyMode.ownAnchor(com.hayeco.flipspaces.core.spatial.SteadyMode.anchorIsOurs(steadyAppAnchor, steadySixDof, app?.let { com.hayeco.flipspaces.core.spatial.XrealEye.oneFamily(SpaceStore(it).model) } == true), commands.spatialAnchor)) {
+                            steadyHeld = false
+                            steadySixDof = false
+                            stereoWant = null
+                            stereoAsked = false
+                            lastPutBackMs = null
+                            app?.let { SpaceStore(it).steadyRemembered = false }
+                            GlassesNotice.post(com.hayeco.flipspaces.core.spatial.SteadyMode.OWN_ANCHOR, 10_000L)
+                            Log.i(TAG, "Steady mode: the glasses left Ultrawide with their own Spatial Anchor on (their menu's 6DoF); Steady mode steps aside and is not remembered, and their anchor is left on")
+                        } else if (steadyWant == null && steadyHeld && lastUltrawide == 1 && uw == 0) {
                             val what = com.hayeco.flipspaces.core.spatial.SteadyMode.dropped(now, lastDropMs, linkOpenedMs)
                             // 1.4.2: a re-plug is not the user's button, so it does not count toward leaving.
                             if (what != com.hayeco.flipspaces.core.spatial.SteadyMode.Dropped.REPLUG) lastDropMs = now
@@ -913,6 +962,15 @@ object GlassesDisplayControl {
 
     private fun read(l: GlassesNetwork.Duplex) {
         val framer = ControlFramer()
+        // Unreleased (6DoF on the One series with the XREAL Eye): what the glasses send is logged as it changes, so a
+        // tester turning Spatial Display on and off in the glasses' menu shows which message says so. Listening only.
+        if (app?.let { com.hayeco.flipspaces.core.spatial.XrealEye.oneFamily(SpaceStore(it).model) } == true) {
+            val watch = com.hayeco.flipspaces.core.spatial.ControlWatch()
+            val opened = SystemClock.elapsedRealtime()
+            framer.rawTap = { type, bytes, at, n ->
+                watch.see(type, bytes, at, n, SystemClock.elapsedRealtime() - opened)?.let { Log.i(TAG, it) }
+            }
+        }
         val buf = ByteArray(4096)
         try {
             while (link === l) {

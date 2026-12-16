@@ -22,6 +22,8 @@ data class GlassesReport(
     val timeUtc: String,
     /** 1.1.12: the newest PocketXR-Tracking line ([TrackingBeat]), null before one. */
     val tracking: String? = null,
+    /** 6doftest3: an XREAL Eye was seen on these glasses before ([XrealEye.known]). */
+    val eyeRemembered: Boolean = false,
     /** 1.2.8: the HID report descriptors from the newest motion recording ([HidRecording]), one line an interface. */
     val hidDescriptors: List<String> = emptyList(),
     /**
@@ -61,7 +63,7 @@ data class GlassesReport(
         // 0.5.95: a setting the glasses themselves need, so a tester checks it before reporting a problem.
         model.setupHintEnglish?.let { appendLine("Check on the glasses: $it") }
         // 1.4.1: whether the One series' XREAL Eye was seen, for Steady mode in 6DoF testers.
-        XrealEye.reportLine(model, usb)?.let { appendLine(it) }
+        XrealEye.reportLine(model, usb, eyeRemembered)?.let { appendLine(it) }
         appendLine()
         appendLine("Displays (not the phone's own):")
         if (displays.isEmpty()) appendLine("- none: Android shows no glasses display")

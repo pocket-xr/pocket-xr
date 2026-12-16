@@ -30,6 +30,8 @@ interface IGlassesBridge {
      * "sixDof" (boolean: the glasses can track position; known from the product id),
      * "usbAccess" (boolean), "streaming" (boolean), "state" (String: one line, word for word),
      * "gyroUnitChecked" (boolean: false while the SDK's gyro unit has not been confirmed on glasses).
+     * Bridge 0.2.0 adds "imuSamples" (long: motion samples sent this session) and "poseHz" (int: 6DoF poses sent in the
+     * last second, 0 with none). A bridge before 0.2.0 leaves them out.
      */
     Bundle glasses();
 

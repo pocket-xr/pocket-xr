@@ -29,7 +29,9 @@ class OneEyeSixDofTest {
         for (m in listOf(GlassesModel.ONE, GlassesModel.ONE_PRO, GlassesModel.ONE_PRO_PLUS, GlassesModel.ONE_S)) {
             assertTrue(m.name, SteadyMode.sixDofOn(m, eye = true))
             assertFalse(m.name, SteadyMode.sixDofOn(m, eye = false))
-            assertFalse("the user sets 6DoF there", SteadyMode.appAnchor(m))
+            // 6doftest4: with the Eye, Pocket XR sets their 6DoF (10405) itself; without it the glasses refuse 6DoF.
+            assertTrue(m.name, SteadyMode.appAnchor(m, eye = true))
+            assertFalse(m.name, SteadyMode.appAnchor(m, eye = false))
         }
         assertTrue(SteadyMode.sixDofOn(GlassesModel.AURA))
         assertTrue(SteadyMode.appAnchor(GlassesModel.AURA))
