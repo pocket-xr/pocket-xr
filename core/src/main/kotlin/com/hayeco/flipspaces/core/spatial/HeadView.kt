@@ -22,6 +22,19 @@ object HeadView {
         return if (finite(head)) head else Quat.IDENTITY
     }
 
+    /**
+     * Unreleased (6DoF): the head's position in the frame [pose] draws in. [pose] turns the tracked head by the view's
+     * turn ([manualYawDeg], which Recenter sets to bring the windows' middle in front), so the position is turned the
+     * same way. Without it a step was read in the tracking frame but drawn in the turned one: 16 December 2026, a Luma
+     * Ultra tester recentered facing about 90 degrees from the windows (the log: "the view turned 90.5 deg") and a step
+     * sideways moved the windows nearer or further. A turn that is not finite counts as no turn, as in [pose].
+     */
+    fun position(pos: Vec3, manualYawDeg: Float): Vec3 {
+        val yaw = if (manualYawDeg.isFinite()) manualYawDeg else 0f
+        if (yaw == 0f || pos == Vec3.ZERO) return pos
+        return Quat.fromYawPitch(yaw, 0f).rotate(pos)
+    }
+
     /** [q] normalized when it is a finite, non-zero rotation, else null. */
     fun usable(q: Quat?): Quat? {
         if (!isUsable(q)) return null

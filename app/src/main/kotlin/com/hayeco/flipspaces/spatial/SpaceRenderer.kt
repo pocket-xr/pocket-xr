@@ -583,7 +583,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     private fun headPositionAt(presentNs: Long, hoverLocked: Boolean): com.hayeco.flipspaces.core.spatial.Vec3 =
         if (hoverLocked || (!roomHeldCanvas && (follow.mode != com.hayeco.flipspaces.core.spatial.FollowMode.SPACE_LOCKED || ultrawide))) com.hayeco.flipspaces.core.spatial.Vec3.ZERO
-        else HeadPositionFeed.positionAt(presentNs) ?: com.hayeco.flipspaces.core.spatial.Vec3.ZERO
+        // 16 December 2026: turned by the view's turn like the head itself (HeadView.position).
+        else HeadPositionFeed.positionAt(presentNs)?.let { HeadView.position(it, manualYaw) } ?: com.hayeco.flipspaces.core.spatial.Vec3.ZERO
 
     /**
      * Unreleased (6DoF on glasses that do not hold a picture themselves, the VITURE Luma Ultra first): in the glasses'
