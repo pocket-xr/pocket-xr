@@ -248,7 +248,9 @@ class GlassesBridgeLink private constructor(
     /** One line for the logs: the Luma Ultra's 6DoF stream. */
     private fun carinaLine(): String = "Luma Ultra: $nPoses poses, $nCarinaImu motion samples from the SDK, " +
         (mapping?.let { "turn from the motion sensor (${it.key()})" } ?: "turn from the pose ($nSynth samples made from it)") +
-        "; heading to the Space %.1f deg; ${HeadPositionFeed.summary()}".format(java.util.Locale.ROOT, yaw.yawDeg)
+        // 6doftest4 crash (Vladyslav, Luma Ultra, 15 Dec 2026): format() ran over the summary too, whose "(0.3 %)"
+        // read as a format conversion and threw on close. Only the number is formatted now.
+        "; heading to the Space ${"%.1f".format(java.util.Locale.ROOT, yaw.yawDeg)} deg; ${HeadPositionFeed.summary()}"
 
     override fun read(out: ArrayList<ImuReport>): Int {
         out.clear()
@@ -279,7 +281,8 @@ class GlassesBridgeLink private constructor(
         if (!closed.compareAndSet(false, true)) return
         Log.i(TAG, "bridge closed: $nReports samples; ${delayLine()}" + (ended?.let { "; it said: $it" } ?: ""))
         if (carina) {
-            Log.i(TAG, carinaLine())
+            // A log line must never stop the stream from closing.
+            runCatching { Log.i(TAG, carinaLine()) }.onFailure { Log.w(TAG, "bridge closed: Luma Ultra line failed: $it") }
             HeadPositionFeed.stop(SOURCE)
             recentreThread.shutdownNow()
         }

@@ -150,4 +150,34 @@ class HeadPositionTest {
             s += 0.008f
         }
     }
+
+    @Test
+    fun sampleNoiseDoesNotShakeThePrediction() {
+        // 16 December 2026 (6doftest4 jitter report): a still head with 1 mm of noise every 5 ms. The speed between
+        // two samples alone is 0.4 m/s each way, which put the prediction 12 mm off one way then the other.
+        val smooth = PositionTrack(maxPredictMs = 30L)
+        val raw = PositionTrack(maxPredictMs = 30L, velocityTauMs = 0L)
+        var worstSmooth = 0f
+        var worstRaw = 0f
+        for (i in 0..200) {
+            val x = if (i % 2 == 0) 0f else 0.002f
+            val sample = PositionSample(i * 5 * ms, Vec3(x, 0f, 0f))
+            smooth.push(sample)
+            raw.push(sample)
+            if (i < 20) continue
+            val at = (i * 5 + 30) * ms
+            worstSmooth = maxOf(worstSmooth, kotlin.math.abs(smooth.positionAt(at)!!.x - 0.001f))
+            worstRaw = maxOf(worstRaw, kotlin.math.abs(raw.positionAt(at)!!.x - 0.001f))
+        }
+        assertTrue("raw $worstRaw", worstRaw > 0.01f)
+        assertTrue("smooth $worstSmooth", worstSmooth < 0.005f)
+    }
+
+    @Test
+    fun aSteadyMoveIsStillPredicted() {
+        val t = PositionTrack(maxPredictMs = 30L)
+        for (i in 0..40) t.push(PositionSample(i * 5 * ms, Vec3(i * 0.005f, 0f, 0f))) // 1 m/s
+        // Newest sample at 0.2 m; 30 ms ahead at 1 m/s is 0.23 m.
+        near(Vec3(0.23f, 0f, 0f), t.positionAt(230 * ms))
+    }
 }
