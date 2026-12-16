@@ -70,8 +70,8 @@ object SteadyMode {
     /**
      * Glasses whose 6DoF hold Pocket XR turns on and off itself (Spatial Anchor, 10405): the Aura, and 6doftest4 the One
      * series with the XREAL Eye ([eye]). On the One series 10404 / 10405 are the glasses' 6DoF switch ("translation
-     * enable"), read back on a 1S with the Eye and refused without a camera (pablo-collantes/xreal-spatial-desk,
-     * docs/research/notes-xreal-usb-protocol.md, 30 November 2026). Untested on a One here: Steady mode reads the
+     * enable"), read back on a 1S with the Eye and refused without a camera (an open-source desk project's own USB
+     * notes, 30 November 2026). Untested on a One here: Steady mode reads the
      * anchor back and gives up on it after [GlassesDisplayCommands.ANCHOR_TRIES], so glasses that ignore it still finish.
      */
     fun appAnchor(model: GlassesModel?, eye: Boolean = false): Boolean =
