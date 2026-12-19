@@ -25,8 +25,29 @@ object GlassesHold {
     /** How often Spatial Anchor and the space mode are read while a Space is up on the Aura. */
     const val POLL_MS = 1_000L
 
-    /** Glasses whose own hold Pocket XR reads: the Aura only (space mode 10421, Spatial Anchor 10404). */
-    fun offeredOn(model: GlassesModel?): Boolean = model == GlassesModel.AURA
+    /**
+     * Glasses whose own hold Pocket XR reads (space mode 10421, Spatial Anchor 10404): the Aura, and the One series.
+     * Unreleased (Mike, 19 December 2026: "can this fix work for xreal one series as well?"): the One series has the same
+     * double turn in its own Anchor mode (issue 31, a One Pro) and answers on the same link, but whether it answers these
+     * two reads, and what its Anchor button shows as, has never been seen. So there it is [userOnly].
+     */
+    fun offeredOn(model: GlassesModel?): Boolean = model == GlassesModel.AURA || oneSeries(model)
+
+    /**
+     * On glasses not yet seen ([offeredOn] beyond the Aura) only a change from follow to hover while a Space is up is
+     * taken as the glasses holding: a value read once could mean something else there. Spatial Anchor is only logged.
+     */
+    fun userOnly(model: GlassesModel?): Boolean = oneSeries(model)
+
+    private fun oneSeries(model: GlassesModel?): Boolean =
+        model == GlassesModel.ONE || model == GlassesModel.ONE_PRO || model == GlassesModel.ONE_PRO_PLUS || model == GlassesModel.ONE_S
+
+    /**
+     * [holding] for [userOnly] glasses: only the user's own hover ([user]), and not in Ultrawide, which these glasses
+     * are not asked for unless Steady mode is used.
+     */
+    fun holdingUserOnly(spaceMode: Int?, ultrawide: Int?, user: Boolean): Boolean =
+        user && spaceMode == GlassesControl.SPACE_HOVER && ultrawide != 1
 
     /**
      * The glasses hold the picture in the room now, so the Space must not turn it again: hover, or Spatial Anchor on in 2D
@@ -44,8 +65,10 @@ object GlassesHold {
         before == GlassesControl.SPACE_FOLLOW && now == GlassesControl.SPACE_HOVER && settled && !steadyBusy && !stereoChanging
 
     /** The log line for a change in what the glasses say. */
-    fun line(spatialAnchor: Int?, spaceMode: Int?, ultrawide: Int?, stereo: Int?, user: Boolean): String {
+    fun line(spatialAnchor: Int?, spaceMode: Int?, ultrawide: Int?, stereo: Int?, user: Boolean, userOnly: Boolean = false): String {
         val how = when {
+            userOnly && holdingUserOnly(spaceMode, ultrawide, user) -> "hover after follow (the user's button, not yet seen on these glasses), so the Space draws head locked"
+            userOnly -> "not held: on these glasses only hover after follow is taken as their anchor; the Space keeps its own tracking"
             !holding(spatialAnchor, spaceMode, ultrawide, stereo) -> "the Space follows the head with Pocket XR's own tracking"
             spaceMode == GlassesControl.SPACE_HOVER -> "the glasses hold the windows (their anchor mode, hover${if (user) ", the user's button" else ", left over: follow is sent"}), so the Space draws head locked"
             else -> "the glasses hold the windows in 6DoF (Spatial Anchor on in 2D), so the Space draws head locked"

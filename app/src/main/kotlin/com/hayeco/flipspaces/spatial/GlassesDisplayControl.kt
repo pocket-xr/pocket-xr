@@ -318,13 +318,15 @@ object GlassesDisplayControl {
      * Unreleased ([com.hayeco.flipspaces.core.spatial.GlassesHold]): also whenever the Aura says it holds the picture
      * itself (Spatial Anchor on, or its own hover), however it got there, so the windows are not turned twice.
      */
-    val holdHeadLocked: Boolean get() = link != null && (commands.hover.headLocked || (auraLink && glassesHolding))
+    val holdHeadLocked: Boolean get() = link != null && (commands.hover.headLocked || glassesHolding)
 
     /** Unreleased: the Aura holds the picture now, as last read ([com.hayeco.flipspaces.core.spatial.GlassesHold.holding]). */
     @Volatile private var glassesHolding = false
 
     /** Unreleased: the Aura's hold is watched while a Space is up (set each beat). */
     @Volatile private var holdWatch = false
+    /** Unreleased: the One series, where only the user's hover after follow is taken as the glasses holding. */
+    @Volatile private var holdUserOnly = false
 
     /** Unreleased: the glasses' hover is the user's own button, so no follow is sent while it lasts. */
     @Volatile private var userHover = false
@@ -502,7 +504,7 @@ object GlassesDisplayControl {
      */
     private fun holdBeat(now: Long) {
         val hold = com.hayeco.flipspaces.core.spatial.GlassesHold
-        if (!spaceUp || !auraLink || !holdWatch || hoverTestWanted) {
+        if (!spaceUp || !holdWatch || hoverTestWanted) {
             glassesHolding = false
             userHover = false
             return
@@ -522,8 +524,9 @@ object GlassesDisplayControl {
             }
             lastSpaceMode = mode
         }
-        glassesHolding = !steadyBusy && hold.holding(commands.spatialAnchor, mode, commands.ultrawide, commands.stereo)
-        val line = hold.line(commands.spatialAnchor, mode, commands.ultrawide, commands.stereo, userHover)
+        glassesHolding = !steadyBusy && if (holdUserOnly) hold.holdingUserOnly(mode, commands.ultrawide, userHover)
+        else auraLink && hold.holding(commands.spatialAnchor, mode, commands.ultrawide, commands.stereo)
+        val line = hold.line(commands.spatialAnchor, mode, commands.ultrawide, commands.stereo, userHover, holdUserOnly)
         if (line != holdLine) {
             holdLine = line
             Log.i(TAG, line)
@@ -544,7 +547,9 @@ object GlassesDisplayControl {
         if (this.turnDutyOn != turnDuty) Log.i(TAG, "lower persistence on turns: ${if (turnDuty) "on" else "off"}")
         this.spaceUp = spaceUp
         this.turnDutyOn = turnDuty
-        holdWatch = com.hayeco.flipspaces.core.spatial.GlassesHold.offeredOn(SpaceStore(context).model)
+        val model = SpaceStore(context).model
+        holdWatch = com.hayeco.flipspaces.core.spatial.GlassesHold.offeredOn(model)
+        holdUserOnly = com.hayeco.flipspaces.core.spatial.GlassesHold.userOnly(model)
         if (spaceUp) {
             val nowMs = SystemClock.elapsedRealtime()
             // 1.4.3 (Mike, 10 November 2026: plugged in to 2D and the glasses' own anchor mode): a Space back after

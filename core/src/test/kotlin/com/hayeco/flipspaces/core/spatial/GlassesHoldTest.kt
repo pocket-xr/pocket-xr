@@ -40,10 +40,27 @@ class GlassesHoldTest {
     }
 
     @Test
-    fun onlyTheAuraIsOffered() {
+    fun theAuraAndTheOneSeriesAreOffered() {
         assertTrue(GlassesHold.offeredOn(GlassesModel.AURA))
-        assertFalse(GlassesHold.offeredOn(GlassesModel.ONE))
+        assertFalse(GlassesHold.userOnly(GlassesModel.AURA))
+        for (m in listOf(GlassesModel.ONE, GlassesModel.ONE_PRO, GlassesModel.ONE_PRO_PLUS, GlassesModel.ONE_S)) {
+            assertTrue(GlassesHold.offeredOn(m))
+            assertTrue(GlassesHold.userOnly(m))
+        }
         assertFalse(GlassesHold.offeredOn(null))
+    }
+
+    @Test
+    fun theOneSeriesHoldsOnlyOnTheUsersHover() {
+        // Hover seen after follow, outside Ultrawide (unread there unless Steady mode was used).
+        assertTrue(GlassesHold.holdingUserOnly(GlassesControl.SPACE_HOVER, ultrawide = null, user = true))
+        assertTrue(GlassesHold.holdingUserOnly(GlassesControl.SPACE_HOVER, ultrawide = 0, user = true))
+        // A hover read with no change from follow seen could mean something else on these glasses.
+        assertFalse(GlassesHold.holdingUserOnly(GlassesControl.SPACE_HOVER, ultrawide = null, user = false))
+        assertFalse(GlassesHold.holdingUserOnly(GlassesControl.SPACE_FOLLOW, ultrawide = null, user = true))
+        assertFalse(GlassesHold.holdingUserOnly(GlassesControl.SPACE_HOVER, ultrawide = 1, user = true))
+        assertTrue(GlassesHold.line(0, GlassesControl.SPACE_HOVER, null, 1, user = false, userOnly = true).contains("not held"))
+        assertTrue(GlassesHold.line(0, GlassesControl.SPACE_HOVER, null, 1, user = true, userOnly = true).contains("head locked"))
     }
 
     @Test
