@@ -112,4 +112,43 @@ class GlassesHoldTest {
         c.readHold()
         assertTrue(io.lines.any { it.contains("unanswered") })
     }
+
+    private fun yawOf(q: Quat?) = Angles.of(q!!.forward).yawDeg
+
+    @Test
+    fun theSpaceIsDrawnWhereTheGlassesScreenIsUntilTheHeadTurnsPastItsEdge() {
+        val t = GlassesHoldTurn()
+        // The hold starts: the screen is where the head looks, level.
+        val start = t.update(Quat.fromYawPitch(10f, 5f), 0L)
+        assertFalse(start.recenter)
+        assertEquals(10f, yawOf(start.pose), 0.1f)
+        // Turns within the edge: the screen (and the drawn Space) stays put.
+        val small = t.update(Quat.fromYawPitch(10f + GlassesHoldTurn.EDGE_DEG - 1f, 0f), 1_000L)
+        assertFalse(small.recenter)
+        assertEquals(10f, yawOf(small.pose), 0.1f)
+        // Past the edge: the glasses recenter and the Space is drawn for the new heading.
+        val far = t.update(Quat.fromYawPitch(60f, 0f), 2_000L)
+        assertTrue(far.recenter)
+        assertEquals(60f, yawOf(far.pose), 0.1f)
+        assertEquals(1, t.recenters)
+        // Not again within the gap, even past the edge.
+        assertFalse(t.update(Quat.fromYawPitch(120f, 0f), 2_000L + GlassesHoldTurn.GAP_MS - 1).recenter)
+        assertTrue(t.update(Quat.fromYawPitch(120f, 0f), 2_000L + GlassesHoldTurn.GAP_MS).recenter)
+        // Pitch past its edge counts too, and the yaw wraps round 180.
+        assertTrue(t.update(Quat.fromYawPitch(120f, GlassesHoldTurn.PITCH_EDGE_DEG + 5f), 10_000L).recenter)
+        val w = GlassesHoldTurn()
+        w.update(Quat.fromYawPitch(170f, 0f), 0L)
+        assertFalse(w.update(Quat.fromYawPitch(-170f, 0f), 5_000L).recenter)
+    }
+
+    @Test
+    fun aResetTakesTheNextHeadAsTheScreenAndNoHeadKeepsThePose() {
+        val t = GlassesHoldTurn()
+        t.update(Quat.fromYawPitch(0f, 0f), 0L)
+        assertEquals(0f, yawOf(t.update(null, 100L).pose), 0.1f)
+        t.reset()
+        val again = t.update(Quat.fromYawPitch(90f, 0f), 200L)
+        assertFalse(again.recenter)
+        assertEquals(90f, yawOf(again.pose), 0.1f)
+    }
 }

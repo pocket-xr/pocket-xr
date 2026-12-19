@@ -62,3 +62,65 @@ object GlassesHold {
     /** Said on the glasses the first time they hold the windows in a Space. */
     val HOLDING: String get() = UiText.get("spatial_glasses_hold_on", "Your glasses now hold the windows still. Recenter brings them in front of you")
 }
+
+/**
+ * Unreleased (Mike, 19 December 2026, anchortest2: "it works but its as if its steady mode because i cant put the
+ * floating app windows all around me"; he chose the mix): while the glasses hold their one screen in the room, the Space
+ * is drawn as if the head still looked where that screen is ([pose], the head's heading and pitch when the screen was
+ * last put in front, level). A head turned more than [edgeDeg] from it (or [pitchEdgeDeg] up or down) puts the glasses'
+ * screen in front again with their own recenter ([Update.recenter]) and the Space is drawn for the new heading, so the
+ * windows keep their places all around and come into view as the head turns. At most one recenter per [gapMs].
+ *
+ * Whether the Aura's recenter (10279) moves its screen in hover, and how its slide looks, is not known yet.
+ */
+class GlassesHoldTurn(
+    private val edgeDeg: Float = EDGE_DEG,
+    private val pitchEdgeDeg: Float = PITCH_EDGE_DEG,
+    private val gapMs: Long = GAP_MS,
+) {
+    data class Update(val pose: Quat?, val recenter: Boolean)
+
+    /** Where the glasses' screen is, as a level head pose; null until the hold starts. */
+    var pose: Quat? = null
+        private set
+    private var poseAngles: Angles? = null
+    private var lastMs = Long.MIN_VALUE / 2
+
+    /** Recenters asked for since the hold started, for the log. */
+    var recenters = 0
+        private set
+
+    fun update(head: Quat?, nowMs: Long): Update {
+        val h = HeadView.usable(head) ?: return Update(pose, false)
+        val a = Angles.of(h.forward)
+        val at = poseAngles
+        if (at == null) {
+            set(a)
+            lastMs = nowMs
+            return Update(pose, false)
+        }
+        val off = kotlin.math.abs(wrapDegrees(a.yawDeg - at.yawDeg)) > edgeDeg || kotlin.math.abs(a.pitchDeg - at.pitchDeg) > pitchEdgeDeg
+        if (!off || nowMs - lastMs < gapMs) return Update(pose, false)
+        set(a)
+        lastMs = nowMs
+        recenters++
+        return Update(pose, true)
+    }
+
+    /** The hold ended, or the user recentered: the next head pose is where the screen is. */
+    fun reset() {
+        pose = null
+        poseAngles = null
+    }
+
+    private fun set(a: Angles) {
+        poseAngles = a
+        pose = Quat.fromYawPitch(a.yawDeg, a.pitchDeg)
+    }
+
+    companion object {
+        const val EDGE_DEG = 25f
+        const val PITCH_EDGE_DEG = 20f
+        const val GAP_MS = 600L
+    }
+}
