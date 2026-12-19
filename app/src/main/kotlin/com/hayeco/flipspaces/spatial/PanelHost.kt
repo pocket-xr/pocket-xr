@@ -80,7 +80,8 @@ object PanelHost {
     // 1.2.3: 17, the virtual gamepad (gamepadOpen, gamepadInput, gamepadClose) and injectTouches (issue 59).
     // 1.6.45: 18, removeTasks; and every service started since 1.2.3 had kept 17 though 1.6.16 to 1.6.44 added calls.
     // Bridge test 11: 19, launchFullScreen.
-    private const val SERVICE_VERSION = 19
+    // neckband3: 20, allRootTaskLines.
+    private const val SERVICE_VERSION = 20
 
     /**
      * 0.5.52: window displays on the shell's virtual device (Developer: "Windows stay awake when the phone sleeps (test)"),
@@ -716,6 +717,18 @@ object PanelHost {
                 for (t in tasks) if (t.packageName == packageName) found += "display $id ($name): task ${t.taskId}${if (t.visible == false) ", not shown" else ""}"
             }
             done(found)
+        }
+    }
+
+    /**
+     * neckband3 (issue #273: "Any app disappears and they go to spacewalker"): [packageName]'s root tasks on every display
+     * Android has, private ones included, which [whereIs] can't see. [done] gets null when the service could not tell.
+     */
+    fun findEverywhere(packageName: String, done: (List<com.hayeco.flipspaces.core.spatial.TaskSearch.Found>?) -> Unit) {
+        calls.execute {
+            val h = host ?: return@execute done(null)
+            val lines = runCatching { h.allRootTaskLines() }.getOrNull() ?: return@execute done(null)
+            done(com.hayeco.flipspaces.core.spatial.TaskSearch.of(packageName, lines))
         }
     }
 

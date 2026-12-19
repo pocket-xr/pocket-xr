@@ -4212,6 +4212,53 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 else -> found.joinToString("; ") + " (displays: $list)"
             })
         }
+        findAndMoveBack(id, label, pkg, display, displays.toMap(), tryMove = true)
+    }
+
+    /** neckband3: the panels whose app was already moved back once this Space, so a system that keeps taking it is not fought. */
+    private val movedBackOnce = HashSet<Int>()
+
+    /**
+     * neckband3 (a tester on a VITURE neckband, issue #273: "Any app disappears and they go to spacewalker"; the 1.6.85
+     * search above only covers displays Pocket XR can list, and found YouTube on none of them): every root task on every
+     * display, private ones included, is searched for the app and logged. With [tryMove], the app's own root task on
+     * another display is moved back to its window's display once, and 3 s later it is looked for again, so the log says
+     * whether it stayed.
+     */
+    private fun findAndMoveBack(id: Int, label: String, pkg: String, display: Int, names: Map<Int, String>, tryMove: Boolean) {
+        PanelHost.findEverywhere(pkg) { found ->
+            val where = when {
+                found == null -> "not known (the panel service could not list every task)"
+                found.isEmpty() -> "on none of Android's displays, private ones included (the app's tasks are gone)"
+                else -> com.hayeco.flipspaces.core.spatial.TaskSearch.describe(found, names)
+            }
+            Log.i(PANEL_TAG, "panel $id $label: ${if (tryMove) "on every display" else "3 s after the move back"}, $pkg's tasks: $where")
+            if (!tryMove || found == null) return@findEverywhere
+            onGl {
+                val p = panels[id] ?: return@onGl
+                if (p.removed || id in movedBackOnce) return@onGl
+                val own = panels.values.mapNotNull { it.displayId }.toSet() - display
+                val back = com.hayeco.flipspaces.core.spatial.TaskSearch.moveBack(pkg, found, display, own) ?: return@onGl
+                movedBackOnce += id
+                PanelHost.moveTask(back.task.taskId, display) { err ->
+                    Log.i(PANEL_TAG, "panel $id $label: task ${back.task.taskId} moved back from display ${back.displayId} to its window's display $display: ${err ?: "done"}")
+                    if (err != null) return@moveTask
+                    onGl {
+                        val q = panels[id] ?: return@onGl
+                        val showing = q.state as? PanelState.Showing ?: return@onGl
+                        if (q.removed || showing.displayId != display) return@onGl
+                        val now = SystemClock.uptimeMillis()
+                        q.state = showing.copy(appClosed = false)
+                        q.empty.launched(now)
+                        q.tasksCheckedMs = now
+                        if (problem == str(R.string.space_problem_closed, label)) problem = null
+                    }
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        findAndMoveBack(id, label, pkg, display, names, tryMove = false)
+                    }, MOVE_BACK_CHECK_MS)
+                }
+            }
+        }
     }
 
     /** 1.1.15: the windows' apps and their last presses, for [com.hayeco.flipspaces.core.spatial.LaunchDisplay]. */
@@ -6531,6 +6578,9 @@ private const val WARP_NOTICE_MS = 3_000L
 
 /** 0.5.36: the Apps button revealed by a look down or a pinch on nothing; off (Mike: it can be removed). */
 private const val APPS_BUTTON = false
+
+/** neckband3: how long after moving an app back into its window it is looked for again. */
+private const val MOVE_BACK_CHECK_MS = 3_000L
 
 /** 0.5.26: why the Glasses warp turned itself off stays on the glasses this long. */
 private const val WARP_OFF_NOTICE_MS = 8_000L
