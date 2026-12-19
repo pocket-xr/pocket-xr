@@ -765,6 +765,10 @@ object GlassesDisplayControl {
                             // Not just after a new link's own read: the first seconds are when the glasses have most to do.
                             if (auraLink && now - linkOpenedMs > SETTINGS_FRESH_MS) commands.readSettings()
                         }
+                        // Unreleased (GlassesHold): before keepFollow, so a press of the glasses' button is taken as the
+                        // user's before any follow goes out. anchortest4 ran it after, and every press was sent back to follow
+                        // within 50 ms and then counted as Pocket XR's own follow settling (Mike's Aura, 19 Dec 2026).
+                        holdBeat(now)
                         // 1.4.2: no follow while Steady mode is held: a follow takes the Aura out of Ultrawide.
                         // Unreleased (GlassesHold): hover from the user's own button is left alone, except to let a 2D / 3D
                         // change through (hover refuses one).
@@ -782,7 +786,6 @@ object GlassesDisplayControl {
                             else if (commands.spatialAnchor == 1 && sixDofHold) Log.i(TAG, "Spatial Anchor left on: Steady mode in 6DoF holds the canvas")
                             else if (commands.spatialAnchor == 1 && !headTracking && auraOn()) Log.i(TAG, "Spatial Anchor left on: Head tracking is off, so the glasses' anchor holds the Space (6DoF)")
                         }
-                        holdBeat(now)
                         steadyWant?.let { on ->
                             val step = commands.steady(on, now, steadySixDof, steadyAppAnchor)
                             // 1.6.65: Ultrawide is watched until the glasses show it, as a 3D ask is.
