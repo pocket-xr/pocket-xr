@@ -640,6 +640,9 @@
     <string name="home_head_tracking">Отслеживание головы</string>
     <string name="home_head_tracking_on">Вкл.: окна остаются на месте, когда вы поворачиваете голову</string>
     <string name="home_head_tracking_off">Выкл.: окна остаются перед вами и поворачиваются вместе с головой</string>
+    <string name="home_glasses_hold">Очки удерживают окна</string>
+    <string name="home_glasses_hold_on">Вкл.: ваши XREAL Aura держат окна на месте, когда вы поворачиваетесь и наклоняетесь. В 3D удержание очками может отключиться</string>
+    <string name="home_glasses_hold_off">Выкл.: окна поворачивает отслеживание головы Pocket XR</string>
     <string name="home_recenter_tilt">Центрирование учитывает наклон головы</string>
     <string name="home_recenter_tilt_on">Вкл.: центрирование ставит окна туда, куда вы смотрите, выше или ниже</string>
     <string name="home_recenter_tilt_off">Выкл.: центрирование держит окна на линии горизонта</string>
@@ -1132,6 +1135,7 @@
     <string name="spatial_depth_glasses_menu">Сначала включите 3D в меню очков</string>
     <string name="spatial_depth_glasses_button">Переключайте 2D и 3D на самих очках</string>
     <string name="spatial_steady_turn_on_6dof">Режим Steady в 6DoF: включите 6DoF в меню очков (Spatial Display), чтобы экран оставался на месте, когда вы двигаетесь</string>
+    <string name="spatial_glasses_hold_on">Очки теперь держат окна на месте. Рецентровка вернёт их перед вами</string>
     <string name="spatial_steady_not_kept">Режим Steady выключен: эти очки перезапускаются при включении Ultrawide и возвращаются без него</string>
     <string name="spatial_steady_turn_off_6dof">Режим Steady выключен: снова выключите 6DoF в меню очков и используйте Follow mode с выключенным Stabilizer</string>
     <string name="spatial_lock_label">Блокировка экранов</string>

@@ -292,12 +292,45 @@ class GlassesDisplayCommands(private val io: Io) {
     private var counter = 0
     private val pending = HashMap<Int, String>()
 
-    private fun rpc(build: (Int) -> ByteArray, what: String): Boolean {
+    private fun rpc(build: (Int) -> ByteArray, what: String, quiet: Boolean = false): Boolean {
         val id = ControlWire.rpcId(counter++)
         pending[id and 0x7FFFFFFF] = what
+        if (quiet) quietIds.add(id and 0x7FFFFFFF)
         val ok = io.send(build(id))
-        io.log("display control: sent $what${if (ok) "" else " (write failed)"}")
+        if (!quiet || !ok) io.log("display control: sent $what${if (ok) "" else " (write failed)"}")
         return ok
+    }
+
+    /** Unreleased: the ids of [GlassesHold]'s once-a-second reads, which are not logged (a change in their answer is). */
+    private val quietIds = HashSet<Int>()
+
+    /**
+     * Unreleased ([GlassesHold]): Spatial Anchor and the space mode read again while a Space is up, quietly, so a change
+     * made on the glasses (their button or menu) is seen within [GlassesHold.POLL_MS].
+     */
+    fun readHold() {
+        // Glasses that stop answering these are not sent more: the unanswered ones are dropped and tried afresh.
+        if (quietIds.size >= QUIET_UNANSWERED_MAX) {
+            quietIds.forEach { pending.remove(it) }
+            quietIds.clear()
+            io.log("display control: the glasses left $QUIET_UNANSWERED_MAX hold reads unanswered; reading again")
+        }
+        rpc({ ControlWire.settingGet(it, GlassesControl.SPATIAL_ANCHOR_GET) }, "Spatial Anchor read (10404)", quiet = true)
+        rpc({ ControlWire.settingGet(it, GlassesControl.SPACE_MODE_GET) }, "space mode read (10421)", quiet = true)
+    }
+
+    /** Unreleased ([GlassesHold.turnOn]): Spatial Anchor ons sent on this link for normal tracking, and when the last went. */
+    var holdOnTries = 0
+        private set
+    var holdOnSentMs = Long.MIN_VALUE / 2
+        private set
+
+    /** Unreleased: Spatial Anchor on so the glasses hold the normal Space ([GlassesHold]). Read back, as for Steady mode. */
+    fun holdOn(nowMs: Long) {
+        holdOnTries++
+        holdOnSentMs = nowMs
+        rpc({ ControlWire.spatialAnchorSet(it, true) }, "Spatial Anchor on (10405 = 1), the glasses hold the Space's windows (try $holdOnTries of ${GlassesHold.ON_TRIES})")
+        rpc({ ControlWire.settingGet(it, GlassesControl.SPATIAL_ANCHOR_GET) }, "Spatial Anchor read back (10404)")
     }
 
     /** The link opened: read the duty and the EDID index, and with [menuSettings] (the Aura) the settings of its menu. */
@@ -309,6 +342,8 @@ class GlassesDisplayCommands(private val io: Io) {
         screenSizeMax = null
         spatialAnchor = null
         spaceMode = null
+        holdOnTries = 0
+        holdOnSentMs = Long.MIN_VALUE / 2
         // 0.5.65: read first, in the order our captures of the glasses' USB network traffic show: the serial, the 2D / 3D
         // state and the factory calibration.
         rpc(ControlWire::serialGet, "serial read (10025)")
@@ -348,9 +383,30 @@ class GlassesDisplayCommands(private val io: Io) {
         }
     }
 
+    /** A quiet read's answer: kept like a logged one, and logged only when the value changed. */
+    private fun quietAnswer(m: ControlMessage.Rpc) {
+        if (m.result != 0L) return
+        val v = (m.value ?: 0L).toInt()
+        when (m.type) {
+            GlassesControl.SPATIAL_ANCHOR_GET -> if (spatialAnchor != v) {
+                io.log("display control: Spatial Anchor now reads $v (was ${spatialAnchor ?: "unread"}), changed on the glasses or by a mode change")
+                spatialAnchor = v
+            }
+            GlassesControl.SPACE_MODE_GET -> if (spaceMode != v) {
+                io.log("display control: space mode now reads $v (was ${spaceMode ?: "unread"}; 0 hover, 1 follow)")
+                spaceMode = v
+                if (v == GlassesControl.SPACE_FOLLOW) followTries = 0
+            }
+        }
+    }
+
     fun received(m: ControlMessage) {
         if (m !is ControlMessage.Rpc || !m.isReply) return
         val what = pending.remove(m.rpcId and 0x7FFFFFFF) ?: return
+        if (quietIds.remove(m.rpcId and 0x7FFFFFFF)) {
+            quietAnswer(m)
+            return
+        }
         val text = if (m.type == GlassesControl.CALIBRATION_GET) m.valueBytes?.let { ", ${it.size} bytes" } else m.valueText?.let { ", \"$it\"" }
         io.log("display control: $what answered, result ${m.result ?: "absent"}${m.value?.let { ", value $it" } ?: ""}${text ?: ""}")
         when (m.type) {
@@ -523,6 +579,9 @@ class GlassesDisplayCommands(private val io: Io) {
         const val STILL_RETRY_MS = 3_000L
         const val STILL_TRIES = 8
         const val ANCHOR_TRIES = 2
+
+        /** Unanswered quiet hold reads ([readHold]) kept before they are dropped. */
+        const val QUIET_UNANSWERED_MAX = 20
 
         /** Follow: how long before it is read back, how long before it is sent again, and how many times. */
         const val FOLLOW_READ_MS = 1_500L

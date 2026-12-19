@@ -631,6 +631,9 @@
     <string name="home_head_tracking">Seguimiento de cabeza</string>
     <string name="home_head_tracking_on">Activado: las ventanas se quedan en su sitio al girar la cabeza</string>
     <string name="home_head_tracking_off">Desactivado: las ventanas se quedan delante de ti y giran con tu cabeza</string>
+    <string name="home_glasses_hold">Las gafas sujetan las ventanas</string>
+    <string name="home_glasses_hold_on">Activado: tus XREAL Aura mantienen las ventanas quietas al girar e inclinarte. El 3D puede desactivar la sujeción de las gafas</string>
+    <string name="home_glasses_hold_off">Desactivado: el seguimiento de cabeza de Pocket XR gira las ventanas</string>
     <string name="home_recenter_tilt">Recentrar sigue la inclinación de la cabeza</string>
     <string name="home_recenter_tilt_on">Activado: recentrar pone las ventanas donde miras, arriba o abajo</string>
     <string name="home_recenter_tilt_off">Desactivado: recentrar mantiene las ventanas en el horizonte</string>
@@ -1122,6 +1125,7 @@
     <string name="spatial_depth_glasses_menu">Primero activa el 3D en el menú de tus gafas</string>
     <string name="spatial_depth_glasses_button">Cambia entre 2D y 3D en las propias gafas</string>
     <string name="spatial_steady_turn_on_6dof">Modo Steady en 6DoF: activa 6DoF en el menú de tus gafas (Spatial Display) para que la pantalla se quede en su sitio al moverte</string>
+    <string name="spatial_glasses_hold_on">Tus gafas mantienen ahora las ventanas quietas. Recentrar las trae delante de ti</string>
     <string name="spatial_steady_not_kept">El modo Steady está desactivado: estas gafas se reinician al activar Ultrawide y vuelven sin él</string>
     <string name="spatial_steady_turn_off_6dof">El modo Steady está desactivado: vuelve a desactivar 6DoF en el menú de tus gafas y usa Follow mode con Stabilizer desactivado</string>
     <string name="spatial_lock_label">Bloquear pantallas</string>

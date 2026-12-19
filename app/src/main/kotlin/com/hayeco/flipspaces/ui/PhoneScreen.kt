@@ -135,6 +135,8 @@ fun PhoneScreen(
     // 1.4.0: Steady mode in 6DoF, shown for the glasses that can hold it: the Aura, and 1.4.1 the One series with the
     // XREAL Eye on, where the user turns 6DoF on in the glasses' menu.
     var steadySixDof by remember { mutableStateOf(com.hayeco.flipspaces.spatial.SpaceStore(context).steadySixDof) }
+    // Unreleased (GlassesHold): the Aura holds the Space's windows itself, on by default.
+    var glassesHold by remember { mutableStateOf(com.hayeco.flipspaces.spatial.SpaceStore(context).glassesHold) }
     val glassesModel = remember { com.hayeco.flipspaces.spatial.SpaceStore(context).model }
     val sixDofGlasses = remember {
         com.hayeco.flipspaces.core.spatial.SteadyMode.sixDofOn(glassesModel, com.hayeco.flipspaces.core.spatial.XrealEye.seen(glassesModel, com.hayeco.flipspaces.spatial.GlassesUsbList.read(context)))
@@ -278,6 +280,18 @@ fun PhoneScreen(
                         com.hayeco.flipspaces.spatial.HeadTracker.setEnabled(context, it)
                     }
                     RowDivider()
+                    if (com.hayeco.flipspaces.core.spatial.GlassesHold.offeredOn(glassesModel)) {
+                        // Unreleased (Mike, 19 Dec 2026): the Aura's Spatial Anchor holds the windows, so they are not turned twice.
+                        ToggleRow(
+                            stringResource(R.string.home_glasses_hold),
+                            if (glassesHold) stringResource(R.string.home_glasses_hold_on) else stringResource(R.string.home_glasses_hold_off),
+                            glassesHold,
+                        ) {
+                            glassesHold = it
+                            com.hayeco.flipspaces.spatial.SpaceStore(context).glassesHold = it
+                        }
+                        RowDivider()
+                    }
                     // 1.2.13 (Discussion #81): a recenter lying back or looking down puts the windows where you look.
                     ToggleRow(
                         stringResource(R.string.home_recenter_tilt),

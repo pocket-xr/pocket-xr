@@ -613,6 +613,9 @@
     <string name="home_head_tracking">頭部追蹤</string>
     <string name="home_head_tracking_on">開啟：轉頭時視窗固定不動</string>
     <string name="home_head_tracking_off">關閉：視窗留在你面前，跟著頭部轉動</string>
+    <string name="home_glasses_hold">眼鏡固定視窗</string>
+    <string name="home_glasses_hold_on">開啟：轉頭和傾身時，XREAL Aura 會讓視窗保持不動。3D 可能會關閉眼鏡的固定</string>
+    <string name="home_glasses_hold_off">關閉：由 Pocket XR 自己的頭部追蹤轉動視窗</string>
     <string name="home_recenter_tilt">重新置中時跟隨頭部傾斜</string>
     <string name="home_recenter_tilt_on">開啟：重新置中會把視窗放在你看的位置，不論往上或往下</string>
     <string name="home_recenter_tilt_off">關閉：重新置中會讓視窗保持在水平線上</string>
@@ -1102,6 +1105,7 @@
     <string name="spatial_depth_glasses_menu">請先在眼鏡選單中開啟 3D</string>
     <string name="spatial_depth_glasses_button">請在眼鏡上切換 2D 和 3D</string>
     <string name="spatial_steady_turn_on_6dof">Steady 模式使用 6DoF：請在眼鏡選單的「空間顯示」(Spatial Display) 中開啟 6DoF，移動時螢幕就會固定不動</string>
+    <string name="spatial_glasses_hold_on">眼鏡現在讓視窗保持不動。重新置中可把視窗帶到你面前</string>
     <string name="spatial_steady_not_kept">Steady 模式已關閉：這副眼鏡在開啟 Ultrawide 時會重新啟動，回來時沒有 Ultrawide</string>
     <string name="spatial_steady_turn_off_6dof">Steady 模式已關閉：請在眼鏡選單中再次關閉 6DoF，並使用跟隨模式且關閉穩定器</string>
     <string name="spatial_lock_label">鎖定螢幕</string>

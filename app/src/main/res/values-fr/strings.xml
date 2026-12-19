@@ -631,6 +631,9 @@
     <string name="home_head_tracking">Suivi de la tête</string>
     <string name="home_head_tracking_on">Activé : les fenêtres restent en place quand vous tournez la tête</string>
     <string name="home_head_tracking_off">Désactivé : les fenêtres restent devant vous et tournent avec votre tête</string>
+    <string name="home_glasses_hold">Les lunettes tiennent les fenêtres</string>
+    <string name="home_glasses_hold_on">Activé : vos XREAL Aura gardent les fenêtres immobiles quand vous tournez et vous penchez. La 3D peut désactiver le maintien des lunettes</string>
+    <string name="home_glasses_hold_off">Désactivé : le suivi de la tête de Pocket XR tourne les fenêtres</string>
     <string name="home_recenter_tilt">Le recentrage suit l\'inclinaison de la tête</string>
     <string name="home_recenter_tilt_on">Activé : le recentrage place les fenêtres là où vous regardez, en haut ou en bas</string>
     <string name="home_recenter_tilt_off">Désactivé : le recentrage garde les fenêtres sur l\'horizon</string>
@@ -1122,6 +1125,7 @@
     <string name="spatial_depth_glasses_menu">Activez d\'abord la 3D dans le menu de vos lunettes</string>
     <string name="spatial_depth_glasses_button">Passez de la 2D à la 3D sur les lunettes elles-mêmes</string>
     <string name="spatial_steady_turn_on_6dof">Mode Steady en 6DoF : activez le 6DoF dans le menu de vos lunettes (Spatial Display) pour que l\'écran reste en place quand vous bougez</string>
+    <string name="spatial_glasses_hold_on">Vos lunettes tiennent maintenant les fenêtres immobiles. Recentrer les ramène devant vous</string>
     <string name="spatial_steady_not_kept">Le mode Steady est désactivé : ces lunettes redémarrent quand Ultrawide est activé et reviennent sans lui</string>
     <string name="spatial_steady_turn_off_6dof">Le mode Steady est désactivé : désactivez à nouveau le 6DoF dans le menu de vos lunettes, et utilisez le mode Follow avec Stabilizer désactivé</string>
     <string name="spatial_lock_label">Verrouiller les écrans</string>

@@ -1334,7 +1334,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 0.5.17: the tracking mode (Smooth Follow keeps the Space in front, [com.hayeco.flipspaces.core.spatial.FollowView]).
         // 1.1.0: while the hover duty test has the glasses hold the picture in the room, the Space draws head locked, so
         // it is not moved twice (their anchor and the Space's own head tracking).
-        val hoverLocked = GlassesDisplayControl.hoverHeadLocked
+        // Unreleased (GlassesHold): and whenever the Aura holds it itself (Spatial Anchor or its own hover mode).
+        val hoverLocked = GlassesDisplayControl.holdHeadLocked
         val live = if (hoverLocked) null else HeadTracker.renderPose(presentNs)
         if (ultrawide && live != null && (canvasPose == null || canvasRecentre)) {
             if (canvasRecentre) GlassesDisplayControl.recenter()
@@ -1633,7 +1634,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val poseNs = System.nanoTime()
         // 0.5.57: the frame's stamp, the refresh its pose is for and when the pose was taken, for what the fences say it showed.
         clockPlan?.let { frameClock.record(it.stampNs, it.poseNs, poseNs) }
-        val trackedNow = if (ultrawide) canvasPose else HeadTracker.renderPose(presentNs)
+        // Unreleased (GlassesHold): head locked here too while the glasses hold the picture; this late pose is the one drawn.
+        val trackedNow = if (ultrawide) canvasPose else if (hoverLocked) null else HeadTracker.renderPose(presentNs)
         head = HeadView.pose(follow.relative(trackedNow), manualYaw)
         this.head = head
         setHeadPos(headPositionAt(presentNs, hoverLocked))
@@ -4714,10 +4716,15 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     /** Head scroll moves the screens only where they are held in front: Steady mode's canvas and Smooth Follow. */
     private fun headScrollApplies(): Boolean =
-        !GlassesDisplayControl.hoverHeadLocked && (ultrawide || follow.mode == com.hayeco.flipspaces.core.spatial.FollowMode.SMOOTH_FOLLOW)
+        !GlassesDisplayControl.holdHeadLocked && (ultrawide || follow.mode == com.hayeco.flipspaces.core.spatial.FollowMode.SMOOTH_FOLLOW)
 
     private fun recentre() {
         headScroll.stop()
+        // Unreleased (GlassesHold): while the glasses hold the windows, their own recenter brings the picture in front.
+        if (GlassesDisplayControl.holdHeadLocked && !ultrawide) {
+            GlassesDisplayControl.recenter()
+            Log.i(PANEL_TAG, "recentre: the glasses hold the windows, so their own recenter (10279) is sent")
+        }
         HeadTracker.recentre()
         follow.recentre()
         // 0.5.40 (Mike, vc60: Recentre "pushes everything to the right"): the windows' middle in front, not the room's 0.
@@ -4886,7 +4893,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val (yaw, pitch) = at ?: gaze()
             layout.addAt(app.label, app.packageName, app.activityName, yaw, pitch, curve, SpaceSession.newWindowSize, SpaceSession.newWindowDistance)
         } else {
-            val yaw = HeadTracker.renderPose(record = false)?.let { Angles.of(it.forward).yawDeg } ?: -manualYaw
+            // Unreleased (GlassesHold): while the glasses hold the picture, "in front" is the head locked view's.
+            val yaw = HeadTracker.renderPose(record = false)?.takeUnless { GlassesDisplayControl.holdHeadLocked }?.let { Angles.of(it.forward).yawDeg } ?: -manualYaw
             layout.add(app.label, app.packageName, app.activityName, aroundYaw = yaw, curve = curve, sizePercent = SpaceSession.newWindowSize, distanceM = SpaceSession.newWindowDistance)
         }
         if (added == null) {

@@ -677,6 +677,16 @@ class SpaceStore(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_STEADY_SIX_DOF, value).apply()
 
     /**
+     * Unreleased (Mike, 19 December 2026: "whatever makes it automatic"): on the XREAL Aura, Pocket XR turns the glasses'
+     * Spatial Anchor on itself and the Space draws head locked while the glasses hold the windows, so they are not turned
+     * twice ([com.hayeco.flipspaces.core.spatial.GlassesHold]). On by default. Off is Pocket XR's own head tracking as
+     * before, though a hold turned on in the glasses' own menu or with their button is still seen and followed.
+     */
+    var glassesHold: Boolean
+        get() = prefs.getBoolean(KEY_GLASSES_HOLD, true)
+        set(value) = prefs.edit().putBoolean(KEY_GLASSES_HOLD, value).apply()
+
+    /**
      * Steady mode's Screen gap (a user on Windows asked for it): the share of each window's place left between the windows,
      * 0 (touching) to 0.10, 0.04 by default, the gap Steady mode always had ([com.hayeco.flipspaces.core.spatial.SteadyArrange]).
      */
@@ -941,6 +951,7 @@ class SpaceStore(context: Context) {
         private const val KEY_MAG_YAW = "mag_yaw_1684"
         private const val KEY_RECENTRE_FOLLOWS_TILT = "recentre_follows_tilt_1213"
         private const val KEY_STEADY_SIX_DOF = "steady_six_dof_140"
+        private const val KEY_GLASSES_HOLD = "glasses_hold"
         private const val KEY_STEADY_SCREEN_GAP = "steady_screen_gap"
         private const val KEY_STEADY_REMEMBERED = "steady_remembered"
         // 0.5.96: the key keeps its saved name, so the setting carries over.
