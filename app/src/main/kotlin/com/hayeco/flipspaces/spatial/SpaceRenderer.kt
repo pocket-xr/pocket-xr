@@ -1336,15 +1336,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // it is not moved twice (their anchor and the Space's own head tracking).
         // Unreleased (GlassesHold): and whenever the Aura holds it itself (Spatial Anchor or its own hover mode).
         val hoverLocked = GlassesDisplayControl.holdHeadLocked
-        // Unreleased (GlassesHoldTurn, Mike chose the mix): the Space is drawn for where the glasses' screen is, and a
-        // head turned past its edge puts the screen in front again, so the windows stay all around.
-        val live = if (hoverLocked) holdPose(HeadTracker.renderPose(presentNs, record = false), nowMs) else {
-            if (holdTurn.pose != null) {
-                Log.i(PANEL_TAG, "the glasses' hold ended after ${holdTurn.recenters} screen recenters: Pocket XR's own head tracking again")
-                holdTurn.reset()
-            }
-            HeadTracker.renderPose(presentNs)
-        }
+        val live = if (hoverLocked) null else HeadTracker.renderPose(presentNs)
         if (ultrawide && live != null && (canvasPose == null || canvasRecentre)) {
             if (canvasRecentre) GlassesDisplayControl.recenter()
             canvasRecentre = false
@@ -1643,7 +1635,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 0.5.57: the frame's stamp, the refresh its pose is for and when the pose was taken, for what the fences say it showed.
         clockPlan?.let { frameClock.record(it.stampNs, it.poseNs, poseNs) }
         // Unreleased (GlassesHold): head locked here too while the glasses hold the picture; this late pose is the one drawn.
-        val trackedNow = if (ultrawide) canvasPose else if (hoverLocked) holdTurn.pose else HeadTracker.renderPose(presentNs)
+        val trackedNow = if (ultrawide) canvasPose else if (hoverLocked) null else HeadTracker.renderPose(presentNs)
         head = HeadView.pose(follow.relative(trackedNow), manualYaw)
         this.head = head
         setHeadPos(headPositionAt(presentNs, hoverLocked))
@@ -4726,22 +4718,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private fun headScrollApplies(): Boolean =
         !GlassesDisplayControl.holdHeadLocked && (ultrawide || follow.mode == com.hayeco.flipspaces.core.spatial.FollowMode.SMOOTH_FOLLOW)
 
-    /** Unreleased: where the glasses' screen is while they hold it ([com.hayeco.flipspaces.core.spatial.GlassesHoldTurn]). */
-    private val holdTurn = com.hayeco.flipspaces.core.spatial.GlassesHoldTurn()
-
-    private fun holdPose(head: com.hayeco.flipspaces.core.spatial.Quat?, nowMs: Long): com.hayeco.flipspaces.core.spatial.Quat? {
-        val u = holdTurn.update(head, nowMs)
-        if (u.recenter) {
-            GlassesDisplayControl.recenter()
-            val a = u.pose?.let { Angles.of(it.forward) }
-            Log.i(PANEL_TAG, "the head turned past the glasses' screen: their recenter (10279) puts it in front, the Space drawn for heading %.1f pitch %.1f deg (recenter %d this hold)".format(java.util.Locale.ROOT, a?.yawDeg ?: 0f, a?.pitchDeg ?: 0f, holdTurn.recenters))
-        }
-        return u.pose
-    }
-
     private fun recentre() {
         headScroll.stop()
-        holdTurn.reset()
         // Unreleased (GlassesHold): while the glasses hold the windows, their own recenter brings the picture in front.
         if (GlassesDisplayControl.holdHeadLocked && !ultrawide) {
             GlassesDisplayControl.recenter()
@@ -4916,7 +4894,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             layout.addAt(app.label, app.packageName, app.activityName, yaw, pitch, curve, SpaceSession.newWindowSize, SpaceSession.newWindowDistance)
         } else {
             // Unreleased (GlassesHold): while the glasses hold the picture, "in front" is the head locked view's.
-            val yaw = (if (GlassesDisplayControl.holdHeadLocked) holdTurn.pose else HeadTracker.renderPose(record = false))?.let { Angles.of(it.forward).yawDeg } ?: -manualYaw
+            val yaw = HeadTracker.renderPose(record = false)?.takeUnless { GlassesDisplayControl.holdHeadLocked }?.let { Angles.of(it.forward).yawDeg } ?: -manualYaw
             layout.add(app.label, app.packageName, app.activityName, aroundYaw = yaw, curve = curve, sizePercent = SpaceSession.newWindowSize, distanceM = SpaceSession.newWindowDistance)
         }
         if (added == null) {

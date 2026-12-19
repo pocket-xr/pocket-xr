@@ -613,9 +613,6 @@
     <string name="home_head_tracking">헤드 트래킹</string>
     <string name="home_head_tracking_on">켜짐: 고개를 돌려도 창이 제자리에 있어요</string>
     <string name="home_head_tracking_off">꺼짐: 창이 눈앞에 있고 고개를 따라 돌아요</string>
-    <string name="home_glasses_hold">글래스가 창을 고정</string>
-    <string name="home_glasses_hold_on">켜짐: Pocket XR이 XREAL Aura를 앵커 모드로 바꿔서, 머리를 돌려도 창이 그대로 있어요</string>
-    <string name="home_glasses_hold_off">꺼짐: Pocket XR의 헤드 트래킹이 창을 돌려요</string>
     <string name="home_recenter_tilt">중앙 맞추기 시 고개 기울기 반영</string>
     <string name="home_recenter_tilt_on">켜짐: 중앙 맞추기를 하면 위아래로 보고 있는 곳에 창을 놓아요</string>
     <string name="home_recenter_tilt_off">꺼짐: 중앙 맞추기를 해도 창을 수평선 높이에 유지해요</string>
@@ -1105,7 +1102,7 @@
     <string name="spatial_depth_glasses_menu">먼저 글래스 메뉴에서 3D를 켜세요</string>
     <string name="spatial_depth_glasses_button">2D와 3D 전환은 글래스 본체에서 하세요</string>
     <string name="spatial_steady_turn_on_6dof">6DoF Steady 모드: 움직여도 화면이 제자리에 있도록 글래스 메뉴(Spatial Display)에서 6DoF를 켜세요</string>
-    <string name="spatial_glasses_hold_on">이제 글래스가 창을 고정해요. 리센터하면 창이 앞으로 와요</string>
+    <string name="spatial_glasses_hold_on">글래스의 앵커 모드가 창을 고정하고 있어요. 주위에 창을 두려면 글래스 버튼을 한 번 더 누르세요</string>
     <string name="spatial_steady_not_kept">Steady 모드 꺼짐: 이 안경은 Ultrawide를 켜면 다시 시작되고 Ultrawide 없이 돌아옵니다</string>
     <string name="spatial_steady_turn_off_6dof">Steady 모드 꺼짐: 글래스 메뉴에서 6DoF를 다시 끄고, 스태빌라이저를 끈 팔로우 모드를 사용하세요</string>
     <string name="spatial_lock_label">화면 고정</string>

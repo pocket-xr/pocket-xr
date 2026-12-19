@@ -47,24 +47,6 @@ class GlassesHoldTest {
     }
 
     @Test
-    fun hoverIsSentWithTheSettingOnceTheViewHasSettledWithBoundedTries() {
-        val far = Long.MAX_VALUE / 2
-        val follow = GlassesControl.SPACE_FOLLOW
-        val ok = { tries: Int, since: Long -> GlassesHold.turnHover(true, true, follow, 0, false, false, tries, since) }
-        assertTrue(ok(0, far))
-        assertFalse("too soon after the last", ok(1, GlassesHold.HOVER_RETRY_MS - 1))
-        assertTrue(ok(1, GlassesHold.HOVER_RETRY_MS))
-        assertFalse("tries used up", ok(GlassesHold.HOVER_TRIES, far))
-        assertFalse("setting off", GlassesHold.turnHover(false, true, follow, 0, false, false, 0, far))
-        assertFalse("not the Aura", GlassesHold.turnHover(true, false, follow, 0, false, false, 0, far))
-        assertFalse("already hover", GlassesHold.turnHover(true, true, GlassesControl.SPACE_HOVER, 0, false, false, 0, far))
-        assertFalse("unread", GlassesHold.turnHover(true, true, null, 0, false, false, 0, far))
-        assertFalse("Ultrawide", GlassesHold.turnHover(true, true, follow, 1, false, false, 0, far))
-        assertFalse("Steady mode", GlassesHold.turnHover(true, true, follow, 0, true, false, 0, far))
-        assertFalse("a 3D change waits", GlassesHold.turnHover(true, true, follow, 0, false, true, 0, far))
-    }
-
-    @Test
     fun aChangeOnTheGlassesIsSeenByTheQuietReadsAndLoggedOnce() {
         val io = Io()
         val c = GlassesDisplayCommands(io)
@@ -88,22 +70,6 @@ class GlassesHoldTest {
     }
 
     @Test
-    fun holdHoverSendsSpaceModeHoverAndCountsItsTries() {
-        val io = Io()
-        val c = GlassesDisplayCommands(io)
-        c.linkOpened(menuSettings = true)
-        c.holdHover(10_000L)
-        assertEquals(1, io.count(GlassesControl.SPACE_MODE))
-        // Hover is 0, which proto3 leaves out: an empty field 3.
-        assertTrue(ControlWire.hex(io.last(GlassesControl.SPACE_MODE)).endsWith("1a00"))
-        assertEquals(1, c.holdHoverTries)
-        assertEquals(10_000L, c.holdHoverSentMs)
-        // A new link counts from nothing.
-        c.linkOpened(menuSettings = true)
-        assertEquals(0, c.holdHoverTries)
-    }
-
-    @Test
     fun unansweredQuietReadsAreDroppedNotPiledUp() {
         val io = Io()
         val c = GlassesDisplayCommands(io)
@@ -113,42 +79,17 @@ class GlassesHoldTest {
         assertTrue(io.lines.any { it.contains("unanswered") })
     }
 
-    private fun yawOf(q: Quat?) = Angles.of(q!!.forward).yawDeg
-
     @Test
-    fun theSpaceIsDrawnWhereTheGlassesScreenIsUntilTheHeadTurnsPastItsEdge() {
-        val t = GlassesHoldTurn()
-        // The hold starts: the screen is where the head looks, level.
-        val start = t.update(Quat.fromYawPitch(10f, 5f), 0L)
-        assertFalse(start.recenter)
-        assertEquals(10f, yawOf(start.pose), 0.1f)
-        // Turns within the edge: the screen (and the drawn Space) stays put.
-        val small = t.update(Quat.fromYawPitch(10f + GlassesHoldTurn.EDGE_DEG - 1f, 0f), 1_000L)
-        assertFalse(small.recenter)
-        assertEquals(10f, yawOf(small.pose), 0.1f)
-        // Past the edge: the glasses recenter and the Space is drawn for the new heading.
-        val far = t.update(Quat.fromYawPitch(60f, 0f), 2_000L)
-        assertTrue(far.recenter)
-        assertEquals(60f, yawOf(far.pose), 0.1f)
-        assertEquals(1, t.recenters)
-        // Not again within the gap, even past the edge.
-        assertFalse(t.update(Quat.fromYawPitch(120f, 0f), 2_000L + GlassesHoldTurn.GAP_MS - 1).recenter)
-        assertTrue(t.update(Quat.fromYawPitch(120f, 0f), 2_000L + GlassesHoldTurn.GAP_MS).recenter)
-        // Pitch past its edge counts too, and the yaw wraps round 180.
-        assertTrue(t.update(Quat.fromYawPitch(120f, GlassesHoldTurn.PITCH_EDGE_DEG + 5f), 10_000L).recenter)
-        val w = GlassesHoldTurn()
-        w.update(Quat.fromYawPitch(170f, 0f), 0L)
-        assertFalse(w.update(Quat.fromYawPitch(-170f, 0f), 5_000L).recenter)
-    }
-
-    @Test
-    fun aResetTakesTheNextHeadAsTheScreenAndNoHeadKeepsThePose() {
-        val t = GlassesHoldTurn()
-        t.update(Quat.fromYawPitch(0f, 0f), 0L)
-        assertEquals(0f, yawOf(t.update(null, 100L).pose), 0.1f)
-        t.reset()
-        val again = t.update(Quat.fromYawPitch(90f, 0f), 200L)
-        assertFalse(again.recenter)
-        assertEquals(90f, yawOf(again.pose), 0.1f)
+    fun hoverIsTheUsersOwnOnlyWhenItAppearsOnASettledLink() {
+        val f = GlassesControl.SPACE_FOLLOW
+        val h = GlassesControl.SPACE_HOVER
+        assertTrue(GlassesHold.userChose(f, h, settled = true, steadyBusy = false, stereoChanging = false))
+        // Found as the link opens: left over, so follow is sent as before.
+        assertFalse(GlassesHold.userChose(null, h, settled = true, steadyBusy = false, stereoChanging = false))
+        assertFalse(GlassesHold.userChose(f, h, settled = false, steadyBusy = false, stereoChanging = false))
+        // Left by Steady mode or a 2D / 3D change.
+        assertFalse(GlassesHold.userChose(f, h, settled = true, steadyBusy = true, stereoChanging = false))
+        assertFalse(GlassesHold.userChose(f, h, settled = true, steadyBusy = false, stereoChanging = true))
+        assertFalse(GlassesHold.userChose(h, f, settled = true, steadyBusy = false, stereoChanging = false))
     }
 }

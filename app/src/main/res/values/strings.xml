@@ -804,9 +804,6 @@
     <string name="home_head_tracking">Head tracking</string>
     <string name="home_head_tracking_on">On: windows stay put as you turn your head</string>
     <string name="home_head_tracking_off">Off: windows stay in front of you and turn with your head</string>
-    <string name="home_glasses_hold">Glasses hold the windows</string>
-    <string name="home_glasses_hold_on">On: Pocket XR puts your XREAL Aura in its anchor mode, so the windows stay still as you turn your head</string>
-    <string name="home_glasses_hold_off">Off: Pocket XR\'s own head tracking turns the windows</string>
     <string name="home_recenter_tilt">Recenter follows head tilt</string>
     <string name="home_recenter_tilt_on">On: recenter puts the windows where you look, up or down</string>
     <string name="home_recenter_tilt_off">Off: recenter keeps the windows on the horizon</string>
@@ -1421,7 +1418,7 @@
     <string name="spatial_depth_glasses_button_bridge">Switch 3D on the glasses themselves, or install the Pocket XR Glasses Bridge to switch it here</string>
     <!-- Notice on the glasses -->
     <string name="spatial_steady_turn_on_6dof">Steady mode in 6DoF: turn on 6DoF in your glasses\' menu (Spatial Display) so the screen stays put as you move</string>
-    <string name="spatial_glasses_hold_on">Your glasses now hold the windows still. Recenter brings them in front of you</string>
+    <string name="spatial_glasses_hold_on">Your glasses\' anchor mode holds the windows still. Press their button again for windows all around you</string>
     <string name="spatial_steady_not_kept">Steady mode is off: these glasses restart when Ultrawide is turned on and come back without it</string>
     <string name="spatial_3d_not_shown">The glasses\' 3D picture does not come up on this phone, so Pocket XR stays in 2D. The 3D button in the launcher tries again</string>
     <string name="spatial_steady_not_shown">The glasses\' wide picture for Steady mode does not come up on this phone, so Steady mode is off. Its button tries again</string>

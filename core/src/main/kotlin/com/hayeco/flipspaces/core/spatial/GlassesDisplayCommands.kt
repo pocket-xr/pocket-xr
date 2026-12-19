@@ -319,20 +319,6 @@ class GlassesDisplayCommands(private val io: Io) {
         rpc({ ControlWire.settingGet(it, GlassesControl.SPACE_MODE_GET) }, "space mode read (10421)", quiet = true)
     }
 
-    /** Unreleased ([GlassesHold.turnHover]): hovers sent on this link, and when the last went. */
-    var holdHoverTries = 0
-        private set
-    var holdHoverSentMs = Long.MIN_VALUE / 2
-        private set
-
-    /** Unreleased: the glasses' anchor mode (hover) so they hold the Space's windows ([GlassesHold]). Read back. */
-    fun holdHover(nowMs: Long) {
-        holdHoverTries++
-        holdHoverSentMs = nowMs
-        rpc({ ControlWire.spaceMode(it, GlassesControl.SPACE_HOVER) }, "space mode hover (10284 = 0), the glasses hold the Space's windows (try $holdHoverTries of ${GlassesHold.HOVER_TRIES})")
-        rpc({ ControlWire.settingGet(it, GlassesControl.SPACE_MODE_GET) }, "space mode read back (10421)")
-    }
-
     /** The link opened: read the duty and the EDID index, and with [menuSettings] (the Aura) the settings of its menu. */
     fun linkOpened(menuSettings: Boolean = false) {
         // What the last link read may be out of date: Ultrawide is told from 3D by this read.
@@ -342,8 +328,6 @@ class GlassesDisplayCommands(private val io: Io) {
         screenSizeMax = null
         spatialAnchor = null
         spaceMode = null
-        holdHoverTries = 0
-        holdHoverSentMs = Long.MIN_VALUE / 2
         // 0.5.65: read first, in the order our captures of the glasses' USB network traffic show: the serial, the 2D / 3D
         // state and the factory calibration.
         rpc(ControlWire::serialGet, "serial read (10025)")
