@@ -9,15 +9,18 @@ set on the glasses themselves, and what to send when something is wrong.
 | --- | --- | --- | --- |
 | XREAL Aura | Tested | Yes, through its camera (firmware 16.1.03 and older) | The model the app was built on. |
 | XREAL Aura's puck (Android XR) | Tested | The puck's own | PC screens as windows and PC VR; the phone's glasses features are left out there. |
-| XREAL One | Tested (30 October 2026) | With the XREAL Eye, from 1.6.72: Pocket XR turns its camera on from Start (docs/HAND-TRACKING.md) | Use **Follow mode** with **Stabilizer off**, see below. The Eye worked for a community tester in test builds (PR #221). |
+| XREAL One | Tested (30 October 2026) | With the XREAL Eye, from 1.6.72: Pocket XR turns its camera on from Start (docs/HAND-TRACKING.md) | Use **Follow mode** with **Stabilizer off**, see below. The Eye worked for a community tester (PR #221) and is in releases since 1.6.72. |
 | XREAL One Pro | Community tested, works | With the XREAL Eye, untested | Treated as a One with a 57 degree view. |
 | XREAL One Pro+ (sold as the 1 Pro+) | Community tested, works | With the XREAL Eye, untested | Treated as a One Pro (the One's sensor axes). Retested after recenter learned to follow head tilt: works (Discussion #81). |
 | XREAL 1S | Community tested, works | With the XREAL Eye, untested | Treated as a One. Its view is not published, so the One's 50 degrees is used. |
 | XREAL Air, Air 2, Air 2 Ultra | Community tested, head tracking works | Air 2 Ultra: experimental, through its grey cameras, not yet seen working | The Air 2 Pro shares their head tracking and has no tester yet. |
-| XREAL XBX A01, A01+ | A01+: community tested on a Beam Pro, head tracking works. A01: untested | No | Head tracking from their own USB interface, which streams only while the glasses hear a heartbeat. |
+| XREAL XBX A01, A01+ | A01+: community tested on a Beam Pro, head tracking works since 1.7.0 (issue #414). A01: untested | No | Head tracking from their own USB interface, which streams only while the glasses hear a heartbeat. |
 | VITURE Beast | Community tested, works | Through its camera (0C45:6368), from 1.6.90, untried | Head tracking on by default since 1.2.12. |
 | VITURE Luma XR | Community tested, works | Only if it has a camera (the Luma Pro does), from 1.6.90, untried | Experimental VITURE head tracking on. See "VITURE glasses" below. |
-| VITURE Pro 2, Pro XR, other VITURE | Tried, fixes untested | Luma Pro, Luma Cyber and Luma Ultra through their camera (0C45:636B), from 1.6.90, untried; the Pro 2, Pro XR and plain Luma have no camera | Pro 2 head tracking on by default since 1.6.63; the Pro XR's roll fixed in 1.6.59. Others use the experimental reader, off by default. |
+| VITURE Pro XR | Community tested, works (Galaxy S23 Ultra, Discussion #294) | No camera | The roll fixed in 1.6.59 holds; used daily with 3D windows. |
+| VITURE Luma Ultra | Tried in the 6DoF test builds: head tracking and hand tracking worked for a tester (December 2026) | Through its camera (0C45:636B), from 1.6.90; seen working | 6DoF on it is not in a release yet. |
+| VITURE Luma Pro | Runs (Honor Magic V2, PR #431); head tracking not reported | Through its camera, from 1.6.90, untried | |
+| VITURE Pro 2, other VITURE | Tried, fixes untested | Luma Cyber through its camera (0C45:636B), from 1.6.90, untried; the Pro 2 and plain Luma have no camera | Pro 2 head tracking on by default since 1.6.63. Others use the experimental reader, off by default. |
 | RayNeo Air 4 Pro, Air 3S Pro, GT | Experimental, fixes untested | No | Each gets its own sensor layout (1.6.30, 1.6.31, 1.6.50). |
 | Other glasses | Help wanted | No | Plain fallbacks; see "Unknown glasses" below. |
 

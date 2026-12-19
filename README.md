@@ -57,7 +57,7 @@ This list only says what someone has actually seen working. Thanks to everyone w
 | --- | --- | --- | --- |
 | XREAL Aura | Yes | Yes, through its camera, on firmware 16.1.03 and older (see below) | The glasses Pocket XR was built on. |
 | XREAL Aura's puck (Android XR) | The puck's own | Yes, the puck's own | PC screens as windows (1.6.48) and PC VR with your hands as controllers (1.6.56). |
-| XREAL One | Yes | With the XREAL Eye, in test builds (see below) | Use **Follow mode** with **Stabilizer off** ([Setup](#set-up-your-glasses)). |
+| XREAL One | Yes | With the XREAL Eye, since 1.6.72 (see below) | Use **Follow mode** with **Stabilizer off** ([Setup](#set-up-your-glasses)). |
 
 **Confirmed by community testers**
 
@@ -65,36 +65,47 @@ This list only says what someone has actually seen working. Thanks to everyone w
 | --- | --- | --- | --- |
 | XREAL One Pro | @thejoeba (Retroid Pocket Nova, Galaxy S24+), @Tayohka (Galaxy Z Flip 7) | Yes | Follow mode, Stabilizer off. thejoeba: "this has become my primary xr app". |
 | XREAL One Pro+ | @gegonut (Galaxy Z Fold 6) | Yes | Windows sat below the view after a recenter until recenter learned to follow head tilt. Retested: "this works great now" ([Discussion #81](https://github.com/pocket-xr/pocket-xr/discussions/81)). |
-| XREAL One + XREAL Eye | @MrPopkorn (Galaxy S23 Ultra) | Yes | Hand tracking through the Eye's camera works in the Eye test builds and is getting steadier with each one. It is not in a release yet ([#221](https://github.com/pocket-xr/pocket-xr/pull/221)). |
+| XREAL One + XREAL Eye | @MrPopkorn (Galaxy S23 Ultra) | Yes | Hand tracking through the Eye's camera, in releases since 1.6.72 after it worked in the Eye test builds ([#221](https://github.com/pocket-xr/pocket-xr/pull/221)). 6DoF with the Eye is only in test builds so far. |
 | XREAL 1S | @WhiteNoise (XREAL Beam Pro) | Yes | Works once the glasses are set up as in [Setup](#set-up-your-glasses). |
 | XREAL Air 2 | @ctdf (OnePlus 15) | Yes, since 1.1.12 | Windows work. A level horizon fix (1.2.3) is waiting on a retest. An untested "Air display mode" switch (1.4.3) is there for switching the Air to 3D ([#54](https://github.com/pocket-xr/pocket-xr/issues/54)). |
 | XREAL Air 2 Ultra | Sammy Santiago (Galaxy Z Fold) | Yes, 1000 readings a second | Hand tracking through its grey tracking cameras is experimental and not yet seen working. |
 | XREAL Air | A Reddit user | Yes | Typed on a window in the glasses with head tracking on. Drift can be reset with recenter. |
 | VITURE Beast | @Tayohka (Galaxy Z Flip 7) | Yes, on by default since 1.2.12 | 3D works once it's on in the glasses' menu. 32:9 ultrawide works as one wide screen. |
+| VITURE Pro XR | @Vladislav-Kalinichenko (Galaxy S23 Ultra) | Yes | Used every day with 3D windows for YouTube and emulators ([Discussion #294](https://github.com/pocket-xr/pocket-xr/discussions/294), [#303](https://github.com/pocket-xr/pocket-xr/discussions/303)). |
+| XREAL XBX A01+ | @gvuser (XREAL Beam Pro) | Yes, since 1.7.0 | The glasses need a start-up handshake and a heartbeat, which Pocket XR sends ([#414](https://github.com/pocket-xr/pocket-xr/issues/414)). Their own buttons do nothing while head tracking runs. |
 | VITURE Luma XR | @Crr66 (Galaxy S20) | Yes, since 1.6.7 with Experimental VITURE head tracking on | No axis switches needed. The DeX title bar over the Space and over Netflix is gone. Taps on the glasses and 2D/3D switching work with the [Glasses Bridge](https://github.com/pocket-xr/pocket-xr/discussions/24) test builds. |
 
 **Early or experimental support**
 
 | Glasses | Where it stands |
 | --- | --- |
-| VITURE Pro 2 | A tester on a Pixel 10 Pro: windows showed but head lock did not. Head tracking is on by default since 1.6.63, not yet tried on a Pro 2. |
-| VITURE Pro XR | A tester's head tracking rolled the wrong way. Fixed in 1.6.59, not yet tried on a Pro XR. |
+| VITURE Pro 2 | A tester on a Pixel 10 Pro: windows showed but head lock did not. Head tracking is on by default since 1.6.63. A Reddit user then found up and down reversed (December 2026). **Flip up and down** (Advanced, Head tracking diagnostics) turns it round; logs from a Pro 2 would let Pocket XR do it by itself. |
+| VITURE Luma Ultra | A tester on a Galaxy S23 Ultra: head tracking, and hand tracking through the glasses' camera, worked in the 6DoF test builds (December 2026). 6DoF on the Luma Ultra is not in a release yet. |
+| VITURE Luma Pro | @Loosetooth (Honor Magic V2) ran Pocket XR with it while building Spatial Mouse over full screen apps (1.7.2). Head tracking not reported yet. |
 | VITURE Beast 35CA:1201 | Recognised as a Beast since 1.5.2, thanks to Anton Kravchenko's logs from a vivo V2562. Head tracking on a 1201 is not yet confirmed. |
 | Other VITURE glasses | Not tried yet. Experimental VITURE head tracking is on the head tracking screen, off by default ([Discussion #24](https://github.com/pocket-xr/pocket-xr/discussions/24)). |
 | RayNeo Air 4 Pro | A tester on a Galaxy Z Fold 6: the picture showed and head tracking ran, turned about 90 degrees. 1.6.50 sets its layout; not yet tried on the glasses. |
 | RayNeo Air 3S Pro | Gets the Air 4 Pro's layout (1.6.50). No tester yet. |
 | RayNeo GT | Zen's Afterglow on a Beam Pro: head tracking ran but swung and tilted. 1.6.30 and 1.6.31 fix its axes; not yet tried on a GT. |
-| XREAL XBX A01, A01+ | Recognised since 1.6.0, with head tracking read from their own USB interface, thanks to Pierre Zammit's Steam Deck logs. Their sensor needs a heartbeat, which Pocket XR now sends: head tracking works on an A01+ with a Beam Pro. No A01 tester yet. |
+| XREAL XBX A01 | Gets the A01+'s handshake and heartbeat (1.7.0). No A01 tester yet. |
 | XREAL Air 2 Pro | Same head tracking as the Air 2 since 1.1.12. No tester yet. |
 | Other glasses | Help wanted. Windows are drawn with plain fallbacks; head tracking works only if they send it the way a known model does. |
 
-Hand tracking works on the XREAL Aura. On the XREAL One series it comes through the XREAL Eye camera add-on, in test
-builds for now (it works for @MrPopkorn and gets steadier with each build). From 1.6.90 VITURE glasses with a camera (Luma Pro, Luma Cyber, Luma Ultra
-and Beast) can try it through that camera; not yet tried on them. Since 1.6.9 the XREAL Air 2 Ultra can try
-it too, through its grey tracking cameras; that is experimental and not yet seen working. **Aura firmware 16.1.04
-turns the camera off for phones** (the puck still uses it), so on that firmware hand tracking can't see your hands,
-and no setting from the phone turns it back on. Everything else works. If you use hand tracking, hold off on updating
-your Aura until XREAL brings the camera back; Pocket XR will use it again by itself. Details and settings for each
+Hand tracking reads a camera on the glasses. Where it has been seen working:
+
+- **XREAL Aura**, through its own camera (Mike). **Aura firmware 16.1.04 turns the camera off for phones** (the puck
+  still uses it), so on that firmware hand tracking can't see your hands, and no setting from the phone turns it back
+  on. If you use hand tracking, hold off on updating your Aura until XREAL brings the camera back; Pocket XR will use
+  it again by itself.
+- **XREAL One with the XREAL Eye** camera add-on, since 1.6.72 (@MrPopkorn, Galaxy S23 Ultra). The One Pro, One Pro+
+  and 1S take the Eye too, not yet tried.
+- **VITURE glasses with a camera**, since 1.6.90: seen working on a Luma Ultra by a tester (16 December 2026). The
+  Luma Pro, Luma Cyber and Beast have the same kind of camera, not yet tried. The plain Luma, Pro, Pro XR and Pro 2
+  have no camera.
+- **XREAL Aura's puck** uses its own hand tracking.
+
+The XREAL Air 2 Ultra can try it through its grey tracking cameras (1.6.9); that is experimental and not yet seen
+working. Details and settings for each
 model: [docs/GLASSES.md](docs/GLASSES.md).
 
 ### Phones
@@ -105,18 +116,26 @@ later. These are known to work:
 | Phone | Tested by | Notes |
 | --- | --- | --- |
 | Samsung Galaxy Z Flip 7 | Mike, @Tayohka | The phone Pocket XR is developed on. The trackpad also works on the cover screen with the phone closed. Hand tracking runs on the Exynos 2500's NPU (GitHub builds; the Play build uses the GPU). |
-| Samsung Galaxy S23 Ultra | @MrPopkorn | Android 17, with the XREAL One and the XREAL Eye. 3D Full SBS in DeX since 1.6.53. |
+| Samsung Galaxy S23 Ultra | @MrPopkorn, @Vladislav-Kalinichenko | Android 17, with the XREAL One and the XREAL Eye, and with the VITURE Pro XR. 3D Full SBS in DeX since 1.6.53. |
 | Samsung Galaxy Z Fold 6 | @gegonut | With the XREAL One Pro+. |
 | Samsung Galaxy Z Fold | Sammy Santiago | With the XREAL Air 2 Ultra. |
 | Samsung Galaxy S24+ | @thejoeba | Android 16, with the XREAL One Pro. |
 | Samsung Galaxy S20 | @Crr66 | Android 13, with the VITURE Luma XR. |
 | Samsung Galaxy S20 FE | John Davis | Android 11, with the XREAL One. Runs since 1.1.1, and Teams meetings stay in their window since 1.6.62. Head tracking over its second USB link came in 1.1.9 and is waiting on a retest ([findings](docs/findings-john-s20fe-android11.md)). Chrome opens one window at a time on Android 11. |
 | OnePlus 15 | @ctdf | With the XREAL Air 2. OnePlus keeps three-finger swipes for itself, so open the Control Center from the Menu. |
+| Honor Magic V2 | @Loosetooth | With the VITURE Luma Pro. |
 | Retroid Pocket Nova | @thejoeba | Android 13 handheld, with the XREAL One Pro. Starts on the Horizontal Trackpad. |
-| XREAL Beam Pro | @WhiteNoise | With the XREAL 1S. Close XREAL's own spatial view before opening the Space. |
+| XREAL Beam Pro | @WhiteNoise, @gvuser | With the XREAL 1S and the XREAL XBX A01+. Close XREAL's own spatial view before opening the Space. |
 
 On a **Samsung Galaxy S23+** with the XREAL Aura, a tester's glasses stayed black because the glasses' 3D never came
 up. Since 1.6.64 Pocket XR goes back to 2D by itself when that happens; not yet tried on that phone.
+
+**Phones that only mirror.** Some phones send the glasses a copy of their own screen and let no app open on it: a
+tester's Galaxy Z Flip 6 (no DeX) and a tester's vivo V2562. Pocket XR can't open a Space there, and since 1.6.81 it
+says so plainly. A test build that draws the Space a different way opened it on the Flip 6; it is not in a release yet.
+
+On a **Google Pixel 9 Pro** a tester's XREAL One never offered the phone its USB network, so head tracking didn't
+start. Why is not known yet.
 
 Other phones with video out should work. Own glasses or a phone not marked as confirmed? A Glasses report helps a lot
 (Menu, then Pocket XR Settings, then Advanced, then Glasses report), or tap Send logs in the Menu. Post it in
@@ -186,11 +205,13 @@ The [Roadmap](https://github.com/pocket-xr/pocket-xr/issues/11) has the full lis
    the glasses. You set it up once with one button: Pocket XR opens each setting it needs (Developer options, then
    Wireless debugging, which needs Wi-Fi), you tap Pair and type the 6-digit code into Pocket XR's notification, and
    the helper starts by itself. After the phone restarts, open Pocket XR on Wi-Fi and tap Start again. Without the helper, apps open as ordinary desktop windows instead.
-3. **Optional: install [the add-on](#the-add-on)** for your phone's notifications in the glasses and the cursor outside
-   the Space. The trackpad's first tutorial and the glasses setup check have an **Install add-on** button: it downloads
-   the newest add-on and opens Android's install prompt. The first time, Android asks you to allow Pocket XR to install
-   apps; tap **Allow installs**, switch it on, and come back. Once it is installed, the same place has a button for the
-   add-on's notification access. You can skip it and install it later.
+3. **From GitHub only, optional: install [the add-on](#the-add-on)** for your phone's notifications in the glasses
+   and the cursor outside the Space. **From Google Play, skip this step**: the Play version has the add-on built in,
+   and you only switch on its pointer and notification access when Pocket XR asks. On a GitHub copy, the trackpad's
+   first tutorial and the glasses setup check have an **Install add-on** button: it downloads the newest add-on and
+   opens Android's install prompt. The first time, Android asks you to allow Pocket XR to install apps; tap **Allow
+   installs**, switch it on, and come back. Once it is installed, the same place has a button for the add-on's
+   notification access. You can skip it and install it later.
 4. **Plug in the glasses.** The Space opens on them, and the phone shows the trackpad.
 5. **On Samsung phones**, if touches at the screen's edges go missing (the scroll strip), turn on Good Lock's Edge Touch
    for the trackpad.
@@ -233,6 +254,9 @@ glasses (or XREAL's software on the phone) are moving the picture as well as Poc
 The glasses setup check walks through this and points to the one setting to change.
 
 ### The add-on
+
+**Installed Pocket XR from Google Play? You don't need the add-on.** The Play version has its pointer and notification
+access built in. This section is for copies from GitHub.
 
 Some features need an accessibility service or notification access. In some countries Google Play Protect blocks
 installing any sideloaded app that asks for these ("This app can request access to sensitive data"). So they live in a
