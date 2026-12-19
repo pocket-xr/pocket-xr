@@ -1033,6 +1033,15 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var canvasPose: Quat? = null
     @Volatile private var canvasRecentre = false
 
+    /**
+     * Unreleased (GlassesHold, Mike 19 Dec 2026: "when i press the anchor button, it shows the area i was looking at"):
+     * while the glasses hold the picture, the Space draws from the head's pose when their button was pressed, level, as
+     * Steady mode's canvas does, so the windows he was looking at stay in the held screen. Before, the view went back to the
+     * windows in front.
+     */
+    @Volatile private var heldPose: Quat? = null
+    private var lastLivePose: Quat? = null
+
     private fun applyViewport(next: SpaceViewport, force: Boolean = false) {
         if (!force && next == viewport && appliedPlan == viewPlan) return
         viewport = next
@@ -1337,13 +1346,20 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // Unreleased (GlassesHold): and whenever the Aura holds it itself (Spatial Anchor or its own hover mode).
         val hoverLocked = GlassesDisplayControl.holdHeadLocked
         val live = if (hoverLocked) null else HeadTracker.renderPose(presentNs)
+        if (!hoverLocked) {
+            heldPose = null
+            if (live != null) lastLivePose = live
+        } else if (heldPose == null) {
+            heldPose = lastLivePose?.let { com.hayeco.flipspaces.core.spatial.SteadyMode.levelCanvas(it) }
+            heldPose?.let { Log.i(tag, "glasses hold: the view stays where the head was (%.1f deg)".format(java.util.Locale.ROOT, com.hayeco.flipspaces.core.spatial.Angles.of(it.forward).yawDeg)) }
+        }
         if (ultrawide && live != null && (canvasPose == null || canvasRecentre)) {
             if (canvasRecentre) GlassesDisplayControl.recenter()
             canvasRecentre = false
             // 1.4.3: level, so glasses lying upside down when the Space opens again cannot turn the canvas over.
             canvasPose = com.hayeco.flipspaces.core.spatial.SteadyMode.levelCanvas(live)
         }
-        val tracked = if (ultrawide) canvasPose else live
+        val tracked = if (ultrawide) canvasPose else live ?: heldPose.takeIf { hoverLocked }
         follow.mode = SpaceSession.follow
         follow.rate = if (headScrollOn) com.hayeco.flipspaces.core.spatial.HeadScroll.FOLLOW_RATE else com.hayeco.flipspaces.core.spatial.FollowView.FOLLOW_RATE
         follow.update(tracked, nowMs)
@@ -1635,7 +1651,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 0.5.57: the frame's stamp, the refresh its pose is for and when the pose was taken, for what the fences say it showed.
         clockPlan?.let { frameClock.record(it.stampNs, it.poseNs, poseNs) }
         // Unreleased (GlassesHold): head locked here too while the glasses hold the picture; this late pose is the one drawn.
-        val trackedNow = if (ultrawide) canvasPose else if (hoverLocked) null else HeadTracker.renderPose(presentNs)
+        val trackedNow = if (ultrawide) canvasPose else if (hoverLocked) heldPose else HeadTracker.renderPose(presentNs)
         head = HeadView.pose(follow.relative(trackedNow), manualYaw)
         this.head = head
         setHeadPos(headPositionAt(presentNs, hoverLocked))
@@ -4724,6 +4740,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         if (GlassesDisplayControl.holdHeadLocked && !ultrawide) {
             GlassesDisplayControl.recenter()
             Log.i(PANEL_TAG, "recentre: the glasses hold the windows, so their own recenter (10279) is sent")
+            // The held view comes round to the windows' middle too.
+            heldPose = null
+            lastLivePose = null
         }
         HeadTracker.recentre()
         follow.recentre()
@@ -4894,7 +4913,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             layout.addAt(app.label, app.packageName, app.activityName, yaw, pitch, curve, SpaceSession.newWindowSize, SpaceSession.newWindowDistance)
         } else {
             // Unreleased (GlassesHold): while the glasses hold the picture, "in front" is the head locked view's.
-            val yaw = HeadTracker.renderPose(record = false)?.takeUnless { GlassesDisplayControl.holdHeadLocked }?.let { Angles.of(it.forward).yawDeg } ?: -manualYaw
+            val yaw = (if (GlassesDisplayControl.holdHeadLocked) heldPose else HeadTracker.renderPose(record = false))?.let { Angles.of(it.forward).yawDeg } ?: -manualYaw
             layout.add(app.label, app.packageName, app.activityName, aroundYaw = yaw, curve = curve, sizePercent = SpaceSession.newWindowSize, distanceM = SpaceSession.newWindowDistance)
         }
         if (added == null) {
