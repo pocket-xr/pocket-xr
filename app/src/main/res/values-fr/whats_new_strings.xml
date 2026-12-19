@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-written translation of the What's New screen (values/whats_new_strings.xml); not yet reviewed by a native speaker. -->
+<resources>
+    <string name="manifest_whats_new">Nouveautés</string>
+    <string name="whats_new_eyebrow">Pocket XR %1$s</string>
+    <string name="whats_new_title">Nouveautés</string>
+    <string name="whats_new_more">Aussi dans cette mise à jour</string>
+    <string name="whats_new_done">Compris</string>
+    <string name="whats_new_all_notes">Toutes les notes de version</string>
+    <string name="whats_new_row">Nouveautés</string>
+    <string name="whats_new_row_detail">Les derniers changements, et ce qui a été essayé sur des lunettes</string>
+    <string name="whats_new_kind_new">Nouveau</string>
+    <string name="whats_new_kind_better">Mieux</string>
+    <string name="whats_new_kind_fixed">Corrigé</string>
+    <string name="whats_new_in_version">dans la %1$s</string>
+    <string name="whats_new_picture">Des lunettes XR. Un appui sur le bouton d\'ancrage garde immobiles les fenêtres devant vous.</string>
+    <string name="whats_new_aura_anchor_button_title">Le bouton d\'ancrage de votre Aura fige les fenêtres</string>
+    <string name="whats_new_aura_anchor_button_body">Appuyez sur le bouton d\'ancrage de vos XREAL Aura et les fenêtres que vous regardez restent en place quand vous tournez la tête. Appuyez à nouveau pour retrouver les fenêtres tout autour de vous. Recentrer recentre maintenant aussi les lunettes.</string>
+    <string name="whats_new_aura_anchor_button_tried">Essayé sur des XREAL Aura avec un Galaxy Z Flip 7</string>
+    <string name="whats_new_one_anchor_button_title">Pareil pour la série XREAL One</string>
+    <string name="whats_new_one_anchor_button_body">Sur les One, One Pro, One Pro+ et 1S, Pocket XR repère maintenant le bouton Anchor des lunettes et ne tourne plus les fenêtres une seconde fois.</string>
+    <string name="whats_new_one_anchor_button_tried">Pas encore essayé sur des One. Si les fenêtres bougent toujours dans le mauvais sens, touchez Envoyer les journaux.</string>
+    <string name="whats_new_spatial_mouse_full_screen_title">La souris spatiale marche sur les apps en plein écran</string>
+    <string name="whats_new_spatial_mouse_full_screen_body">Avec YouTube ou Netflix en plein écran dans les lunettes, tourner le téléphone déplace maintenant le curseur, et il reste immobile quand le téléphone est posé.</string>
+    <string name="whats_new_spatial_mouse_full_screen_tried">Proposé par Loosetooth. Essayé sur des VITURE Luma Pro.</string>
+    <string name="whats_new_xbx_head_tracking_title">Suivi de la tête sur les XBX A01 et A01+</string>
+    <string name="whats_new_xbx_head_tracking_body">Ces lunettes n\'envoient le suivi de la tête qu\'après une poignée de main et un battement régulier, que Pocket XR envoie maintenant.</string>
+    <string name="whats_new_xbx_head_tracking_tried">Proposé par gvuser. Essayé sur des XBX A01+.</string>
+    <string name="whats_new_smoother_scrolling_title">Défilement et appuis plus fluides</string>
+    <string name="whats_new_smoother_scrolling_body">Le défilement d\'une fenêtre ne s\'arrête plus un instant pour tout rattraper d\'un coup.</string>
+    <string name="whats_new_smoother_scrolling_tried">Proposé par gvuser. Essayé sur des XBX A01+.</string>
+    <string name="whats_new_recenter_dot_title">Recentrer met le point de la souris spatiale au milieu</string>
+    <string name="whats_new_recenter_dot_body">Appuyer sur Recentrer en regardant vers le bas ne laisse plus le point en bas de la vue.</string>
+    <string name="whats_new_recenter_dot_tried">Proposé par gvuser. Essayé sur des XBX A01+.</string>
+    <string name="whats_new_air_usb_prompt_title">La demande USB des lunettes XREAL Air réapparaît</string>
+    <string name="whats_new_air_usb_prompt_body">Le trackpad pouvait cacher la question USB d\'Android, et le suivi de la tête restait éteint. Pocket XR redemande maintenant dès que le trackpad revient.</string>
+    <string name="whats_new_air_usb_prompt_tried">Proposé par gvuser. Essayé sur des XBX A01+.</string>
+    <string name="whats_new_opens_on_more_phones_title">Pocket XR s\'ouvre sur plus de téléphones</string>
+    <string name="whats_new_opens_on_more_phones_body">Si Android refuse d\'ouvrir le trackpad, Pocket XR essaie autrement au lieu de se fermer à l\'ouverture.</string>
+    <string name="whats_new_opens_on_more_phones_tried">Signalé sur un Galaxy S23 Ultra. Pas encore essayé sur ce téléphone.</string>
+</resources>

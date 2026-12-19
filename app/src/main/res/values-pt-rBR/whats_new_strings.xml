@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-written translation of the What's New screen (values/whats_new_strings.xml); not yet reviewed by a native speaker. -->
+<resources>
+    <string name="manifest_whats_new">Novidades</string>
+    <string name="whats_new_eyebrow">Pocket XR %1$s</string>
+    <string name="whats_new_title">Novidades</string>
+    <string name="whats_new_more">Também nesta atualização</string>
+    <string name="whats_new_done">Entendi</string>
+    <string name="whats_new_all_notes">Todas as notas de versão</string>
+    <string name="whats_new_row">Novidades</string>
+    <string name="whats_new_row_detail">As últimas mudanças e o que foi testado nos óculos</string>
+    <string name="whats_new_kind_new">Novo</string>
+    <string name="whats_new_kind_better">Melhor</string>
+    <string name="whats_new_kind_fixed">Corrigido</string>
+    <string name="whats_new_in_version">na %1$s</string>
+    <string name="whats_new_picture">Óculos XR. Apertar o botão de ancoragem mantém paradas as janelas à sua frente.</string>
+    <string name="whats_new_aura_anchor_button_title">O botão de ancoragem do seu Aura segura as janelas</string>
+    <string name="whats_new_aura_anchor_button_body">Aperte o botão de ancoragem do seu XREAL Aura e as janelas que você está olhando ficam no lugar enquanto você vira a cabeça. Aperte de novo para ter as janelas ao seu redor de volta. Recentralizar agora também recentraliza os óculos.</string>
+    <string name="whats_new_aura_anchor_button_tried">Testado em um XREAL Aura com um Galaxy Z Flip 7</string>
+    <string name="whats_new_one_anchor_button_title">O mesmo para a série XREAL One</string>
+    <string name="whats_new_one_anchor_button_body">Nos One, One Pro, One Pro+ e 1S, o Pocket XR agora percebe o botão Anchor dos próprios óculos e para de girar as janelas uma segunda vez.</string>
+    <string name="whats_new_one_anchor_button_tried">Ainda não testado em óculos One. Se as janelas ainda se moverem para o lado errado, toque em Enviar registros.</string>
+    <string name="whats_new_spatial_mouse_full_screen_title">O mouse espacial funciona sobre apps em tela cheia</string>
+    <string name="whats_new_spatial_mouse_full_screen_body">Com YouTube ou Netflix em tela cheia nos óculos, girar o celular agora move o cursor, e ele fica parado enquanto o celular descansa.</string>
+    <string name="whats_new_spatial_mouse_full_screen_tried">Contribuição de Loosetooth. Testado em um VITURE Luma Pro.</string>
+    <string name="whats_new_xbx_head_tracking_title">Rastreamento de cabeça no XBX A01 e A01+</string>
+    <string name="whats_new_xbx_head_tracking_body">Esses óculos só enviam o rastreamento de cabeça depois de um aperto de mão e de um sinal constante, que o Pocket XR agora envia.</string>
+    <string name="whats_new_xbx_head_tracking_tried">Contribuição de gvuser. Testado em um XBX A01+.</string>
+    <string name="whats_new_smoother_scrolling_title">Rolagem e toques mais suaves</string>
+    <string name="whats_new_smoother_scrolling_body">Rolar uma janela não para mais por um instante para depois compensar tudo de uma vez.</string>
+    <string name="whats_new_smoother_scrolling_tried">Contribuição de gvuser. Testado em um XBX A01+.</string>
+    <string name="whats_new_recenter_dot_title">Recentralizar coloca o ponto do mouse espacial no meio</string>
+    <string name="whats_new_recenter_dot_body">Apertar Recentralizar olhando para baixo não deixa mais o ponto na parte de baixo da vista.</string>
+    <string name="whats_new_recenter_dot_tried">Contribuição de gvuser. Testado em um XBX A01+.</string>
+    <string name="whats_new_air_usb_prompt_title">O aviso USB dos óculos XREAL Air aparece de novo</string>
+    <string name="whats_new_air_usb_prompt_body">O trackpad podia cobrir a pergunta USB do Android, e o rastreamento de cabeça ficava desligado. O Pocket XR agora pergunta de novo quando o trackpad volta.</string>
+    <string name="whats_new_air_usb_prompt_tried">Contribuição de gvuser. Testado em um XBX A01+.</string>
+    <string name="whats_new_opens_on_more_phones_title">O Pocket XR abre em mais celulares</string>
+    <string name="whats_new_opens_on_more_phones_body">Se o Android se recusar a abrir o trackpad, o Pocket XR tenta outro caminho em vez de fechar ao abrir.</string>
+    <string name="whats_new_opens_on_more_phones_tried">Relatado em um Galaxy S23 Ultra. Ainda não testado nesse celular.</string>
+</resources>

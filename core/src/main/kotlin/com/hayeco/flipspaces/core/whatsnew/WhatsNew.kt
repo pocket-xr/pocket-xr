@@ -1,0 +1,152 @@
+package com.hayeco.flipspaces.core.whatsnew
+
+/**
+ * Unreleased (Mike, 19 Dec 2026: "a What's New pop-up that appears after a user updates, so when they open Pocket XR
+ * after it updates they know what was added"): what each release brings, and when the What's New screen opens by itself.
+ * The screen (WhatsNewActivity) only draws what this returns. See docs/WHATS-NEW.md.
+ *
+ * Each [Note] is a [Topic]; the app turns the topic into its words (a title, a line and how it was tried) from
+ * whats_new_strings.xml, in every language Pocket XR speaks.
+ */
+object WhatsNew {
+    /** What kind of change a note is: its label on the card. */
+    enum class Kind { NEW, BETTER, FIXED }
+
+    /** One change people would notice. The app keys its words and its icon on the name. */
+    enum class Topic {
+        // 1.7.2
+        SPATIAL_MOUSE_FULL_SCREEN,
+
+        // 1.7.1
+        AURA_ANCHOR_BUTTON,
+        ONE_ANCHOR_BUTTON,
+
+        // 1.7.0
+        XBX_HEAD_TRACKING,
+        SMOOTHER_SCROLLING,
+        RECENTER_DOT,
+        AIR_USB_PROMPT,
+        OPENS_ON_MORE_PHONES,
+    }
+
+    /** How sure we are that it works: run on real glasses, or not yet. Drawn as a small mark beside the tried line. */
+    enum class Tried { ON_GLASSES, NOT_YET }
+
+    data class Note(val topic: Topic, val kind: Kind, val tried: Tried)
+
+    /** A release's notes, the most important first. [headline] is drawn large at the top when this release is shown. */
+    data class Release(val version: String, val notes: List<Note>, val headline: Topic? = null)
+
+    /**
+     * Every release with notes, newest first. A release with nothing worth a card (a build fix, a store change) has no
+     * entry; someone updating to it sees nothing.
+     */
+    val RELEASES: List<Release> = listOf(
+        Release(
+            "1.7.2",
+            listOf(Note(Topic.SPATIAL_MOUSE_FULL_SCREEN, Kind.BETTER, Tried.ON_GLASSES)),
+        ),
+        Release(
+            "1.7.1",
+            listOf(
+                Note(Topic.AURA_ANCHOR_BUTTON, Kind.NEW, Tried.ON_GLASSES),
+                Note(Topic.ONE_ANCHOR_BUTTON, Kind.NEW, Tried.NOT_YET),
+            ),
+            headline = Topic.AURA_ANCHOR_BUTTON,
+        ),
+        Release(
+            "1.7.0",
+            listOf(
+                Note(Topic.XBX_HEAD_TRACKING, Kind.NEW, Tried.ON_GLASSES),
+                Note(Topic.SMOOTHER_SCROLLING, Kind.FIXED, Tried.ON_GLASSES),
+                Note(Topic.RECENTER_DOT, Kind.FIXED, Tried.ON_GLASSES),
+                Note(Topic.AIR_USB_PROMPT, Kind.FIXED, Tried.ON_GLASSES),
+                Note(Topic.OPENS_ON_MORE_PHONES, Kind.FIXED, Tried.NOT_YET),
+            ),
+        ),
+    )
+
+    /** At most this many releases on one screen, so a long gap between updates still reads as one page. */
+    const val MAX_RELEASES = 3
+
+    /** "1.7.2" as numbers; anything after a dash or a plus (a test build's name) is left out. Null when it isn't a version. */
+    fun parse(version: String?): List<Int>? {
+        val core = version?.trim()?.substringBefore('-')?.substringBefore('+')?.substringBefore(' ') ?: return null
+        if (core.isEmpty()) return null
+        val parts = core.split('.').map { it.toIntOrNull() ?: return null }
+        return parts
+    }
+
+    /** Below zero when [a] is older than [b], zero when the same, above zero when newer. Missing parts count as 0. */
+    fun compare(a: List<Int>, b: List<Int>): Int {
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val d = a.getOrElse(i) { 0 } - b.getOrElse(i) { 0 }
+            if (d != 0) return d
+        }
+        return 0
+    }
+
+    /**
+     * The releases to show for someone on [current] who last saw the notes of [since] (null: everything up to [current]),
+     * newest first, at most [MAX_RELEASES].
+     */
+    fun between(since: String?, current: String, releases: List<Release> = RELEASES): List<Release> {
+        val now = parse(current) ?: return emptyList()
+        val from = since?.let { parse(it) }
+        return releases
+            .filter { r -> parse(r.version)?.let { v -> compare(v, now) <= 0 && (from == null || compare(v, from) > 0) } == true }
+            .filter { it.notes.isNotEmpty() }
+            .sortedWith { a, b -> compare(parse(b.version)!!, parse(a.version)!!) }
+            .take(MAX_RELEASES)
+    }
+
+    /** What Settings' and the Menu's "What's new" shows: the newest releases up to [current]. */
+    fun latest(current: String, releases: List<Release> = RELEASES): List<Release> = between(null, current, releases)
+
+    /** What happens as the trackpad opens. */
+    sealed interface Decision {
+        /** Nothing to show; [remember] is saved as the last version seen (null: leave it as it is). */
+        data class Quiet(val remember: String?) : Decision
+
+        /** Show [releases]; once it is on screen, [current] is saved as the last version seen. */
+        data class Show(val releases: List<Release>, val current: String) : Decision
+    }
+
+    /**
+     * Whether the What's New screen opens by itself. [lastSeen] is the version whose notes were last shown or skipped
+     * (null on a copy that has never decided). [usedBefore]: this copy was in use before this version, an update rather
+     * than a new install (Android's update time is later than its install time, or the trackpad had already run).
+     * [canShow]: the trackpad opened in the ordinary way on the phone's main screen with nothing else (the tour) to show.
+     *
+     * A new install never sees it: its first version is remembered quietly, and the tour does the welcoming. An update
+     * sees the notes of every release since the last one seen, once. Going back to an older version shows nothing.
+     * When the screen can't show now, nothing is remembered, so it waits for the next ordinary open.
+     */
+    fun decide(lastSeen: String?, current: String, usedBefore: Boolean, canShow: Boolean, releases: List<Release> = RELEASES): Decision {
+        if (parse(current) == null) return Decision.Quiet(null)
+        if (lastSeen == current) return Decision.Quiet(null)
+        if (lastSeen == null && !usedBefore) return Decision.Quiet(current)
+        val seen = parse(lastSeen)
+        if (seen != null && compare(seen, parse(current)!!) >= 0) return Decision.Quiet(current)
+        val shown = between(lastSeen.takeIf { seen != null }, current, releases)
+        if (shown.isEmpty()) return Decision.Quiet(current)
+        if (!canShow) return Decision.Quiet(null)
+        return Decision.Show(shown, current)
+    }
+
+    /** The note drawn large at the top, with its version: the newest release's headline that has one, or else the newest note. */
+    fun headline(releases: List<Release>): Pair<String, Note>? {
+        for (r in releases) {
+            val h = r.headline ?: continue
+            r.notes.firstOrNull { it.topic == h }?.let { return r.version to it }
+        }
+        val first = releases.firstOrNull() ?: return null
+        return first.notes.firstOrNull()?.let { first.version to it }
+    }
+
+    /** Every other note, newest release first, each with its version, in the order shown under the headline. */
+    fun rest(releases: List<Release>): List<Pair<String, Note>> {
+        val top = headline(releases)?.second
+        return releases.flatMap { r -> r.notes.filter { it != top }.map { r.version to it } }
+    }
+}

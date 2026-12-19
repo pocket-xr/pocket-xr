@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-written translation of the What's New screen (values/whats_new_strings.xml); not yet reviewed by a native speaker. -->
+<resources>
+    <string name="manifest_whats_new">Neuigkeiten</string>
+    <string name="whats_new_eyebrow">Pocket XR %1$s</string>
+    <string name="whats_new_title">Neuigkeiten</string>
+    <string name="whats_new_more">Außerdem in diesem Update</string>
+    <string name="whats_new_done">Verstanden</string>
+    <string name="whats_new_all_notes">Alle Versionshinweise</string>
+    <string name="whats_new_row">Neuigkeiten</string>
+    <string name="whats_new_row_detail">Die neuesten Änderungen und was auf Brillen getestet wurde</string>
+    <string name="whats_new_kind_new">Neu</string>
+    <string name="whats_new_kind_better">Besser</string>
+    <string name="whats_new_kind_fixed">Behoben</string>
+    <string name="whats_new_in_version">in %1$s</string>
+    <string name="whats_new_picture">XR-Brille. Ein Druck auf die Anker-Taste hält die Fenster vor dir still.</string>
+    <string name="whats_new_aura_anchor_button_title">Die Anker-Taste deiner Aura hält Fenster still</string>
+    <string name="whats_new_aura_anchor_button_body">Drück die Anker-Taste deiner XREAL Aura, und die Fenster, die du ansiehst, bleiben stehen, während du den Kopf drehst. Drück sie erneut, um die Fenster rundum zurückzubekommen. Zentrieren zentriert jetzt auch die Brille.</string>
+    <string name="whats_new_aura_anchor_button_tried">Getestet mit einer XREAL Aura und einem Galaxy Z Flip 7</string>
+    <string name="whats_new_one_anchor_button_title">Dasselbe für die XREAL One-Serie</string>
+    <string name="whats_new_one_anchor_button_body">Bei One, One Pro, One Pro+ und 1S erkennt Pocket XR jetzt die eigene Anker-Taste der Brille und dreht die Fenster nicht mehr ein zweites Mal.</string>
+    <string name="whats_new_one_anchor_button_tried">Noch nicht mit einer One getestet. Wenn sich die Fenster weiter falsch bewegen, tippe auf Logs senden.</string>
+    <string name="whats_new_spatial_mouse_full_screen_title">Raummaus funktioniert über Vollbild-Apps</string>
+    <string name="whats_new_spatial_mouse_full_screen_body">Ist YouTube oder Netflix auf der Brille im Vollbild, bewegt das Drehen des Handys jetzt den Cursor, und er bleibt still, wenn das Handy ruht.</string>
+    <string name="whats_new_spatial_mouse_full_screen_tried">Beigetragen von Loosetooth. Getestet mit einer VITURE Luma Pro.</string>
+    <string name="whats_new_xbx_head_tracking_title">Head-Tracking auf XBX A01 und A01+</string>
+    <string name="whats_new_xbx_head_tracking_body">Diese Brillen senden Head-Tracking erst nach einem Handshake und einem regelmäßigen Heartbeat, die Pocket XR jetzt sendet.</string>
+    <string name="whats_new_xbx_head_tracking_tried">Beigetragen von gvuser. Getestet mit einer XBX A01+.</string>
+    <string name="whats_new_smoother_scrolling_title">Flüssigeres Scrollen und Tippen</string>
+    <string name="whats_new_smoother_scrolling_body">Scrollen in einem Fenster stockt nicht mehr kurz, um dann alles auf einmal nachzuholen.</string>
+    <string name="whats_new_smoother_scrolling_tried">Beigetragen von gvuser. Getestet mit einer XBX A01+.</string>
+    <string name="whats_new_recenter_dot_title">Zentrieren setzt den Punkt der Raummaus in die Mitte</string>
+    <string name="whats_new_recenter_dot_body">Zentrieren mit gesenktem Blick lässt den Punkt nicht mehr am unteren Rand der Ansicht.</string>
+    <string name="whats_new_recenter_dot_tried">Beigetragen von gvuser. Getestet mit einer XBX A01+.</string>
+    <string name="whats_new_air_usb_prompt_title">Die USB-Abfrage für XREAL Air-Brillen erscheint wieder</string>
+    <string name="whats_new_air_usb_prompt_body">Das Trackpad konnte die USB-Frage von Android verdecken, sodass Head-Tracking aus blieb. Pocket XR fragt jetzt erneut, sobald das Trackpad zurück ist.</string>
+    <string name="whats_new_air_usb_prompt_tried">Beigetragen von gvuser. Getestet mit einer XBX A01+.</string>
+    <string name="whats_new_opens_on_more_phones_title">Pocket XR öffnet sich auf mehr Handys</string>
+    <string name="whats_new_opens_on_more_phones_body">Wenn Android das Trackpad nicht öffnen will, versucht Pocket XR einen anderen Weg, statt sich beim Öffnen zu schließen.</string>
+    <string name="whats_new_opens_on_more_phones_tried">Gemeldet auf einem Galaxy S23 Ultra. Auf diesem Handy noch nicht getestet.</string>
+</resources>

@@ -247,6 +247,12 @@
             android:exported="false"
             android:label="@string/manifest_tour" />
 
+        <!-- Unreleased: what changed, once after an update, and from Settings and the Menu at any time. -->
+        <activity
+            android:name=".WhatsNewActivity"
+            android:exported="false"
+            android:label="@string/manifest_whats_new" />
+
         <!-- Diagnostics for the glasses' head tracking stream. -->
         <activity
             android:name=".HeadTrackingActivity"

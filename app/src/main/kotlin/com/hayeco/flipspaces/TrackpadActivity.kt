@@ -271,8 +271,9 @@ class TrackpadActivity : Activity(), PadHost {
         // Unreleased (Woodboah, an Aura puck): never by itself on an Android XR device, where its glasses steps cannot work.
         val forSomethingElse = intent.getBooleanExtra(EXTRA_AUTO, false) || intent.getBooleanExtra(EXTRA_MENU, false) || intent.getBooleanExtra(EXTRA_GLASSES_CHECK, false) ||
             !com.hayeco.flipspaces.core.XrHost.tourMayOpenByItself(XrHomeActivity.isAndroidXr(this))
-        val opening = com.hayeco.flipspaces.core.tutorial.Tour.onTrackpadOpen(tourPrefs.memory, openedByItself = forSomethingElse, cover = cover)
-        tourPrefs.memory = com.hayeco.flipspaces.core.tutorial.Tour.after(tourPrefs.memory, opening)
+        val tourBefore = tourPrefs.memory
+        val opening = com.hayeco.flipspaces.core.tutorial.Tour.onTrackpadOpen(tourBefore, openedByItself = forSomethingElse, cover = cover)
+        tourPrefs.memory = com.hayeco.flipspaces.core.tutorial.Tour.after(tourBefore, opening)
         Log.i(TAG, "tour at the trackpad's open: $opening")
         when (opening) {
             com.hayeco.flipspaces.core.tutorial.Tour.Opening.SHOW -> openTour()
@@ -282,6 +283,9 @@ class TrackpadActivity : Activity(), PadHost {
                 screen.showIntro(com.hayeco.flipspaces.core.pointer.IntroPages.firstRun(prefs.landscapeDevice, rotation != null, settings.oneFingerScroll))
             com.hayeco.flipspaces.core.tutorial.Tour.Opening.NOTHING -> Unit
         }
+        // Unreleased (Mike, 19 Dec 2026): after an update, what's new, once, over an ordinary open on the main screen. Never
+        // with the tour (a new install only remembers its version), on the cover, or over a trackpad that opened by itself.
+        WhatsNewActivity.offer(this, tourBefore, canShow = !forSomethingElse && !cover && opening == com.hayeco.flipspaces.core.tutorial.Tour.Opening.NOTHING)
     }
 
     /** 0.5.101: the trackpad already open, then Settings' Trackpad row: onResume reads the new intent. */
@@ -1289,6 +1293,8 @@ class TrackpadActivity : Activity(), PadHost {
     override fun openTour() {
         startActivity(Intent(this, TourActivity::class.java))
     }
+
+    override fun openWhatsNew() = WhatsNewActivity.open(this)
 
     override fun introPages(): List<com.hayeco.flipspaces.core.pointer.IntroPage> =
         com.hayeco.flipspaces.core.pointer.IntroPages.trackpad(prefs.landscapeDevice, rotation != null, settings.oneFingerScroll)

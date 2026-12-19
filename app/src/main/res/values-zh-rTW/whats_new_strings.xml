@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-written translation of the What's New screen (values/whats_new_strings.xml); not yet reviewed by a native speaker. -->
+<resources>
+    <string name="manifest_whats_new">新功能</string>
+    <string name="whats_new_eyebrow">Pocket XR %1$s</string>
+    <string name="whats_new_title">新功能</string>
+    <string name="whats_new_more">本次更新的其他內容</string>
+    <string name="whats_new_done">知道了</string>
+    <string name="whats_new_all_notes">所有版本說明</string>
+    <string name="whats_new_row">新功能</string>
+    <string name="whats_new_row_detail">最新變更，以及在眼鏡上試過的內容</string>
+    <string name="whats_new_kind_new">新</string>
+    <string name="whats_new_kind_better">改進</string>
+    <string name="whats_new_kind_fixed">修正</string>
+    <string name="whats_new_in_version">%1$s 版</string>
+    <string name="whats_new_picture">XR 眼鏡。按下錨定按鈕，眼前的視窗保持不動。</string>
+    <string name="whats_new_aura_anchor_button_title">Aura 的錨定按鈕讓視窗保持不動</string>
+    <string name="whats_new_aura_anchor_button_body">按下 XREAL Aura 的錨定按鈕，你正在看的視窗在轉頭時會留在原處。再按一次，周圍的視窗就會回來。重新置中現在也會讓眼鏡重新置中。</string>
+    <string name="whats_new_aura_anchor_button_tried">已在 XREAL Aura 和 Galaxy Z Flip 7 上試過</string>
+    <string name="whats_new_one_anchor_button_title">XREAL One 系列也一樣</string>
+    <string name="whats_new_one_anchor_button_body">在 One、One Pro、One Pro+ 和 1S 上，Pocket XR 現在會辨識眼鏡本身的 Anchor 按鈕，不再把視窗轉動第二次。</string>
+    <string name="whats_new_one_anchor_button_tried">尚未在 One 眼鏡上試過。如果視窗仍往錯誤方向移動，請點選傳送記錄。</string>
+    <string name="whats_new_spatial_mouse_full_screen_title">空間滑鼠可在全螢幕 App 上使用</string>
+    <string name="whats_new_spatial_mouse_full_screen_body">在眼鏡上全螢幕播放 YouTube 或 Netflix 時，轉動手機現在會移動游標，手機放下時游標保持不動。</string>
+    <string name="whats_new_spatial_mouse_full_screen_tried">由 Loosetooth 貢獻。已在 VITURE Luma Pro 上試過。</string>
+    <string name="whats_new_xbx_head_tracking_title">XBX A01 和 A01+ 支援頭部追蹤</string>
+    <string name="whats_new_xbx_head_tracking_body">這些眼鏡只有在交握和持續的心跳訊號之後才會傳送頭部追蹤，Pocket XR 現在會傳送它們。</string>
+    <string name="whats_new_xbx_head_tracking_tried">由 gvuser 貢獻。已在 XBX A01+ 上試過。</string>
+    <string name="whats_new_smoother_scrolling_title">捲動和點按更流暢</string>
+    <string name="whats_new_smoother_scrolling_body">捲動視窗時不再先停頓一下，然後一下子追上。</string>
+    <string name="whats_new_smoother_scrolling_tried">由 gvuser 貢獻。已在 XBX A01+ 上試過。</string>
+    <string name="whats_new_recenter_dot_title">重新置中會把空間滑鼠的點放在中間</string>
+    <string name="whats_new_recenter_dot_body">低頭時按重新置中，點不會再留在畫面底部。</string>
+    <string name="whats_new_recenter_dot_tried">由 gvuser 貢獻。已在 XBX A01+ 上試過。</string>
+    <string name="whats_new_air_usb_prompt_title">XREAL Air 眼鏡的 USB 提示重新出現</string>
+    <string name="whats_new_air_usb_prompt_body">觸控板可能擋住 Android 的 USB 詢問，導致頭部追蹤一直關閉。現在觸控板回來後，Pocket XR 會再次詢問。</string>
+    <string name="whats_new_air_usb_prompt_tried">由 gvuser 貢獻。已在 XBX A01+ 上試過。</string>
+    <string name="whats_new_opens_on_more_phones_title">Pocket XR 能在更多手機上開啟</string>
+    <string name="whats_new_opens_on_more_phones_body">如果 Android 拒絕開啟觸控板，Pocket XR 會改用另一種方式，而不是一開啟就關閉。</string>
+    <string name="whats_new_opens_on_more_phones_tried">在 Galaxy S23 Ultra 上回報。尚未在該手機上試過。</string>
+</resources>

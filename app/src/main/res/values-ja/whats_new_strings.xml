@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-written translation of the What's New screen (values/whats_new_strings.xml); not yet reviewed by a native speaker. -->
+<resources>
+    <string name="manifest_whats_new">新機能</string>
+    <string name="whats_new_eyebrow">Pocket XR %1$s</string>
+    <string name="whats_new_title">新機能</string>
+    <string name="whats_new_more">このアップデートのその他の変更</string>
+    <string name="whats_new_done">OK</string>
+    <string name="whats_new_all_notes">すべてのリリースノート</string>
+    <string name="whats_new_row">新機能</string>
+    <string name="whats_new_row_detail">最新の変更点と、グラスで試した内容</string>
+    <string name="whats_new_kind_new">新機能</string>
+    <string name="whats_new_kind_better">改善</string>
+    <string name="whats_new_kind_fixed">修正</string>
+    <string name="whats_new_in_version">%1$s で</string>
+    <string name="whats_new_picture">XR グラス。アンカーボタンを押すと、目の前のウィンドウが静止します。</string>
+    <string name="whats_new_aura_anchor_button_title">Aura のアンカーボタンでウィンドウが静止</string>
+    <string name="whats_new_aura_anchor_button_body">XREAL Aura のアンカーボタンを押すと、見ているウィンドウは頭を回してもその場にとどまります。もう一度押すと、周囲のウィンドウが戻ります。リセンターでグラスもリセンターされるようになりました。</string>
+    <string name="whats_new_aura_anchor_button_tried">XREAL Aura と Galaxy Z Flip 7 で試しました</string>
+    <string name="whats_new_one_anchor_button_title">XREAL One シリーズも同様に</string>
+    <string name="whats_new_one_anchor_button_body">One、One Pro、One Pro+、1S では、グラス本体の Anchor ボタンを Pocket XR が検知し、ウィンドウを二重に回さなくなりました。</string>
+    <string name="whats_new_one_anchor_button_tried">One ではまだ試していません。ウィンドウがまだ逆に動く場合は、ログを送信をタップしてください。</string>
+    <string name="whats_new_spatial_mouse_full_screen_title">空間マウスが全画面アプリの上でも動作</string>
+    <string name="whats_new_spatial_mouse_full_screen_body">YouTube や Netflix をグラスで全画面にしているとき、スマホを回すとカーソルが動き、スマホを置くと止まるようになりました。</string>
+    <string name="whats_new_spatial_mouse_full_screen_tried">Loosetooth による貢献。VITURE Luma Pro で試しました。</string>
+    <string name="whats_new_xbx_head_tracking_title">XBX A01 と A01+ でヘッドトラッキング</string>
+    <string name="whats_new_xbx_head_tracking_body">これらのグラスはハンドシェイクと定期的なハートビートの後にだけヘッドトラッキングを送ります。Pocket XR がそれを送るようになりました。</string>
+    <string name="whats_new_xbx_head_tracking_tried">gvuser による貢献。XBX A01+ で試しました。</string>
+    <string name="whats_new_smoother_scrolling_title">スクロールとタップがよりなめらかに</string>
+    <string name="whats_new_smoother_scrolling_body">ウィンドウのスクロールが一瞬止まってから一気に追いつくことがなくなりました。</string>
+    <string name="whats_new_smoother_scrolling_tried">gvuser による貢献。XBX A01+ で試しました。</string>
+    <string name="whats_new_recenter_dot_title">リセンターで空間マウスの点が中央に</string>
+    <string name="whats_new_recenter_dot_body">下を向いたままリセンターを押しても、点が画面の下に残らなくなりました。</string>
+    <string name="whats_new_recenter_dot_tried">gvuser による貢献。XBX A01+ で試しました。</string>
+    <string name="whats_new_air_usb_prompt_title">XREAL Air グラスの USB 確認が再び表示</string>
+    <string name="whats_new_air_usb_prompt_body">トラックパッドが Android の USB 確認を隠し、ヘッドトラッキングがオフのままになることがありました。トラックパッドが戻ると Pocket XR が改めて確認するようになりました。</string>
+    <string name="whats_new_air_usb_prompt_tried">gvuser による貢献。XBX A01+ で試しました。</string>
+    <string name="whats_new_opens_on_more_phones_title">より多くのスマホで Pocket XR が開くように</string>
+    <string name="whats_new_opens_on_more_phones_body">Android がトラックパッドを開くのを拒否した場合、Pocket XR は開くと同時に閉じるのではなく、別の方法を試します。</string>
+    <string name="whats_new_opens_on_more_phones_tried">Galaxy S23 Ultra で報告されました。その機種ではまだ試していません。</string>
+</resources>

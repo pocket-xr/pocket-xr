@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-written translation of the What's New screen (values/whats_new_strings.xml); not yet reviewed by a native speaker. -->
+<resources>
+    <string name="manifest_whats_new">Что нового</string>
+    <string name="whats_new_eyebrow">Pocket XR %1$s</string>
+    <string name="whats_new_title">Что нового</string>
+    <string name="whats_new_more">Также в этом обновлении</string>
+    <string name="whats_new_done">Понятно</string>
+    <string name="whats_new_all_notes">Все заметки о выпуске</string>
+    <string name="whats_new_row">Что нового</string>
+    <string name="whats_new_row_detail">Последние изменения и что проверено на очках</string>
+    <string name="whats_new_kind_new">Новое</string>
+    <string name="whats_new_kind_better">Лучше</string>
+    <string name="whats_new_kind_fixed">Исправлено</string>
+    <string name="whats_new_in_version">в %1$s</string>
+    <string name="whats_new_picture">XR-очки. Нажатие кнопки привязки удерживает окна перед вами на месте.</string>
+    <string name="whats_new_aura_anchor_button_title">Кнопка привязки на Aura удерживает окна</string>
+    <string name="whats_new_aura_anchor_button_body">Нажмите кнопку привязки на XREAL Aura, и окна, на которые вы смотрите, останутся на месте, пока вы поворачиваете голову. Нажмите ещё раз, чтобы вернуть окна вокруг вас. Центрировать теперь центрирует и очки.</string>
+    <string name="whats_new_aura_anchor_button_tried">Проверено на XREAL Aura с Galaxy Z Flip 7</string>
+    <string name="whats_new_one_anchor_button_title">То же для серии XREAL One</string>
+    <string name="whats_new_one_anchor_button_body">На One, One Pro, One Pro+ и 1S Pocket XR теперь замечает собственную кнопку Anchor очков и больше не поворачивает окна второй раз.</string>
+    <string name="whats_new_one_anchor_button_tried">На очках One ещё не проверено. Если окна всё ещё двигаются не туда, нажмите Отправить журналы.</string>
+    <string name="whats_new_spatial_mouse_full_screen_title">Пространственная мышь работает поверх полноэкранных приложений</string>
+    <string name="whats_new_spatial_mouse_full_screen_body">Когда YouTube или Netflix открыт в очках на весь экран, поворот телефона теперь двигает курсор, а когда телефон лежит, курсор стоит на месте.</string>
+    <string name="whats_new_spatial_mouse_full_screen_tried">Вклад Loosetooth. Проверено на VITURE Luma Pro.</string>
+    <string name="whats_new_xbx_head_tracking_title">Отслеживание головы на XBX A01 и A01+</string>
+    <string name="whats_new_xbx_head_tracking_body">Эти очки передают отслеживание головы только после рукопожатия и постоянного сигнала, которые Pocket XR теперь отправляет.</string>
+    <string name="whats_new_xbx_head_tracking_tried">Вклад gvuser. Проверено на XBX A01+.</string>
+    <string name="whats_new_smoother_scrolling_title">Плавнее прокрутка и нажатия</string>
+    <string name="whats_new_smoother_scrolling_body">Прокрутка окна больше не замирает на миг, чтобы потом догнать всё разом.</string>
+    <string name="whats_new_smoother_scrolling_tried">Вклад gvuser. Проверено на XBX A01+.</string>
+    <string name="whats_new_recenter_dot_title">Центрировать ставит точку пространственной мыши в середину</string>
+    <string name="whats_new_recenter_dot_body">Нажатие Центрировать, когда вы смотрите вниз, больше не оставляет точку внизу обзора.</string>
+    <string name="whats_new_recenter_dot_tried">Вклад gvuser. Проверено на XBX A01+.</string>
+    <string name="whats_new_air_usb_prompt_title">Запрос USB для очков XREAL Air снова виден</string>
+    <string name="whats_new_air_usb_prompt_body">Трекпад мог закрывать вопрос Android про USB, и отслеживание головы оставалось выключенным. Теперь Pocket XR спрашивает снова, когда трекпад возвращается.</string>
+    <string name="whats_new_air_usb_prompt_tried">Вклад gvuser. Проверено на XBX A01+.</string>
+    <string name="whats_new_opens_on_more_phones_title">Pocket XR открывается на большем числе телефонов</string>
+    <string name="whats_new_opens_on_more_phones_body">Если Android отказывается открыть трекпад, Pocket XR пробует другой способ, а не закрывается при открытии.</string>
+    <string name="whats_new_opens_on_more_phones_tried">Сообщено на Galaxy S23 Ultra. На этом телефоне ещё не проверено.</string>
+</resources>

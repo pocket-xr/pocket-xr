@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased (Mike, 19 Dec 2026): the What's New screen that opens once after an update (WhatsNewActivity,
+     ui/whatsnew, core's WhatsNew). Each topic has a title, a line and how it was tried. Every language has every one of
+     these strings (WhatsNewTranslationsTest). -->
+<resources>
+    <string name="manifest_whats_new">What\'s new</string>
+    <!-- The small line over the title. %1$s is this copy's version, such as 1.7.3 -->
+    <string name="whats_new_eyebrow">Pocket XR %1$s</string>
+    <string name="whats_new_title">What\'s new</string>
+    <!-- Over the list of smaller changes under the big card -->
+    <string name="whats_new_more">Also in this update</string>
+    <string name="whats_new_done">Got it</string>
+    <string name="whats_new_all_notes">All release notes</string>
+    <!-- Settings' and the Menu's row that opens this screen again, and its second line -->
+    <string name="whats_new_row">What\'s new</string>
+    <string name="whats_new_row_detail">The latest changes, and what was tried on glasses</string>
+    <!-- The labels on each change -->
+    <string name="whats_new_kind_new">New</string>
+    <string name="whats_new_kind_better">Better</string>
+    <string name="whats_new_kind_fixed">Fixed</string>
+    <!-- Beside a change's label. %1$s is the version it came in, such as 1.7.1 -->
+    <string name="whats_new_in_version">in %1$s</string>
+    <!-- Read out by screen readers for the big picture at the top -->
+    <string name="whats_new_picture">XR glasses. A press on the anchor button holds the windows in front of you still.</string>
+
+    <!-- 1.7.1 -->
+    <string name="whats_new_aura_anchor_button_title">Your Aura\'s anchor button holds windows still</string>
+    <string name="whats_new_aura_anchor_button_body">Press the anchor button on your XREAL Aura and the windows you\'re looking at stay put while you turn your head. Press it again to get windows all around you back. Recenter now recenters the glasses too.</string>
+    <string name="whats_new_aura_anchor_button_tried">Tried on an XREAL Aura with a Galaxy Z Flip 7</string>
+    <string name="whats_new_one_anchor_button_title">The same for the XREAL One series</string>
+    <string name="whats_new_one_anchor_button_body">On the One, One Pro, One Pro+ and 1S, Pocket XR now notices the glasses\' own Anchor button and stops turning the windows a second time.</string>
+    <string name="whats_new_one_anchor_button_tried">Not tried on One glasses yet. If windows still move the wrong way, tap Send logs.</string>
+
+    <!-- 1.7.2 -->
+    <string name="whats_new_spatial_mouse_full_screen_title">Spatial Mouse works over full screen apps</string>
+    <string name="whats_new_spatial_mouse_full_screen_body">With YouTube or Netflix full screen on the glasses, turning the phone now moves the cursor, and it stays still while the phone rests.</string>
+    <string name="whats_new_spatial_mouse_full_screen_tried">Contributed by Loosetooth. Tried on a VITURE Luma Pro.</string>
+
+    <!-- 1.7.0 -->
+    <string name="whats_new_xbx_head_tracking_title">Head tracking on XBX A01 and A01+</string>
+    <string name="whats_new_xbx_head_tracking_body">These glasses only send head tracking after a handshake and a steady heartbeat, which Pocket XR now sends.</string>
+    <string name="whats_new_xbx_head_tracking_tried">Contributed by gvuser. Tried on an XBX A01+.</string>
+    <string name="whats_new_smoother_scrolling_title">Smoother scrolling and taps</string>
+    <string name="whats_new_smoother_scrolling_body">Scrolling a window no longer stops for a moment and then catches up all at once.</string>
+    <string name="whats_new_smoother_scrolling_tried">Contributed by gvuser. Tried on an XBX A01+.</string>
+    <string name="whats_new_recenter_dot_title">Recenter puts the Spatial Mouse dot in the middle</string>
+    <string name="whats_new_recenter_dot_body">Pressing Recenter while looking down no longer leaves the dot at the bottom of the view.</string>
+    <string name="whats_new_recenter_dot_tried">Contributed by gvuser. Tried on an XBX A01+.</string>
+    <string name="whats_new_air_usb_prompt_title">The USB prompt for XREAL Air glasses shows again</string>
+    <string name="whats_new_air_usb_prompt_body">The trackpad could cover Android\'s USB question, so head tracking stayed off. Pocket XR now asks again once the trackpad is back.</string>
+    <string name="whats_new_air_usb_prompt_tried">Contributed by gvuser. Tried on an XBX A01+.</string>
+    <string name="whats_new_opens_on_more_phones_title">Pocket XR opens on more phones</string>
+    <string name="whats_new_opens_on_more_phones_body">If Android refuses to open the trackpad, Pocket XR tries another way instead of closing as it opens.</string>
+    <string name="whats_new_opens_on_more_phones_tried">Reported on a Galaxy S23 Ultra. Not tried on that phone yet.</string>
+</resources>

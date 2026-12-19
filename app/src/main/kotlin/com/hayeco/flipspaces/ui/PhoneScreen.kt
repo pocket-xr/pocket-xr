@@ -102,6 +102,7 @@ fun PhoneScreen(
     onSendLogs: () -> Unit = {},
     onGlassesCheck: () -> Unit = {},
     onOpenTour: () -> Unit = {},
+    onOpenWhatsNew: () -> Unit = {},
     onOpenPcScreens: () -> Unit = {},
     onOpenWallpaper: () -> Unit = {},
 ) {
@@ -238,6 +239,9 @@ fun PhoneScreen(
                     // settings are, instead of repeating the Open trackpad button.
                     // 1.5.0: the tour first, where someone looking for help looks.
                     NavRow(stringResource(R.string.tour_row), stringResource(R.string.tour_row_detail), onOpenTour)
+                    RowDivider()
+                    // Unreleased: what changed lately, under the tour.
+                    NavRow(stringResource(R.string.whats_new_row), stringResource(R.string.whats_new_row_detail), onOpenWhatsNew)
                     RowDivider()
                     // 1.6.75 (Mike: wallpapers far easier to find): second, under the tour, rather than a card deep in
                     // Spatial windows.

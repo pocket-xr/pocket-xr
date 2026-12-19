@@ -746,6 +746,9 @@ interface PadHost {
     /** 1.5.0: the Menu's "Tour of Pocket XR". */
     fun openTour()
 
+    /** Unreleased: the Menu's "What's new", under the tour. */
+    fun openWhatsNew() {}
+
     /** 1.1.9: the Menu's "How to use the trackpad" pages, for this device ([com.hayeco.flipspaces.core.pointer.IntroPages.trackpad]). */
     fun introPages(): List<com.hayeco.flipspaces.core.pointer.IntroPage>
 
@@ -2791,7 +2794,10 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             MenuItem.TOUR -> listOf(row(R.drawable.ic_usage_intro, c.getString(R.string.tour_row), subtitle = c.getString(R.string.tour_row_detail)) {
                 closeDrawer()
                 host.openTour()
-            }.apply { tag = MENU_TOUR })
+            }.apply { tag = MENU_TOUR }, row(R.drawable.ic_whats_new, c.getString(R.string.whats_new_row), subtitle = c.getString(R.string.whats_new_row_detail)) {
+                closeDrawer()
+                host.openWhatsNew()
+            }.apply { tag = MENU_WHATS_NEW })
             MenuItem.HOW_TO -> listOf(row(R.drawable.ic_usage_intro, c.getString(R.string.pad_how_to_use)) {
                 closeDrawer()
                 showIntro(host.introPages())
@@ -3846,6 +3852,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
 
         /** 1.5.0: the Menu's "Tour of Pocket XR" row. */
         const val MENU_TOUR = "menu:tour"
+        const val MENU_WHATS_NEW = "menu:whats-new"
 
         /** 1.2.6: a quick tile's tag is this and its item's name ("menu:tile:pocket_mode"). */
         const val MENU_TILE = "menu:tile:"

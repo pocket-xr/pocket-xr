@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased (Mike, 19 Dec 2026): the Menu's "What's new" row: a four pointed spark and a small one, drawn for
+     Pocket XR like the What's New screen's own "New" sign. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10,4Q11,11.5 18,13Q11,14.5 10,22Q9,14.5 2,13Q9,11.5 10,4Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M18.5,2Q19,5 22,5.5Q19,6 18.5,9Q18,6 15,5.5Q18,5 18.5,2Z" />
+</vector>
