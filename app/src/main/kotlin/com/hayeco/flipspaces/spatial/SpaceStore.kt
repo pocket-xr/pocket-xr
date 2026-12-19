@@ -677,10 +677,10 @@ class SpaceStore(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_STEADY_SIX_DOF, value).apply()
 
     /**
-     * Unreleased (Mike, 19 December 2026: "whatever makes it automatic"): on the XREAL Aura, Pocket XR turns the glasses'
-     * Spatial Anchor on itself and the Space draws head locked while the glasses hold the windows, so they are not turned
-     * twice ([com.hayeco.flipspaces.core.spatial.GlassesHold]). On by default. Off is Pocket XR's own head tracking as
-     * before, though a hold turned on in the glasses' own menu or with their button is still seen and followed.
+     * Unreleased (Mike, 19 December 2026: "whatever makes it automatic"): on the XREAL Aura, Pocket XR puts the glasses in
+     * their anchor mode (hover) itself and the Space draws head locked while the glasses hold the windows, so they are not
+     * turned twice ([com.hayeco.flipspaces.core.spatial.GlassesHold]). On by default. Off is Pocket XR's own head tracking
+     * as before, though a hold turned on with the glasses' button or menu is still seen and the Space draws head locked.
      */
     var glassesHold: Boolean
         get() = prefs.getBoolean(KEY_GLASSES_HOLD, true)

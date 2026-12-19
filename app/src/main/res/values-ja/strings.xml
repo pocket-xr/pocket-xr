@@ -614,7 +614,7 @@
     <string name="home_head_tracking_on">オン: 頭を回してもウィンドウはその場に留まります</string>
     <string name="home_head_tracking_off">オフ: ウィンドウは正面にあり、頭と一緒に回ります</string>
     <string name="home_glasses_hold">グラスがウィンドウを固定</string>
-    <string name="home_glasses_hold_on">オン: XREAL Aura が、頭を回したり傾けたりしてもウィンドウを固定します。3D ではグラスの固定がオフになることがあります</string>
+    <string name="home_glasses_hold_on">オン: Pocket XR が XREAL Aura をアンカーモードにし、頭を回してもウィンドウが動きません</string>
     <string name="home_glasses_hold_off">オフ: Pocket XR のヘッドトラッキングがウィンドウを回します</string>
     <string name="home_recenter_tilt">リセンターで頭の傾きに追従</string>
     <string name="home_recenter_tilt_on">オン: リセンターで、上下を問わず見ている方向にウィンドウを置きます</string>

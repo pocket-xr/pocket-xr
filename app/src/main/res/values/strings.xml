@@ -805,7 +805,7 @@
     <string name="home_head_tracking_on">On: windows stay put as you turn your head</string>
     <string name="home_head_tracking_off">Off: windows stay in front of you and turn with your head</string>
     <string name="home_glasses_hold">Glasses hold the windows</string>
-    <string name="home_glasses_hold_on">On: your XREAL Aura keeps the windows still as you turn and lean. 3D may switch the glasses\' hold off</string>
+    <string name="home_glasses_hold_on">On: Pocket XR puts your XREAL Aura in its anchor mode, so the windows stay still as you turn your head</string>
     <string name="home_glasses_hold_off">Off: Pocket XR\'s own head tracking turns the windows</string>
     <string name="home_recenter_tilt">Recenter follows head tilt</string>
     <string name="home_recenter_tilt_on">On: recenter puts the windows where you look, up or down</string>

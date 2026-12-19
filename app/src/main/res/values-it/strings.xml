@@ -632,7 +632,7 @@
     <string name="home_head_tracking_on">On: le finestre restano ferme quando giri la testa</string>
     <string name="home_head_tracking_off">Off: le finestre restano davanti a te e girano con la testa</string>
     <string name="home_glasses_hold">Gli occhiali tengono le finestre</string>
-    <string name="home_glasses_hold_on">On: i tuoi XREAL Aura tengono ferme le finestre mentre giri la testa e ti sporgi. Il 3D può disattivare la tenuta degli occhiali</string>
+    <string name="home_glasses_hold_on">On: Pocket XR mette i tuoi XREAL Aura nella modalità ancora, così le finestre restano ferme mentre giri la testa</string>
     <string name="home_glasses_hold_off">Off: il tracciamento della testa di Pocket XR ruota le finestre</string>
     <string name="home_recenter_tilt">Ricentra segue l\'inclinazione della testa</string>
     <string name="home_recenter_tilt_on">On: ricentrare mette le finestre dove guardi, in alto o in basso</string>

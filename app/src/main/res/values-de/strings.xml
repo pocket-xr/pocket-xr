@@ -623,7 +623,7 @@
     <string name="home_head_tracking_on">An: Fenster bleiben an ihrem Platz, wenn du den Kopf drehst</string>
     <string name="home_head_tracking_off">Aus: Fenster bleiben vor dir und drehen sich mit dem Kopf</string>
     <string name="home_glasses_hold">Brille hält die Fenster</string>
-    <string name="home_glasses_hold_on">An: deine XREAL Aura hält die Fenster still, wenn du dich drehst und neigst. 3D kann das Halten der Brille ausschalten</string>
+    <string name="home_glasses_hold_on">An: Pocket XR schaltet deine XREAL Aura in ihren Anker-Modus, damit die Fenster beim Drehen des Kopfes stillstehen</string>
     <string name="home_glasses_hold_off">Aus: die Kopfverfolgung von Pocket XR dreht die Fenster</string>
     <string name="home_recenter_tilt">Zentrieren folgt Kopfneigung</string>
     <string name="home_recenter_tilt_on">An: Zentrieren setzt die Fenster dorthin, wo du hinschaust, oben oder unten</string>

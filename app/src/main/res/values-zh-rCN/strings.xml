@@ -614,7 +614,7 @@
     <string name="home_head_tracking_on">开：转头时窗口保持在原位</string>
     <string name="home_head_tracking_off">关：窗口保持在你面前，随头部转动</string>
     <string name="home_glasses_hold">眼镜固定窗口</string>
-    <string name="home_glasses_hold_on">开：转头和倾身时，XREAL Aura 会让窗口保持不动。3D 可能会关闭眼镜的固定</string>
+    <string name="home_glasses_hold_on">开：Pocket XR 会把 XREAL Aura 切到锚定模式，转头时窗口保持不动</string>
     <string name="home_glasses_hold_off">关：由 Pocket XR 自己的头部追踪转动窗口</string>
     <string name="home_recenter_tilt">重新居中跟随头部倾斜</string>
     <string name="home_recenter_tilt_on">开：重新居中会把窗口放在你看的方向，无论向上还是向下</string>

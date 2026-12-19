@@ -104,12 +104,9 @@ object SteadyMode {
      * Unreleased (Mike, 13 December 2026, README): not with Pocket XR's Head tracking off either. Then the anchor is
      * the user's way to 6DoF in the normal Space (Head tracking and 3D off, Spatial Anchor on in the glasses' menu; Mike's
      * Aura, 10 November 2026, docs/6DOF-PLAN.md 2.2), and turning it off at the next re-plug undid it.
-     *
-     * Unreleased ([GlassesHold], Mike, 19 December 2026): nor with Settings' "Glasses hold the windows" on ([glassesHold]):
-     * then the anchor is wanted, and the Space draws head locked while it holds.
      */
-    fun anchorAutoOff(anchor: Int?, steadyChanging: Boolean, managed: Boolean, sixDofHold: Boolean, headTracking: Boolean, glassesHold: Boolean = false): Boolean =
-        anchor == 1 && !steadyChanging && managed && !sixDofHold && headTracking && !glassesHold
+    fun anchorAutoOff(anchor: Int?, steadyChanging: Boolean, managed: Boolean, sixDofHold: Boolean, headTracking: Boolean): Boolean =
+        anchor == 1 && !steadyChanging && managed && !sixDofHold && headTracking
 
     private const val SIZE_SAME = 0.005f
 

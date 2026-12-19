@@ -641,7 +641,7 @@
     <string name="home_head_tracking_on">Вкл.: окна остаются на месте, когда вы поворачиваете голову</string>
     <string name="home_head_tracking_off">Выкл.: окна остаются перед вами и поворачиваются вместе с головой</string>
     <string name="home_glasses_hold">Очки удерживают окна</string>
-    <string name="home_glasses_hold_on">Вкл.: ваши XREAL Aura держат окна на месте, когда вы поворачиваетесь и наклоняетесь. В 3D удержание очками может отключиться</string>
+    <string name="home_glasses_hold_on">Вкл.: Pocket XR включает на XREAL Aura режим якоря, и окна остаются на месте, когда вы поворачиваете голову</string>
     <string name="home_glasses_hold_off">Выкл.: окна поворачивает отслеживание головы Pocket XR</string>
     <string name="home_recenter_tilt">Центрирование учитывает наклон головы</string>
     <string name="home_recenter_tilt_on">Вкл.: центрирование ставит окна туда, куда вы смотрите, выше или ниже</string>

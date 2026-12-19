@@ -331,6 +331,9 @@ object GlassesDisplayControl {
     private var holdLine: String? = null
     private var holdSaid = false
 
+    /** Unreleased: hover waits this long after the glasses took 3D, while their display settles. */
+    private const val HOLD_AFTER_3D_MS = 3_000L
+
     /** The glasses' own 2D / 3D state as last read (10273), to tell Ultrawide from 3D; null with no link. */
     val stereoState: Int? get() = if (link != null) commands.stereo else null
 
@@ -502,20 +505,23 @@ object GlassesDisplayControl {
             return
         }
         val steadyBusy = steadyWant != null || steadyHeld
-        // The setting turned off with the glasses holding: Pocket XR's own tracking takes over, so the anchor goes off.
-        if (holdApplied && !holdWanted && !steadyBusy && commands.spatialAnchor == 1) {
-            Log.i(TAG, "Glasses hold the windows turned off: Spatial Anchor off, Pocket XR's own head tracking again")
-            commands.spatialAnchorOff()
+        // The setting turned off: Pocket XR's own tracking takes over, so hover goes back to follow (keepFollow, its tries
+        // counted afresh).
+        if (holdApplied && !holdWanted) {
+            Log.i(TAG, "Glasses hold the windows turned off: follow again, Pocket XR's own head tracking")
+            commands.followReset()
         }
         holdApplied = holdWanted
         if (!steadyBusy && now - holdReadMs >= hold.POLL_MS && now - linkOpenedMs > SETTINGS_FRESH_MS) {
             holdReadMs = now
             commands.readHold()
         }
-        if (hold.turnOn(holdWanted, auraOn(), commands.spatialAnchor, commands.ultrawide, steadyBusy, commands.holdOnTries, now - commands.holdOnSentMs)) {
-            commands.holdOn(now)
+        // Hover once a 2D / 3D change has settled: never while one waits or the glasses' display is re-plugging for it.
+        val stereoChanging = stereoWant != null || commands.spaceSettling || commands.followSettling(now) || now - stereoTookMs < HOLD_AFTER_3D_MS
+        if (hold.turnHover(holdWanted, auraOn(), commands.spaceMode, commands.ultrawide, steadyBusy, stereoChanging, commands.holdHoverTries, now - commands.holdHoverSentMs)) {
+            commands.holdHover(now)
         }
-        glassesHolding = !steadyBusy && hold.holding(commands.spatialAnchor, commands.spaceMode, commands.ultrawide)
+        glassesHolding = !steadyBusy && hold.holding(commands.spatialAnchor, commands.spaceMode, commands.ultrawide, commands.stereo)
         val line = hold.line(commands.spatialAnchor, commands.spaceMode, commands.ultrawide, commands.stereo)
         if (line != holdLine) {
             holdLine = line
@@ -758,7 +764,9 @@ object GlassesDisplayControl {
                             if (auraLink && now - linkOpenedMs > SETTINGS_FRESH_MS) commands.readSettings()
                         }
                         // 1.4.2: no follow while Steady mode is held: a follow takes the Aura out of Ultrawide.
-                        if (spaceUp && auraLink && !hoverTestWanted && steadyWant == null && !steadyHeld) commands.keepFollow(now)
+                        // Unreleased (GlassesHold): with Glasses hold the windows on, hover is wanted, so follow only goes out
+                        // for a 2D / 3D change that waits (hover refuses one); hover comes back once it is done.
+                        if (spaceUp && auraLink && !hoverTestWanted && steadyWant == null && !steadyHeld && (!holdWanted || stereoWant != null)) commands.keepFollow(now)
                         // Spatial Anchor hurts head tracking, so it goes off once per link. Only the Aura reads it.
                         // 1.4.0: not while Steady mode holds in 6DoF: there the glasses' Spatial Anchor is what holds the
                         // canvas, and a re-plug (Ultrawide, the screen size) opens a new link. So it waits for the Ultrawide
@@ -768,10 +776,9 @@ object GlassesDisplayControl {
                             val sixDofHold = (steadySixDof && steadyHeld) || (commands.ultrawide == 1 && sixDofWanted())
                             // Unreleased: with Head tracking off the anchor is the user's 6DoF in the normal Space, so it stays.
                             val headTracking = app?.let { SpaceStore(it).headTracking } != false
-                            if (com.hayeco.flipspaces.core.spatial.SteadyMode.anchorAutoOff(commands.spatialAnchor, steadyWant != null, auraOn(), sixDofHold, headTracking, holdWanted)) commands.spatialAnchorOff()
+                            if (com.hayeco.flipspaces.core.spatial.SteadyMode.anchorAutoOff(commands.spatialAnchor, steadyWant != null, auraOn(), sixDofHold, headTracking)) commands.spatialAnchorOff()
                             else if (commands.spatialAnchor == 1 && sixDofHold) Log.i(TAG, "Spatial Anchor left on: Steady mode in 6DoF holds the canvas")
                             else if (commands.spatialAnchor == 1 && !headTracking && auraOn()) Log.i(TAG, "Spatial Anchor left on: Head tracking is off, so the glasses' anchor holds the Space (6DoF)")
-                            else if (commands.spatialAnchor == 1 && holdWanted) Log.i(TAG, "Spatial Anchor left on: Glasses hold the windows is on")
                         }
                         holdBeat(now)
                         steadyWant?.let { on ->

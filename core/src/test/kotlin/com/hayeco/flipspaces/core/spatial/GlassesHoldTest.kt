@@ -25,14 +25,18 @@ class GlassesHoldTest {
         ControlMessage.Rpc(type, GlassesWarpTest.idOf(request) and 0x7FFFFFFF, 0L, 6, value = value)
 
     @Test
-    fun holdingIsSpatialAnchorOrHoverOutsideUltrawide() {
-        assertTrue(GlassesHold.holding(spatialAnchor = 1, spaceMode = 1, ultrawide = 0))
-        assertTrue(GlassesHold.holding(spatialAnchor = 0, spaceMode = GlassesControl.SPACE_HOVER, ultrawide = 0))
-        assertFalse(GlassesHold.holding(spatialAnchor = 0, spaceMode = 1, ultrawide = 0))
+    fun holdingIsHoverOrSpatialAnchorIn2dOutsideUltrawide() {
+        // The Aura's anchor mode (hover) holds in 3D and 2D.
+        assertTrue(GlassesHold.holding(spatialAnchor = 0, spaceMode = GlassesControl.SPACE_HOVER, ultrawide = 0, stereo = 1))
+        assertTrue(GlassesHold.holding(spatialAnchor = 0, spaceMode = GlassesControl.SPACE_HOVER, ultrawide = 0, stereo = 0))
+        // Spatial Anchor held the Space in 2D (10 Nov), not in 3D (anchortest1, 19 Dec).
+        assertTrue(GlassesHold.holding(spatialAnchor = 1, spaceMode = 1, ultrawide = 0, stereo = 0))
+        assertFalse(GlassesHold.holding(spatialAnchor = 1, spaceMode = 1, ultrawide = 0, stereo = 1))
+        assertFalse(GlassesHold.holding(spatialAnchor = 0, spaceMode = 1, ultrawide = 0, stereo = 1))
         // Steady mode's canvas is drawn still already.
-        assertFalse(GlassesHold.holding(spatialAnchor = 1, spaceMode = 1, ultrawide = 1))
+        assertFalse(GlassesHold.holding(spatialAnchor = 0, spaceMode = GlassesControl.SPACE_HOVER, ultrawide = 1, stereo = 0))
         // Nothing read yet: Pocket XR's own tracking.
-        assertFalse(GlassesHold.holding(spatialAnchor = null, spaceMode = null, ultrawide = null))
+        assertFalse(GlassesHold.holding(spatialAnchor = null, spaceMode = null, ultrawide = null, stereo = null))
     }
 
     @Test
@@ -43,24 +47,21 @@ class GlassesHoldTest {
     }
 
     @Test
-    fun spatialAnchorIsTurnedOnWithTheSettingAndBoundedTries() {
-        val ok = { tries: Int, since: Long -> GlassesHold.turnOn(true, true, 0, 0, false, tries, since) }
-        assertTrue(ok(0, Long.MAX_VALUE / 2))
-        assertFalse("too soon after the last", ok(1, GlassesHold.ON_RETRY_MS - 1))
-        assertTrue(ok(1, GlassesHold.ON_RETRY_MS))
-        assertFalse("tries used up", ok(GlassesHold.ON_TRIES, Long.MAX_VALUE / 2))
-        assertFalse("setting off", GlassesHold.turnOn(false, true, 0, 0, false, 0, Long.MAX_VALUE / 2))
-        assertFalse("not the Aura", GlassesHold.turnOn(true, false, 0, 0, false, 0, Long.MAX_VALUE / 2))
-        assertFalse("already on", GlassesHold.turnOn(true, true, 1, 0, false, 0, Long.MAX_VALUE / 2))
-        assertFalse("unread", GlassesHold.turnOn(true, true, null, 0, false, 0, Long.MAX_VALUE / 2))
-        assertFalse("Ultrawide", GlassesHold.turnOn(true, true, 0, 1, false, 0, Long.MAX_VALUE / 2))
-        assertFalse("Steady mode", GlassesHold.turnOn(true, true, 0, 0, true, 0, Long.MAX_VALUE / 2))
-    }
-
-    @Test
-    fun theLinkOpenAutoOffLeavesTheAnchorOnWithTheSetting() {
-        assertTrue(SteadyMode.anchorAutoOff(anchor = 1, steadyChanging = false, managed = true, sixDofHold = false, headTracking = true))
-        assertFalse(SteadyMode.anchorAutoOff(anchor = 1, steadyChanging = false, managed = true, sixDofHold = false, headTracking = true, glassesHold = true))
+    fun hoverIsSentWithTheSettingOnceTheViewHasSettledWithBoundedTries() {
+        val far = Long.MAX_VALUE / 2
+        val follow = GlassesControl.SPACE_FOLLOW
+        val ok = { tries: Int, since: Long -> GlassesHold.turnHover(true, true, follow, 0, false, false, tries, since) }
+        assertTrue(ok(0, far))
+        assertFalse("too soon after the last", ok(1, GlassesHold.HOVER_RETRY_MS - 1))
+        assertTrue(ok(1, GlassesHold.HOVER_RETRY_MS))
+        assertFalse("tries used up", ok(GlassesHold.HOVER_TRIES, far))
+        assertFalse("setting off", GlassesHold.turnHover(false, true, follow, 0, false, false, 0, far))
+        assertFalse("not the Aura", GlassesHold.turnHover(true, false, follow, 0, false, false, 0, far))
+        assertFalse("already hover", GlassesHold.turnHover(true, true, GlassesControl.SPACE_HOVER, 0, false, false, 0, far))
+        assertFalse("unread", GlassesHold.turnHover(true, true, null, 0, false, false, 0, far))
+        assertFalse("Ultrawide", GlassesHold.turnHover(true, true, follow, 1, false, false, 0, far))
+        assertFalse("Steady mode", GlassesHold.turnHover(true, true, follow, 0, true, false, 0, far))
+        assertFalse("a 3D change waits", GlassesHold.turnHover(true, true, follow, 0, false, true, 0, far))
     }
 
     @Test
@@ -87,18 +88,19 @@ class GlassesHoldTest {
     }
 
     @Test
-    fun holdOnSendsTheSetAndCountsItsTries() {
+    fun holdHoverSendsSpaceModeHoverAndCountsItsTries() {
         val io = Io()
         val c = GlassesDisplayCommands(io)
         c.linkOpened(menuSettings = true)
-        c.holdOn(10_000L)
-        assertEquals(1, io.count(GlassesControl.SPATIAL_ANCHOR_SET))
-        assertTrue("on: field 1 = 1", ControlWire.hex(io.last(GlassesControl.SPATIAL_ANCHOR_SET)).endsWith("1a020801"))
-        assertEquals(1, c.holdOnTries)
-        assertEquals(10_000L, c.holdOnSentMs)
+        c.holdHover(10_000L)
+        assertEquals(1, io.count(GlassesControl.SPACE_MODE))
+        // Hover is 0, which proto3 leaves out: an empty field 3.
+        assertTrue(ControlWire.hex(io.last(GlassesControl.SPACE_MODE)).endsWith("1a00"))
+        assertEquals(1, c.holdHoverTries)
+        assertEquals(10_000L, c.holdHoverSentMs)
         // A new link counts from nothing.
         c.linkOpened(menuSettings = true)
-        assertEquals(0, c.holdOnTries)
+        assertEquals(0, c.holdHoverTries)
     }
 
     @Test

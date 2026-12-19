@@ -632,7 +632,7 @@
     <string name="home_head_tracking_on">Activado: las ventanas se quedan en su sitio al girar la cabeza</string>
     <string name="home_head_tracking_off">Desactivado: las ventanas se quedan delante de ti y giran con tu cabeza</string>
     <string name="home_glasses_hold">Las gafas sujetan las ventanas</string>
-    <string name="home_glasses_hold_on">Activado: tus XREAL Aura mantienen las ventanas quietas al girar e inclinarte. El 3D puede desactivar la sujeción de las gafas</string>
+    <string name="home_glasses_hold_on">Activado: Pocket XR pone tus XREAL Aura en su modo ancla, así las ventanas se quedan quietas al girar la cabeza</string>
     <string name="home_glasses_hold_off">Desactivado: el seguimiento de cabeza de Pocket XR gira las ventanas</string>
     <string name="home_recenter_tilt">Recentrar sigue la inclinación de la cabeza</string>
     <string name="home_recenter_tilt_on">Activado: recentrar pone las ventanas donde miras, arriba o abajo</string>

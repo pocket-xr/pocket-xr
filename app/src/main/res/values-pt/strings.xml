@@ -632,7 +632,7 @@
     <string name="home_head_tracking_on">Ligado: as janelas ficam paradas quando você vira a cabeça</string>
     <string name="home_head_tracking_off">Desligado: as janelas ficam à sua frente e giram com a cabeça</string>
     <string name="home_glasses_hold">Os óculos seguram as janelas</string>
-    <string name="home_glasses_hold_on">Ligado: seus XREAL Aura mantêm as janelas paradas quando você vira e se inclina. O 3D pode desligar o apoio dos óculos</string>
+    <string name="home_glasses_hold_on">Ligado: o Pocket XR coloca seus XREAL Aura no modo âncora, assim as janelas ficam paradas quando você vira a cabeça</string>
     <string name="home_glasses_hold_off">Desligado: o rastreamento de cabeça do Pocket XR gira as janelas</string>
     <string name="home_recenter_tilt">Recentralizar segue a inclinação da cabeça</string>
     <string name="home_recenter_tilt_on">Ligado: recentralizar põe as janelas onde você olha, para cima ou para baixo</string>
