@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -362,14 +363,16 @@ private const val PRESS_S = 1.7f
 private const val RELEASE_S = 4.6f
 
 /**
- * Three floating windows over a pair of glasses that turn a little, as a head does. With [button], the glasses' button
- * is pressed: a ring of light goes out from it, the windows' rims take the "held" colour and they stop following the
- * turn while the glasses keep turning. Without, the windows simply float. With [reduced], a still of the held moment.
+ * Three floating windows over XREAL glasses seen from their right side, as XREAL's own guides draw them: the arm, the
+ * metal hinge, the front with its lens, and under the arm just behind the hinge the +/- rocker and the orange X button
+ * (where it is on the Aura and the One series). With [button], a fingertip presses the X button: a ring of light goes
+ * out from it, the windows' rims take the "held" colour and they stop drifting with the head. Without, the windows
+ * simply float. With [reduced], a still of the press: the finger on the button, the ring and the held rims.
  */
 @Composable
 private fun HeroPicture(button: Boolean, reduced: Boolean, modifier: Modifier = Modifier) {
-    val seconds = rememberSceneSeconds("whats new", reduced, poster = 3.2f)
-    Canvas(modifier) {
+    val seconds = rememberSceneSeconds("whats new", reduced, poster = PRESS_S + 0.3f)
+    Canvas(modifier.clipToBounds()) {
         val t = seconds.floatValue % LOOP_S
         val w = size.width
         val h = size.height
@@ -380,31 +383,131 @@ private fun HeroPicture(button: Boolean, reduced: Boolean, modifier: Modifier = 
         val drift = turn * 0.05f * w * (1f - held)
 
         // The windows: one in front, one each side turned towards you.
-        val mid = Offset(w / 2f + drift, h * 0.36f)
-        val winW = minOf(w * 0.36f, h * 0.9f)
+        val mid = Offset(w / 2f + drift, h * 0.27f)
+        val winW = minOf(w * 0.32f, h * 0.62f)
         val winH = winW * 0.62f
         val float = { phase: Float -> sin(2f * PI.toFloat() * (t / LOOP_S + phase)) * 3.dp.toPx() * (1f - held) }
         sideWindow(Offset(mid.x - winW * 0.98f, mid.y + float(0.3f)), winW * 0.62f, winH * 0.86f, left = true, held = held)
         sideWindow(Offset(mid.x + winW * 0.98f, mid.y + float(0.6f)), winW * 0.62f, winH * 0.86f, left = false, held = held)
         frontWindow(Offset(mid.x, mid.y + float(0f)), winW, winH, held)
 
-        // The glasses at the bottom, turning with the head.
-        val gc = Offset(w / 2f, h * 0.86f)
-        val gw = minOf(w * 0.42f, h * 0.95f)
-        rotate(turn * 5f, gc) {
-            glasses(gc, gw)
-            if (button) {
-                val b = Offset(gc.x + gw * 0.36f, gc.y - gw * 0.15f)
-                val press = span(t, PRESS_S - 0.12f, PRESS_S, SineEasing) * (1f - span(t, PRESS_S, PRESS_S + 0.2f))
-                drawRoundRect(mix(Ink2, Accent, maxOf(held, press)), Offset(b.x - gw * 0.05f, b.y - 2.dp.toPx() + press * 1.5f.dp.toPx()), Size(gw * 0.1f, 4.dp.toPx()), CornerRadius(2.dp.toPx()))
-                // The ring of light from the press.
-                val ring = ((t - PRESS_S) / 0.9f).takeIf { it in 0f..1f }
-                if (ring != null) {
-                    drawCircle(Accent.copy(alpha = 0.55f * (1f - ring)), radius = 6.dp.toPx() + ring * gw * 0.5f, center = b, style = Stroke(2.dp.toPx()))
-                }
+        // The glasses along the bottom.
+        val gw = minOf(w * 0.78f, h * 1.9f)
+        val gh = h * 0.42f
+        val origin = Offset((w - gw) / 2f, h * 0.56f)
+        // The fingertip comes up from below, presses, and goes again.
+        val press = if (button) span(t, PRESS_S - 0.15f, PRESS_S, SineEasing) * (1f - span(t, PRESS_S + 0.25f, PRESS_S + 0.45f)) else 0f
+        val xButton = xrealGlasses(origin, gw, gh, press)
+        if (button) {
+            val reach = span(t, PRESS_S - 0.7f, PRESS_S - 0.1f) * (1f - span(t, PRESS_S + 0.35f, PRESS_S + 1.0f, InOutEasing))
+            if (reach > 0.01f) fingertip(xButton, gh, reach, h)
+            // The ring of light from the press.
+            val ring = ((t - PRESS_S) / 0.9f).takeIf { it in 0f..1f }
+            if (ring != null) {
+                drawCircle(mix(XButtonOrange, Accent, ring).copy(alpha = 0.7f * (1f - ring)), radius = 8.dp.toPx() + ring * gh * 0.9f, center = xButton, style = Stroke(2.dp.toPx()))
             }
         }
     }
+}
+
+/** The X button's own colour on XREAL glasses. */
+private val XButtonOrange = Color(0xFFFF5A1F)
+
+private val FrameTop = Color(0xFF3A4566)
+private val FrameMid = Color(0xFF232B42)
+private val FrameLow = Color(0xFF141927)
+
+/**
+ * XREAL glasses from their right side, [w] by [h] from [o], the front to the right. [press] (0 to 1) pushes the X button
+ * up into the arm. Returns the middle of the X button's lower face, where the finger touches.
+ */
+private fun DrawScope.xrealGlasses(o: Offset, w: Float, h: Float, press: Float): Offset {
+    fun p(u: Float, v: Float) = Offset(o.x + u * w, o.y + v * h)
+    fun Path.to(u: Float, v: Float) = p(u, v).let { lineTo(it.x, it.y) }
+    fun Path.cubic(u1: Float, v1: Float, u2: Float, v2: Float, u3: Float, v3: Float) {
+        val a = p(u1, v1); val b = p(u2, v2); val c = p(u3, v3)
+        cubicTo(a.x, a.y, b.x, b.y, c.x, c.y)
+    }
+    fun Path.quad(u1: Float, v1: Float, u2: Float, v2: Float) {
+        val a = p(u1, v1); val b = p(u2, v2)
+        quadraticTo(a.x, a.y, b.x, b.y)
+    }
+    val hairline = 1.2.dp.toPx()
+
+    // The arm: straight back from the hinge, ending in a rounded tip that curves down behind the ear.
+    val arm = Path().apply {
+        p(0.80f, 0.30f).let { moveTo(it.x, it.y) }
+        to(0.12f, 0.33f)
+        cubic(0.05f, 0.335f, 0.015f, 0.36f, 0.01f, 0.44f)
+        cubic(0.008f, 0.54f, 0.03f, 0.62f, 0.06f, 0.62f)
+        cubic(0.09f, 0.62f, 0.10f, 0.56f, 0.12f, 0.50f)
+        to(0.80f, 0.50f)
+        close()
+    }
+    drawPath(arm, Brush.verticalGradient(listOf(FrameTop, FrameMid, FrameLow), o.y + 0.30f * h, o.y + 0.60f * h))
+    drawLine(Color.White.copy(alpha = 0.22f), p(0.12f, 0.345f), p(0.79f, 0.315f), hairline, StrokeCap.Round)
+
+    // The front, its lower part tilted back towards the face, and the lens inside it.
+    val front = Path().apply {
+        p(0.855f, 0.23f).let { moveTo(it.x, it.y) }
+        to(0.945f, 0.23f)
+        quad(0.962f, 0.23f, 0.96f, 0.28f)
+        to(0.935f, 0.78f)
+        quad(0.93f, 0.84f, 0.91f, 0.84f)
+        to(0.855f, 0.84f)
+        quad(0.835f, 0.84f, 0.838f, 0.78f)
+        to(0.845f, 0.28f)
+        quad(0.845f, 0.23f, 0.855f, 0.23f)
+        close()
+    }
+    drawPath(front, Brush.verticalGradient(listOf(FrameTop, FrameMid, Color(0xFF121725)), o.y + 0.23f * h, o.y + 0.84f * h))
+    drawPath(front, Color.White.copy(alpha = 0.10f), style = Stroke(1.dp.toPx()))
+    val lens = Path().apply {
+        p(0.862f, 0.50f).let { moveTo(it.x, it.y) }
+        to(0.94f, 0.50f)
+        to(0.925f, 0.79f)
+        to(0.855f, 0.79f)
+        close()
+    }
+    drawPath(lens, Brush.verticalGradient(listOf(Accent.copy(alpha = 0.45f), Color(0xF2141A28)), o.y + 0.50f * h, o.y + 0.79f * h))
+    drawLine(Color.White.copy(alpha = 0.35f), p(0.875f, 0.56f), p(0.89f, 0.53f), 1.5.dp.toPx(), StrokeCap.Round)
+
+    // The nose pad on its stalk.
+    drawLine(Color(0xFF5D6372), p(0.85f, 0.66f), p(0.825f, 0.74f), 1.5.dp.toPx(), StrokeCap.Round)
+    val pad = p(0.82f, 0.78f)
+    rotate(20f, pad) {
+        drawOval(Color(0x8CA0A8B8), Offset(pad.x - 0.010f * w, pad.y - 0.065f * h), Size(0.020f * w, 0.13f * h))
+    }
+
+    // The metal hinge between the arm and the front.
+    val hinge = p(0.79f, 0.295f)
+    drawRoundRect(
+        Brush.verticalGradient(listOf(Color(0xFFE6E9EF), Color(0xFF9AA1AE), Color(0xFF5D6372)), hinge.y, hinge.y + 0.205f * h),
+        hinge, Size(0.06f * w, 0.205f * h), CornerRadius(2.dp.toPx()),
+    )
+    drawLine(Color.White.copy(alpha = 0.22f), p(0.86f, 0.245f), p(0.945f, 0.245f), hairline, StrokeCap.Round)
+
+    // The buttons: one on top of the arm, the +/- rocker and the orange X button underneath it, behind the hinge.
+    drawRoundRect(Color(0xFF4A5470), p(0.69f, 0.29f), Size(0.04f * w, 0.025f * h), CornerRadius(1.5f.dp.toPx()))
+    drawRoundRect(Color(0xFF2A3247), p(0.58f, 0.475f), Size(0.08f * w, 0.035f * h), CornerRadius(2.dp.toPx()))
+    val bTop = 0.485f - 0.012f * press
+    drawRoundRect(XButtonOrange, p(0.70f, bTop), Size(0.045f * w, 0.045f * h), CornerRadius(2.dp.toPx()))
+    return p(0.7225f, bTop + 0.045f)
+}
+
+/** A fingertip coming up from below to [at], [reach] of the way (0 out of sight, 1 touching), fading into the bottom. */
+private fun DrawScope.fingertip(at: Offset, glassesHeight: Float, reach: Float, bottom: Float) {
+    val width = 15.dp.toPx()
+    val travel = bottom - at.y + 4.dp.toPx()
+    val top = at.y + 1.dp.toPx() + (1f - reach) * travel
+    val length = bottom - top + width
+    if (length <= 0f) return
+    drawRoundRect(
+        Brush.verticalGradient(listOf(Color(0x8CDCE2EE), Color(0x00DCE2EE)), top, top + glassesHeight * 0.7f),
+        Offset(at.x - width / 2f, top), Size(width, length), CornerRadius(width / 2f),
+    )
+    // The nail.
+    drawRoundRect(Color.White.copy(alpha = 0.35f), Offset(at.x - width * 0.3f, top + width * 0.2f), Size(width * 0.6f, width * 0.5f), CornerRadius(width * 0.2f))
 }
 
 private fun DrawScope.glass(path: Path, top: Float, bottom: Float, held: Float) {
@@ -454,27 +557,4 @@ private fun DrawScope.sideWindow(c: Offset, w: Float, h: Float, left: Boolean, h
         val b = Offset(mix(xNear, xFar, 0.78f - 0.12f * (i % 2)), mix(y0, y1, 0.78f - 0.12f * (i % 2)))
         drawLine(Ink3, a, b, 3.dp.toPx(), StrokeCap.Round)
     }
-}
-
-/** XR glasses seen from behind and a little above: two lenses, the bridge and the arms going back. */
-private fun DrawScope.glasses(c: Offset, w: Float) {
-    val lensW = w * 0.4f
-    val lensH = lensW * 0.58f
-    val stroke = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-    val frame = Path().apply {
-        addRoundRect(androidx.compose.ui.geometry.RoundRect(c.x - w / 2f, c.y - lensH * 0.62f, c.x + w / 2f, c.y + lensH * 0.5f, CornerRadius(lensH * 0.5f)))
-    }
-    drawPath(frame, Brush.verticalGradient(listOf(Color(0xFF2A303E), Color(0xFF151820)), c.y - lensH, c.y + lensH))
-    for (side in listOf(-1f, 1f)) {
-        val lc = Offset(c.x + side * w * 0.24f, c.y)
-        drawRoundRect(
-            Brush.verticalGradient(listOf(Accent.copy(alpha = 0.28f), Color(0xFF0E1118)), lc.y - lensH / 2f, lc.y + lensH / 2f),
-            Offset(lc.x - lensW / 2f, lc.y - lensH / 2f), Size(lensW, lensH), CornerRadius(lensH * 0.42f),
-        )
-        // A glint on each lens.
-        drawLine(Color.White.copy(alpha = 0.22f), Offset(lc.x - lensW * 0.28f, lc.y - lensH * 0.18f), Offset(lc.x - lensW * 0.1f, lc.y - lensH * 0.32f), 2.dp.toPx(), StrokeCap.Round)
-        // The arm, going back from the outer edge.
-        drawLine(Ink3, Offset(c.x + side * w * 0.5f, c.y - lensH * 0.2f), Offset(c.x + side * w * 0.62f, c.y - lensH * 0.62f), 3.dp.toPx(), StrokeCap.Round)
-    }
-    drawPath(frame, Rim.copy(alpha = 0.6f), style = stroke)
 }

@@ -32,7 +32,7 @@ Say only what was observed, as the changelog does: "Tried on ..." only when it r
 ## Look
 
 "Light on glass" (docs/VISUAL-DIRECTION.md), like the tour: the dark page with a faint pool of the accent, a picture of
-the headline (for the anchor button: a press on the glasses' button, a ring of light, and the windows holding still
-while the head turns), the headline as a glass card, then a row per change with its sign (spark, rising arrow, tick),
+the headline (for the anchor button: XREAL glasses from their right side as XREAL's guides draw them, a fingertip
+pressing the orange X button under the right arm just behind the hinge, a ring of light, and the windows holding still), the headline as a glass card, then a row per change with its sign (spark, rising arrow, tick),
 its label and version, and how it was tried (a small pair of glasses in the accent when tried on glasses, a hollow ring
 when not). Everything rises in one after another; with "Remove animations" on, the screen is a still.
