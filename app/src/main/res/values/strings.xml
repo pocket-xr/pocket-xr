@@ -5,6 +5,8 @@
     <string name="manifest_addon_link_permission">Pocket XR add-on link</string>
     <string name="manifest_hands_and_trackpad">Hands and trackpad</string>
     <string name="manifest_trackpad">Trackpad</string>
+    <!-- Unreleased: Android refused to open the trackpad from the app icon (Galaxy S23 Ultra, Android 17). -->
+    <string name="trackpad_open_failed">Android would not open the trackpad just now. Tap Open trackpad to try again.</string>
     <string name="manifest_spatial_windows">Spatial windows</string>
     <string name="manifest_head_tracking">Glasses head tracking</string>
     <string name="manifest_pc_vr">PC VR</string>

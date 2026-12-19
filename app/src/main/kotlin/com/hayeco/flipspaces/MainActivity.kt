@@ -63,9 +63,28 @@ class MainActivity : ComponentActivity() {
         if (i?.action != Intent.ACTION_MAIN && i?.action != null) return false
         // Unreleased (Woodboah, an Aura puck): on an Android XR device itself, the XR home with the PC screens instead.
         val home = if (XrHomeActivity.home(this) == com.hayeco.flipspaces.core.XrHost.Home.XR_HOME) XrHomeActivity::class.java else TrackpadActivity::class.java
-        startActivity(Intent(this, home).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        // Unreleased (crash report, Galaxy S23 Ultra on Android 17, 1.6.96): Android refused this start ("Activity could
+        // not be started", START_CANCELED, which the system returns when its own start step throws) and the app closed
+        // at launch. If the trackpad can't be opened, this phone screen stays instead, with its Open trackpad button.
+        if (!startTrackpad(Intent(this, home).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))) return false
         finish()
         return true
+    }
+
+    /**
+     * Unreleased: starts [intent] (the trackpad in its own task). If Android refuses it, tries once more inside this
+     * screen's task, which skips the trackpad's existing task. False, with a message, when both are refused.
+     */
+    private fun startTrackpad(intent: Intent): Boolean {
+        val first = runCatching { startActivity(intent) }.exceptionOrNull() ?: return true
+        Log.w("FlipSpaces/Mode", "the trackpad could not be started: ${first.message}; trying in this task", first)
+        val again = Intent(intent).apply {
+            flags = flags and (Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT).inv()
+        }
+        val second = runCatching { startActivity(again) }.exceptionOrNull() ?: return true
+        Log.e("FlipSpaces/Mode", "the trackpad could not be started again: ${second.message}", second)
+        android.widget.Toast.makeText(this, R.string.trackpad_open_failed, android.widget.Toast.LENGTH_LONG).show()
+        return false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -184,8 +203,8 @@ class MainActivity : ComponentActivity() {
                     onOpenHands = { startActivity(Intent(this, HandsActivity::class.java)) },
                     // 1.6.33 (Crr66: two Pocket XR lock screens in the app overview): with no NEW_TASK the trackpad's own
                     // task affinity was ignored and a second trackpad opened in this screen's task, beside the first.
-                    onOpenTrackpad = { startActivity(trackpadIntent()) },
-                    onOpenTrackpadSettings = { startActivity(trackpadIntent().putExtra(TrackpadActivity.EXTRA_MENU, true)) },
+                    onOpenTrackpad = { startTrackpad(trackpadIntent()) },
+                    onOpenTrackpadSettings = { startTrackpad(trackpadIntent().putExtra(TrackpadActivity.EXTRA_MENU, true)) },
                     onOpenSpatial = { startActivity(Intent(this, SpatialActivity::class.java)) },
                     onOpenHeadTracking = { startActivity(Intent(this, HeadTrackingActivity::class.java)) },
                     onGlassesReport = {
@@ -197,7 +216,7 @@ class MainActivity : ComponentActivity() {
                     onOpenPcScreens = { startActivity(Intent(this, XrHomeActivity::class.java)) },
                     // 1.6.75: the wallpaper picker, near the top of the settings list.
                     onOpenWallpaper = { startActivity(Intent(this, WallpaperActivity::class.java)) },
-                    onGlassesCheck = { startActivity(trackpadIntent().putExtra(TrackpadActivity.EXTRA_GLASSES_CHECK, true)) },
+                    onGlassesCheck = { startTrackpad(trackpadIntent().putExtra(TrackpadActivity.EXTRA_GLASSES_CHECK, true)) },
                 )
             }
         }
