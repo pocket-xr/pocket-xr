@@ -162,7 +162,7 @@ class PointerController(
             PointerSignal.SecondaryTap -> Unit
             PointerSignal.Cancel -> cancel(out)
             // 0.5.88: holding every window is the Space's; DeX windows are not moved together.
-            is PointerSignal.AllWindows, PointerSignal.ToggleAllWindows -> Unit
+            is PointerSignal.AllWindows, PointerSignal.ToggleAllWindows, is PointerSignal.TurnView -> Unit
             is PadSignal.Aim -> aim(signal, nowMs, windows, out)
             // 0.5.17: the phone trackpad's signals, as DeX cursor moves and scrolls.
             is PadSignal -> PadDex.convert(signal).forEach { out += handle(it, nowMs, windows) }

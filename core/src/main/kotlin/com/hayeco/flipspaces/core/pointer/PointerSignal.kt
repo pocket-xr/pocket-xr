@@ -89,6 +89,12 @@ sealed interface PointerSignal {
     data object ToggleAllWindows : PointerSignal
 
     /**
+     * Unreleased (Mike & John Davis): peace-sign tilt scroll ([com.hayeco.flipspaces.core.hands.PeaceScroll]) turning
+     * the Space's view horizontally by [deltaYawDeg] degrees.
+     */
+    data class TurnView(val deltaYawDeg: Float) : PointerSignal
+
+    /**
      * 0.5.0: [signal] from one hand, so each hand has its own ray, cursor, pinch, hover and grab
      * in the Space. With a hand ray ([HandsRecognizer] in ray mode) [origin] and [dir] are the
      * ray in the head frame at the frame's capture time (metres from the head centre, unit

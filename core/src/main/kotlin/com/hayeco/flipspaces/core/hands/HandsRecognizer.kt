@@ -65,13 +65,18 @@ class HandsRecognizer(
         val distinct = HandOverlap.distinct(hands)
         if (distinct.size < hands.size) duplicatesDropped += hands.size - distinct.size
         val update = if (second != null) updateTwo(distinct, nowMs, latencyMs, second) else updateOne(distinct, nowMs, latencyMs)
-        return withBothPalms(update, distinct, nowMs)
+        return withPeaceScroll(withBothPalms(update, distinct, nowMs), distinct, nowMs)
     }
 
     /** 0.5.88: both hands held up open hold every window ([BothPalms]). The Space can turn it off. */
     @Volatile var bothPalmsOn: Boolean = true
 
     val bothPalms = BothPalms()
+
+    /** Unreleased (Mike & John Davis): peace sign tilted left or right scrolls horizontally through windows ([PeaceScroll]). */
+    @Volatile var peaceScrollOn: Boolean = true
+
+    val peaceScroll = PeaceScroll()
 
     /**
      * 0.5.88: [update] with [BothPalms]'s signals. While both hands hold the windows their own presses, stretches and palm
@@ -95,6 +100,31 @@ class HandsRecognizer(
             }
         }
         if (bothPalms.engaged) stretching = false
+        return update.copy(signals = signals)
+    }
+
+    /** Unreleased: [update] with [PeaceScroll]'s signals. Suppressed while [bothPalms] is engaged. */
+    private fun withPeaceScroll(update: HandUpdate, hands: List<HandFrame>, nowMs: Long): HandUpdate {
+        val peace = if (peaceScrollOn && !bothPalms.engaged) {
+            peaceScroll.update(hands, nowMs, mirror = primary.airBox.mirror)
+        } else {
+            peaceScroll.end()
+        }
+        if (peace.isEmpty() && !peaceScroll.engaged) return update
+        val signals = update.signals.filterNot { s ->
+            when ((s as? PointerSignal.ForHand)?.signal ?: s) {
+                is PointerSignal.Down, is PointerSignal.Up, is PointerSignal.Scale, PointerSignal.ShowDock, PointerSignal.Recentre -> true
+                else -> false
+            }
+        }.toMutableList()
+        for (p in peace) {
+            if (p == PointerSignal.Cancel && second != null) {
+                SIDES.forEach { signals += PointerSignal.ForHand(it, PointerSignal.Cancel) }
+            } else {
+                signals += p
+            }
+        }
+        if (peaceScroll.engaged) stretching = false
         return update.copy(signals = signals)
     }
 
@@ -321,6 +351,7 @@ class HandsRecognizer(
 
     fun reset() {
         bothPalms.reset()
+        peaceScroll.reset()
         primary.reset()
         second?.reset()
         secondPinch.reset()

@@ -975,7 +975,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
 
     /** True when [signal] was the held group's (see [holdAll]); hands holding it leave every other input as it is. */
     private fun allSignal(h: AllHold, signal: PointerSignal, head: Quat, layout: SpaceLayout, out: MutableList<SpaceAction>): Boolean {
-        if (h.byHands || signal is PointerSignal.ForHand || signal is PointerSignal.AllWindows) return false
+        if (h.byHands || signal is PointerSignal.ForHand || signal is PointerSignal.AllWindows || signal is PointerSignal.TurnView) return false
         when (signal) {
             is PointerSignal.Down -> allEnd(h, layout, out, cancel = false)
             is PointerSignal.Up -> Unit
@@ -1133,7 +1133,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         dir: Vec3? = null,
     ) {
         // Unreleased: the mouse leads with Cursor follows head off ([handsSetAside]): a hand's signals go nowhere.
-        if (handsSetAside && (signal is PointerSignal.ForHand || signal is PointerSignal.AllWindows)) {
+        if (handsSetAside && (signal is PointerSignal.ForHand || signal is PointerSignal.AllWindows || signal is PointerSignal.TurnView)) {
             setHandsAside(layout, out)
             return
         }
@@ -1142,6 +1142,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         allHold?.let { h -> if (allSignal(h, signal, head, layout, out)) return }
         when (signal) {
             is PointerSignal.AllWindows -> allWindows(signal, layout, out)
+            is PointerSignal.TurnView -> out += SpaceAction.TurnView(signal.deltaYawDeg)
             PointerSignal.ToggleAllWindows -> {
                 release(a, layout, out, cancel = true)
                 out += toggleAllWindows(latest(layout, out))
