@@ -50,4 +50,7 @@
     <string name="whats_new_immersive_recenter_title">Zentrieren findet das Immersiv-Fenster</string>
     <string name="whats_new_immersive_recenter_body">Ist Immersiv an, dreht Zentrieren jetzt zum Filmfenster statt zur Mitte aller Fenster.</string>
     <string name="whats_new_immersive_recenter_tried">Gemeldet mit einer VITURE Luma Ultra. Mit Brille noch nicht getestet.</string>
+    <string name="whats_new_hand_scroll_windows_title">Mit der Hand durch Fenster gleiten</string>
+    <string name="whats_new_hand_scroll_windows_body">Wenn Hand-Tracking aktiv ist, kneife in den leeren Raum und ziehe zur Seite, um die Ansicht zu drehen und durch deine schwebenden Fenster zu wechseln.</string>
+    <string name="whats_new_hand_scroll_windows_tried">Gewünscht von John Davis. Noch nicht mit Brille getestet.</string>
 </resources>

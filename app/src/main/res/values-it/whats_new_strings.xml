@@ -50,4 +50,7 @@
     <string name="whats_new_immersive_recenter_title">Ricentra trova la finestra immersiva</string>
     <string name="whats_new_immersive_recenter_body">Con Immersivo attivo, Ricentra ora si gira verso la finestra del film invece che verso il centro di tutte le finestre.</string>
     <string name="whats_new_immersive_recenter_tried">Segnalato con dei VITURE Luma Ultra. Non ancora provato con gli occhiali.</string>
+    <string name="whats_new_hand_scroll_windows_title">Scorri tra le finestre con la mano</string>
+    <string name="whats_new_hand_scroll_windows_body">Con il tracciamento delle mani attivo, pizzica uno spazio vuoto e trascina di lato per ruotare la vista e spostarti tra le finestre fluttuanti.</string>
+    <string name="whats_new_hand_scroll_windows_tried">Richiesto da John Davis. Non ancora provato sugli occhiali.</string>
 </resources>

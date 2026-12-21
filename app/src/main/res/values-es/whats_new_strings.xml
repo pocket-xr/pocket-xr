@@ -50,4 +50,7 @@
     <string name="whats_new_immersive_recenter_title">Recentrar encuentra la ventana inmersiva</string>
     <string name="whats_new_immersive_recenter_body">Con Inmersivo activado, Recentrar ahora gira hacia la ventana de la película en lugar del centro de todas las ventanas.</string>
     <string name="whats_new_immersive_recenter_tried">Informado con unas VITURE Luma Ultra. Aún no probado con gafas.</string>
+    <string name="whats_new_hand_scroll_windows_title">Desliza entre ventanas con la mano</string>
+    <string name="whats_new_hand_scroll_windows_body">Con el seguimiento de manos activo, pellizca en un espacio vacío y arrastra hacia los lados para girar la vista y moverte entre tus ventanas flotantes.</string>
+    <string name="whats_new_hand_scroll_windows_tried">Solicitado por John Davis. Aún no probado en gafas.</string>
 </resources>

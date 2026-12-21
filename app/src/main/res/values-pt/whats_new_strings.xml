@@ -50,4 +50,7 @@
     <string name="whats_new_immersive_recenter_title">Recentralizar encontra a janela imersiva</string>
     <string name="whats_new_immersive_recenter_body">Com o Imersivo ligado, Recentralizar agora vira para a janela do filme em vez do meio de todas as janelas.</string>
     <string name="whats_new_immersive_recenter_tried">Relatado com uns VITURE Luma Ultra. Ainda não testado com óculos.</string>
+    <string name="whats_new_hand_scroll_windows_title">Deslize entre janelas com a mão</string>
+    <string name="whats_new_hand_scroll_windows_body">Com o rastreamento de mãos ativado, faça o gesto de pinça no espaço vazio e arraste para o lado para girar a visão e navegar pelas janelas flutuantes.</string>
+    <string name="whats_new_hand_scroll_windows_tried">Pedido por John Davis. Ainda não testado em óculos.</string>
 </resources>

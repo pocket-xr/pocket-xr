@@ -50,4 +50,7 @@
     <string name="whats_new_immersive_recenter_title">리센터가 몰입 창을 찾습니다</string>
     <string name="whats_new_immersive_recenter_body">몰입이 켜져 있으면 리센터가 이제 모든 창의 가운데 대신 영화 창 쪽으로 돌아갑니다.</string>
     <string name="whats_new_immersive_recenter_tried">VITURE Luma Ultra에서 보고되었습니다. 안경으로는 아직 시험하지 않았습니다.</string>
+    <string name="whats_new_hand_scroll_windows_title">손으로 창 사이를 가로로 이동</string>
+    <string name="whats_new_hand_scroll_windows_body">손 추적이 켜진 상태에서 빈 공간을 집고 옆으로 드래그하면 시야가 회전하며 떠 있는 창 사이를 이동할 수 있습니다.</string>
+    <string name="whats_new_hand_scroll_windows_tried">John Davis 님의 요청. 아직 글래스에서 테스트되지 않았습니다.</string>
 </resources>

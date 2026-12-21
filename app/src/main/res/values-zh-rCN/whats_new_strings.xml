@@ -50,4 +50,7 @@
     <string name="whats_new_immersive_recenter_title">重新居中会找到沉浸窗口</string>
     <string name="whats_new_immersive_recenter_body">开启沉浸时，重新居中现在会转向电影窗口，而不是所有窗口的中间。</string>
     <string name="whats_new_immersive_recenter_tried">由 VITURE Luma Ultra 用户报告。尚未在眼镜上试过。</string>
+    <string name="whats_new_hand_scroll_windows_title">用手滑动浏览窗口</string>
+    <string name="whats_new_hand_scroll_windows_body">开启手部追踪后，在空白处捏合并向两侧拖动即可旋转视角，在悬浮窗口之间移动。</string>
+    <string name="whats_new_hand_scroll_windows_tried">由 John Davis 提出。尚未在眼镜上测试。</string>
 </resources>

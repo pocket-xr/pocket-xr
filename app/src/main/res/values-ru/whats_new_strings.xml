@@ -50,4 +50,7 @@
     <string name="whats_new_immersive_recenter_title">Центрирование находит окно с погружением</string>
     <string name="whats_new_immersive_recenter_body">Когда включено погружение, центрирование теперь поворачивает к окну с фильмом, а не к середине всех окон.</string>
     <string name="whats_new_immersive_recenter_tried">Сообщено с VITURE Luma Ultra. С очками ещё не проверено.</string>
+    <string name="whats_new_hand_scroll_windows_title">Прокрутка окон движением руки</string>
+    <string name="whats_new_hand_scroll_windows_body">При включённом отслеживании рук сведите пальцы в пустом пространстве и потяните в сторону, чтобы повернуть обзор и перейти между плавающими окнами.</string>
+    <string name="whats_new_hand_scroll_windows_tried">По просьбе John Davis. На очках ещё не проверялось.</string>
 </resources>

@@ -64,4 +64,7 @@
     <string name="whats_new_immersive_recenter_title">Recenter finds the Immersive window</string>
     <string name="whats_new_immersive_recenter_body">With Immersive on, Recenter now turns to the movie window instead of the middle of all your windows.</string>
     <string name="whats_new_immersive_recenter_tried">Reported with a VITURE Luma Ultra. Not tried on glasses yet.</string>
+    <string name="whats_new_hand_scroll_windows_title">Slide through windows with your hand</string>
+    <string name="whats_new_hand_scroll_windows_body">With hand tracking on, pinch empty space and drag sideways to turn the view and move through your floating windows.</string>
+    <string name="whats_new_hand_scroll_windows_tried">Requested by John Davis. Not tried on glasses yet.</string>
 </resources>

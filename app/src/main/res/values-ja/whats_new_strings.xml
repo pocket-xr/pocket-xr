@@ -50,4 +50,7 @@
     <string name="whats_new_immersive_recenter_title">リセンターがイマーシブのウィンドウを向く</string>
     <string name="whats_new_immersive_recenter_body">イマーシブがオンのとき、リセンターは全ウィンドウの中央ではなく映画のウィンドウの方を向くようになりました。</string>
     <string name="whats_new_immersive_recenter_tried">VITURE Luma Ultraで報告されました。グラスではまだ試していません。</string>
+    <string name="whats_new_hand_scroll_windows_title">手でウィンドウをスライド移動</string>
+    <string name="whats_new_hand_scroll_windows_body">ハンドトラッキングがオンのとき、何もない空間をつまんで横にドラッグすると視点が回転し、フローティングウィンドウの間を移動できます。</string>
+    <string name="whats_new_hand_scroll_windows_tried">John Davis さんの要望。グラスでの動作確認はまだです。</string>
 </resources>

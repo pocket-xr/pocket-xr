@@ -50,4 +50,7 @@
     <string name="whats_new_immersive_recenter_title">Recentrer trouve la fenêtre immersive</string>
     <string name="whats_new_immersive_recenter_body">Avec Immersif activé, Recentrer se tourne maintenant vers la fenêtre du film au lieu du milieu de toutes les fenêtres.</string>
     <string name="whats_new_immersive_recenter_tried">Signalé avec des VITURE Luma Ultra. Pas encore essayé avec des lunettes.</string>
+    <string name="whats_new_hand_scroll_windows_title">Faites défiler vos fenêtres à la main</string>
+    <string name="whats_new_hand_scroll_windows_body">Avec le suivi des mains activé, pincez dans le vide et glissez sur le côté pour tourner la vue et parcourir vos fenêtres flottantes.</string>
+    <string name="whats_new_hand_scroll_windows_tried">Demandé par John Davis. Pas encore testé sur lunettes.</string>
 </resources>

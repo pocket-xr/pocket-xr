@@ -2,6 +2,15 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.7.6: Slide through windows with your hand
+
+- **Pinch and drag empty space to slide through your windows.** With hand tracking on, pinching empty space and dragging
+  sideways now turns the view so you can move through a row of floating windows without reaching for the trackpad.
+  Requested by John Davis. Not tried on glasses yet.
+- **The 1.7.4 30 fps window hold has been taken out.** Logs from a Galaxy S20 with VITURE Luma XR glasses showed that
+  holding windows at 30 fps didn't stop the Space stuttering during 60 fps video, so the hold has been removed while the
+  real cause is investigated.
+
 ## 1.7.5: Spaces on phones that only mirror, and the VITURE Luma Ultra
 
 - **A Space on phones that only mirror to the glasses.** Some phones, such as the OnePlus 13 on ColorOS 17, only ever
