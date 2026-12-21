@@ -2,6 +2,13 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.7.7: Tilt a peace sign to scroll through windows
+
+- **Hold up a peace sign and tilt left or right to scroll through your windows.** With hand tracking on, hold your index
+  and middle fingers up in a peace sign and tilt them left or right to glide across your floating windows, even when
+  pointing at a window. Holding straight up stays still, and clicks are held off while you scroll. Following up on John
+  Davis's request. Not tried on glasses yet.
+
 ## 1.7.6: Slide through windows with your hand
 
 - **Pinch and drag empty space to slide through your windows.** With hand tracking on, pinching empty space and dragging

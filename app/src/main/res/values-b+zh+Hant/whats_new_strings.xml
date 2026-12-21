@@ -53,4 +53,7 @@
     <string name="whats_new_hand_scroll_windows_title">用手滑動瀏覽視窗</string>
     <string name="whats_new_hand_scroll_windows_body">開啟手部追蹤後，在空白處捏合並向兩側拖曳即可旋轉視角，在懸浮視窗之間移動。</string>
     <string name="whats_new_hand_scroll_windows_tried">由 John Davis 提出。尚未在眼鏡上測試。</string>
+    <string name="whats_new_peace_tilt_scroll_title">傾斜比耶手勢捲動瀏覽視窗</string>
+    <string name="whats_new_peace_tilt_scroll_body">開啟手部追蹤後，比出剪刀手並將兩根手指向左或向右傾斜，即可在視野任意位置順滑切換懸浮視窗。</string>
+    <string name="whats_new_peace_tilt_scroll_tried">回應 John Davis 的建議。尚未在眼鏡上測試。</string>
 </resources>

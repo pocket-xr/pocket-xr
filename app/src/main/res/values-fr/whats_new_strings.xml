@@ -53,4 +53,7 @@
     <string name="whats_new_hand_scroll_windows_title">Faites défiler vos fenêtres à la main</string>
     <string name="whats_new_hand_scroll_windows_body">Avec le suivi des mains activé, pincez dans le vide et glissez sur le côté pour tourner la vue et parcourir vos fenêtres flottantes.</string>
     <string name="whats_new_hand_scroll_windows_tried">Demandé par John Davis. Pas encore testé sur lunettes.</string>
+    <string name="whats_new_peace_tilt_scroll_title">Inclinez un signe de paix pour faire défiler les fenêtres</string>
+    <string name="whats_new_peace_tilt_scroll_body">Avec le suivi des mains activé, faites un signe de paix et inclinez vos deux doigts à gauche ou à droite pour glisser entre vos fenêtres flottantes où que vous regardiez.</string>
+    <string name="whats_new_peace_tilt_scroll_tried">Suite à la demande de John Davis. Pas encore testé sur lunettes.</string>
 </resources>

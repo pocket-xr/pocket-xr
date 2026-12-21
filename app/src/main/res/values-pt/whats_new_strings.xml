@@ -53,4 +53,7 @@
     <string name="whats_new_hand_scroll_windows_title">Deslize entre janelas com a mão</string>
     <string name="whats_new_hand_scroll_windows_body">Com o rastreamento de mãos ativado, faça o gesto de pinça no espaço vazio e arraste para o lado para girar a visão e navegar pelas janelas flutuantes.</string>
     <string name="whats_new_hand_scroll_windows_tried">Pedido por John Davis. Ainda não testado em óculos.</string>
+    <string name="whats_new_peace_tilt_scroll_title">Incline o sinal de paz para rolar entre janelas</string>
+    <string name="whats_new_peace_tilt_scroll_body">Com o rastreamento de mãos ativado, faça o sinal de paz e incline os dois dedos para a esquerda ou direita para deslizar pelas janelas flutuantes de qualquer ponto.</string>
+    <string name="whats_new_peace_tilt_scroll_tried">Seguindo o pedido de John Davis. Ainda não testado em óculos.</string>
 </resources>

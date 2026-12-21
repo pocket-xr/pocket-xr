@@ -67,4 +67,7 @@
     <string name="whats_new_hand_scroll_windows_title">Slide through windows with your hand</string>
     <string name="whats_new_hand_scroll_windows_body">With hand tracking on, pinch empty space and drag sideways to turn the view and move through your floating windows.</string>
     <string name="whats_new_hand_scroll_windows_tried">Requested by John Davis. Not tried on glasses yet.</string>
+    <string name="whats_new_peace_tilt_scroll_title">Tilt a peace sign to scroll through windows</string>
+    <string name="whats_new_peace_tilt_scroll_body">With hand tracking on, hold up a peace sign and tilt your two fingers left or right to glide through your floating windows from anywhere in view.</string>
+    <string name="whats_new_peace_tilt_scroll_tried">Following up on John Davis\'s request. Not tried on glasses yet.</string>
 </resources>

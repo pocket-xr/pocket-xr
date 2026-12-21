@@ -53,4 +53,7 @@
     <string name="whats_new_hand_scroll_windows_title">Scorri tra le finestre con la mano</string>
     <string name="whats_new_hand_scroll_windows_body">Con il tracciamento delle mani attivo, pizzica uno spazio vuoto e trascina di lato per ruotare la vista e spostarti tra le finestre fluttuanti.</string>
     <string name="whats_new_hand_scroll_windows_tried">Richiesto da John Davis. Non ancora provato sugli occhiali.</string>
+    <string name="whats_new_peace_tilt_scroll_title">Inclina il segno di pace per scorrere le finestre</string>
+    <string name="whats_new_peace_tilt_scroll_body">Con il tracciamento delle mani attivo, fai il segno di pace e inclina le due dita a sinistra o a destra per scorrere tra le finestre fluttuanti da qualsiasi punto.</string>
+    <string name="whats_new_peace_tilt_scroll_tried">In seguito alla richiesta di John Davis. Non ancora provato sugli occhiali.</string>
 </resources>

@@ -53,4 +53,7 @@
     <string name="whats_new_hand_scroll_windows_title">손으로 창 사이를 가로로 이동</string>
     <string name="whats_new_hand_scroll_windows_body">손 추적이 켜진 상태에서 빈 공간을 집고 옆으로 드래그하면 시야가 회전하며 떠 있는 창 사이를 이동할 수 있습니다.</string>
     <string name="whats_new_hand_scroll_windows_tried">John Davis 님의 요청. 아직 글래스에서 테스트되지 않았습니다.</string>
+    <string name="whats_new_peace_tilt_scroll_title">브이 사인을 기울여 창 스크롤하기</string>
+    <string name="whats_new_peace_tilt_scroll_body">손 추적이 켜진 상태에서 브이 사인을 만들고 두 손가락을 좌우로 기울이면 시야 어디에서나 떠 있는 창 사이를 부드럽게 이동할 수 있습니다.</string>
+    <string name="whats_new_peace_tilt_scroll_tried">John Davis 님의 요청에 따라 추가됨. 아직 글래스에서 테스트되지 않았습니다.</string>
 </resources>

@@ -53,4 +53,7 @@
     <string name="whats_new_hand_scroll_windows_title">Desliza entre ventanas con la mano</string>
     <string name="whats_new_hand_scroll_windows_body">Con el seguimiento de manos activo, pellizca en un espacio vacío y arrastra hacia los lados para girar la vista y moverte entre tus ventanas flotantes.</string>
     <string name="whats_new_hand_scroll_windows_tried">Solicitado por John Davis. Aún no probado en gafas.</string>
+    <string name="whats_new_peace_tilt_scroll_title">Inclina el signo de paz para desplazarte entre ventanas</string>
+    <string name="whats_new_peace_tilt_scroll_body">Con el seguimiento de manos activo, haz el signo de paz y inclina los dos dedos a la izquierda o derecha para deslizarte entre tus ventanas flotantes desde cualquier lugar.</string>
+    <string name="whats_new_peace_tilt_scroll_tried">Siguiendo la petición de John Davis. Aún no probado en gafas.</string>
 </resources>

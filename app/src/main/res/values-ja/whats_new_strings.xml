@@ -53,4 +53,7 @@
     <string name="whats_new_hand_scroll_windows_title">手でウィンドウをスライド移動</string>
     <string name="whats_new_hand_scroll_windows_body">ハンドトラッキングがオンのとき、何もない空間をつまんで横にドラッグすると視点が回転し、フローティングウィンドウの間を移動できます。</string>
     <string name="whats_new_hand_scroll_windows_tried">John Davis さんの要望。グラスでの動作確認はまだです。</string>
+    <string name="whats_new_peace_tilt_scroll_title">ピースサインを傾けてウィンドウをスクロール</string>
+    <string name="whats_new_peace_tilt_scroll_body">ハンドトラッキングがオンのとき、ピースサインを作って2本の指を左右に傾けると、画面のどこを見ていてもフローティングウィンドウの間を滑らかに移動できます。</string>
+    <string name="whats_new_peace_tilt_scroll_tried">John Davis さんの要望を受けて追加。グラスでの動作確認はまだです。</string>
 </resources>

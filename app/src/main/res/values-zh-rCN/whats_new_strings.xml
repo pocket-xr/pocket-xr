@@ -53,4 +53,7 @@
     <string name="whats_new_hand_scroll_windows_title">用手滑动浏览窗口</string>
     <string name="whats_new_hand_scroll_windows_body">开启手部追踪后，在空白处捏合并向两侧拖动即可旋转视角，在悬浮窗口之间移动。</string>
     <string name="whats_new_hand_scroll_windows_tried">由 John Davis 提出。尚未在眼镜上测试。</string>
+    <string name="whats_new_peace_tilt_scroll_title">倾斜比耶手势滚动浏览窗口</string>
+    <string name="whats_new_peace_tilt_scroll_body">开启手部追踪后，比出剪刀手并将两根手指向左或向右倾斜，即可在视野任意位置顺滑切换悬浮窗口。</string>
+    <string name="whats_new_peace_tilt_scroll_tried">响应 John Davis 的建议。尚未在眼镜上测试。</string>
 </resources>

@@ -53,4 +53,7 @@
     <string name="whats_new_hand_scroll_windows_title">Прокрутка окон движением руки</string>
     <string name="whats_new_hand_scroll_windows_body">При включённом отслеживании рук сведите пальцы в пустом пространстве и потяните в сторону, чтобы повернуть обзор и перейти между плавающими окнами.</string>
     <string name="whats_new_hand_scroll_windows_tried">По просьбе John Davis. На очках ещё не проверялось.</string>
+    <string name="whats_new_peace_tilt_scroll_title">Наклоняйте жест «мир» для прокрутки окон</string>
+    <string name="whats_new_peace_tilt_scroll_body">При включённом отслеживании рук покажите жест «мир» и наклоняйте два пальца влево или вправо, чтобы плавно перемещаться между плавающими окнами из любой точки обзора.</string>
+    <string name="whats_new_peace_tilt_scroll_tried">По просьбе John Davis. На очках ещё не проверялось.</string>
 </resources>

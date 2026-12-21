@@ -53,4 +53,7 @@
     <string name="whats_new_hand_scroll_windows_title">Mit der Hand durch Fenster gleiten</string>
     <string name="whats_new_hand_scroll_windows_body">Wenn Hand-Tracking aktiv ist, kneife in den leeren Raum und ziehe zur Seite, um die Ansicht zu drehen und durch deine schwebenden Fenster zu wechseln.</string>
     <string name="whats_new_hand_scroll_windows_tried">Gewünscht von John Davis. Noch nicht mit Brille getestet.</string>
+    <string name="whats_new_peace_tilt_scroll_title">Peace-Zeichen neigen zum Scrollen durch Fenster</string>
+    <string name="whats_new_peace_tilt_scroll_body">Wenn Hand-Tracking aktiv ist, halte ein Peace-Zeichen hoch und neige deine zwei Finger nach links oder rechts, um überall im Blickfeld durch deine schwebenden Fenster zu gleiten.</string>
+    <string name="whats_new_peace_tilt_scroll_tried">Auf Wunsch von John Davis. Noch nicht mit Brille getestet.</string>
 </resources>
