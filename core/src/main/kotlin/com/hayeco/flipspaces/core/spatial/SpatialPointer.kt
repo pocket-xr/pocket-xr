@@ -315,6 +315,13 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
     /** 0.5.17: a two finger scroll over empty space turning the view (no head tracking), [lastDx] pad units. */
     private data class PadTurning(var lastDx: Float) : Grab
 
+    /**
+     * Unreleased (John Davis: horizontal hand scroll to move through floating windows): a hand pinch dragged over empty
+     * space turns the view ([SpaceAction.TurnView]), measured in the head's frame so the turn never feeds back into the
+     * ray. Waits until the hand moves [HAND_TURN_SLOP_DEG] so a casual tap on empty space never nudges the view.
+     */
+    private class HandTurning(val startYawDeg: Float, var lastYawDeg: Float, var engaged: Boolean = false) : Grab
+
     /** A press on a button (a panel's Back): nothing to drag, nothing to release. */
     private data object Button : Grab
 
@@ -731,12 +738,12 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         // hidden ([hoverSuspended]) it hovers nothing, as nothing is shown there.
         if (anchoredCursor(main) && main.worldAim == null) anchorIfFixed(head)
         if (handsSetAside) setHandsAside(layout, out)
-        if (hoverSuspended && main.grab == null) hoverTo(main, null, out) else follow(main, ray(main, head), layout, out)
+        if (hoverSuspended && main.grab == null) hoverTo(main, null, out) else follow(main, ray(main, head), head, layout, out)
         for (a in hands.values.toList()) {
             // The direct hand aim, when the app gives one, takes the place of the eased aim.
             val direct = a.hand?.let { directAim?.invoke(it) }
             if (direct != null) a.worldAim = direct else applyInterp(a)
-            follow(a, ray(a, head), layout, out)
+            follow(a, ray(a, head), head, layout, out)
         }
         padFrame(layout, out)
         return out
@@ -1165,11 +1172,11 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                 travelOutside(wasOutside, signal.dx * settings.trackpadDegPerPx, -signal.dy * settings.trackpadDegPerPx)
                 clampAfterMove(wasOutside)
                 anchorIfFixed(head)
-                follow(main, ray(main, head), layout, out)
+                follow(main, ray(main, head), head, layout, out)
             }
             is PointerSignal.MoveTo -> {
                 if (settings.handsSteer) aimAt(a, signal.x, signal.y, signal.timeMs, headAt, origin, dir, held = signal.held)
-                follow(a, ray(a, head), layout, out)
+                follow(a, ray(a, head), head, layout, out)
             }
             is PointerSignal.Down -> {
                 // 0.5.17: a press while the trackpad holds a window is the drop's tap; the app under it gets nothing.
@@ -1183,7 +1190,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                 a.interp.snap(clockMs)
                 if (a.interp.ready) applyInterp(a)
                 release(a, layout, out, cancel = true)
-                if (!startStretch(a, head, layout, out)) press(a, ray(a, head), layout, out, pad = signal.pad)
+                if (!startStretch(a, head, layout, out)) press(a, ray(a, head), head, layout, out, pad = signal.pad)
             }
             is PointerSignal.Up -> {
                 (a.grab as? Holding)?.let { g ->
@@ -1202,7 +1209,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                 signal.at?.let { if (settings.handsSteer) aimAt(a, it.x, it.y, signal.timeMs, headAt, origin, dir, held = true) }
                 a.interp.snap(clockMs)
                 if (a.interp.ready) applyInterp(a)
-                follow(a, ray(a, head), layout, out)
+                follow(a, ray(a, head), head, layout, out)
                 release(a, layout, out, cancel = false)
             }
             is PointerSignal.Scroll -> scroll(signal, head, layout, panelPixels, out)
@@ -1261,7 +1268,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                 travelOutside(wasOutside, s.yawDeg, s.pitchDeg)
                 clampAfterMove(wasOutside)
                 anchorIfFixed(head)
-                follow(main, ray(main, head), layout, out)
+                follow(main, ray(main, head), head, layout, out)
             }
             is PadSignal.TwoFinger -> if (held != null) holdTwo(held, s, layout, out)
             is PadSignal.Scroll -> when {
@@ -1295,7 +1302,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                     mouseRefFromPointer = false
                     laserPinnedSinceMs = Long.MIN_VALUE
                     out += SpaceAction.Note("Home held 1 s: the cursor is recentred in front")
-                    follow(main, ray(main, head), layout, out)
+                    follow(main, ray(main, head), head, layout, out)
                 }
             }
             is PadSignal.Mode -> {
@@ -1933,7 +1940,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
             g.yaw = wrapDegrees(yaw + off.first)
             g.pitch = (pitch + off.second).coerceIn(-PanelLimits.MAX_PITCH, PanelLimits.MAX_PITCH)
         }
-        follow(main, ray(main, head), layout, out)
+        follow(main, ray(main, head), head, layout, out)
     }
 
     /**
@@ -2063,7 +2070,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         hands.values.filter { it.grab is Stretching }.forEach { it.grab = null }
     }
 
-    private fun press(a: Aim, ray: Ray, layout: SpaceLayout, out: MutableList<SpaceAction>, pad: Boolean = false) {
+    private fun press(a: Aim, ray: Ray, head: Quat, layout: SpaceLayout, out: MutableList<SpaceAction>, pad: Boolean = false) {
         if (pressFilter?.invoke(ray) == true) {
             a.grab = Claim
             a.hover = null
@@ -2072,7 +2079,13 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         }
         val hit = WindowLock.view(PanelHitTester.nearest(ray, pressable(layout), settings.pressMarginDeg), windowsLocked)
         out += SpaceAction.Pressed(PressReport.of(ray, hit, layout.panels))
-        if (hit == null) return
+        if (hit == null) {
+            if (a.hand != null) {
+                val yaw = Angles.of(head.conjugate().rotate(ray.dir)).yawDeg
+                a.grab = HandTurning(yaw, yaw)
+            }
+            return
+        }
         // The pointer that pressed is the one whose hover the apps get from now on.
         val wasOwner = hoverOwner
         if (wasOwner != null && wasOwner !== a) hoverTo(wasOwner, null, out)
@@ -2218,7 +2231,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         }
     }
 
-    private fun follow(a: Aim, ray: Ray, layout: SpaceLayout, out: MutableList<SpaceAction>) {
+    private fun follow(a: Aim, ray: Ray, head: Quat, layout: SpaceLayout, out: MutableList<SpaceAction>) {
         when (val g = a.grab) {
             is Touching -> {
                 val panel = layout.panel(g.panelId) ?: return
@@ -2294,7 +2307,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                 if (g.touched) out += SpaceAction.Touch(g.panelId, TouchPhase.CANCEL, g.u, g.v)
                 out += SpaceAction.Note("window ${panel.id} ${panel.label}: resize handle dragged %.1f deg after %d ms, resizing".fmt(moved, clockMs - g.sinceMs))
                 a.grab = Resizing(g.panelId)
-                follow(a, ray, layout, out)
+                follow(a, ray, head, layout, out)
             }
             is Resizing -> {
                 val panel = layout.panel(g.panelId) ?: return
@@ -2341,6 +2354,18 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                 }
                 s.factor = factor
                 out += SpaceAction.Layout(layout.replace(next), commit = false)
+            }
+            is HandTurning -> {
+                val yaw = Angles.of(head.conjugate().rotate(ray.dir)).yawDeg
+                if (!g.engaged) {
+                    if (abs(wrapDegrees(yaw - g.startYawDeg)) < HAND_TURN_SLOP_DEG) return
+                    g.engaged = true
+                    g.lastYawDeg = yaw
+                    return
+                }
+                val delta = wrapDegrees(yaw - g.lastYawDeg)
+                g.lastYawDeg = yaw
+                if (delta != 0f) out += SpaceAction.TurnView(delta * HAND_TURN_GAIN)
             }
             // 0.5.25: a press the launcher took follows its ray (a drag pages it, a hold is its long press).
             Claim -> {
@@ -2540,7 +2565,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                     out += SpaceAction.Note("window ${p.id} ${p.label} dropped at yaw %.1f, pitch %.1f, %.2f m, curve %.0f %%%s".fmt(placed.yawDeg, placed.pitchDeg, p.distanceM, p.curve * 100, target.toId?.let { ", snapped to window $it" } ?: ""))
                 }
             }
-            is PadTurning -> Unit
+            is PadTurning, is HandTurning -> Unit
             // Lift both fingers where they are: an app zoom ends, it is not undone.
             is Zooming -> out += SpaceAction.Zoom(g.panelId, g.u, g.v, g.factor, Phase.END)
             // 0.5.25: the launcher's press ends: a tap, the end of a drag, or nothing after its long press.
@@ -2789,3 +2814,9 @@ private const val LASER_LOST_MS = 2_000L
 
 /** Unreleased: how long after a physical mouse's last move Spatial Mouse leaves the pointer to it ([SpatialPointer.mouseTookOver]). */
 const val MOUSE_TAKES_OVER_MS = 1_500L
+
+/** Unreleased (John Davis): how far (degrees in the head's frame) a hand pinch over empty space moves before turning the view. */
+private const val HAND_TURN_SLOP_DEG = 2.0f
+
+/** Unreleased (John Davis): degrees the view turns per degree a pinched hand drags sideways over empty space. */
+private const val HAND_TURN_GAIN = 2.0f

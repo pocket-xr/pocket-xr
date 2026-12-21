@@ -247,4 +247,32 @@ class SpatialPointerTest {
         assertEquals(0.2, s.panels.single().costMs, 0.01)
         assertTrue(s.line().contains("panel 1"))
     }
+
+    /** John Davis: pinching empty space with a hand and dragging sideways turns the view to slide through floating windows. */
+    @Test
+    fun handPinchDragOverEmptySpaceTurnsTheView() {
+        val p = pointer()
+        val empty = SpaceLayout()
+        fun hand(signal: PointerSignal, yawDeg: Float) =
+            PointerSignal.ForHand(com.hayeco.flipspaces.core.pointer.HandSide.RIGHT, signal, dir = Vec3.direction(yawDeg, 0f))
+
+        // Pinch on empty space and move inside the dead zone: no turn yet.
+        assertTrue(p.handle(hand(PointerSignal.Down(null), 0f), Quat.IDENTITY, empty, pixels).none { it is SpaceAction.TurnView })
+        assertTrue(p.handle(hand(PointerSignal.MoveTo(0f, 0f, held = true), 1.0f), Quat.IDENTITY, empty, pixels).none { it is SpaceAction.TurnView })
+
+        // Cross the dead zone to engage, then drag right (+5 deg): positive TurnView (matches rightward trackpad scroll).
+        p.handle(hand(PointerSignal.MoveTo(0f, 0f, held = true), 3.0f), Quat.IDENTITY, empty, pixels)
+        val right = p.handle(hand(PointerSignal.MoveTo(0f, 0f, held = true), 8.0f), Quat.IDENTITY, empty, pixels)
+            .filterIsInstance<SpaceAction.TurnView>().single()
+        assertEquals(10f, right.deltaYawDeg, 1e-2f)
+
+        // Drag back left (-4 deg): negative TurnView.
+        val left = p.handle(hand(PointerSignal.MoveTo(0f, 0f, held = true), 4.0f), Quat.IDENTITY, empty, pixels)
+            .filterIsInstance<SpaceAction.TurnView>().single()
+        assertEquals(-8f, left.deltaYawDeg, 1e-2f)
+
+        // Release ends the turn; further hand movement does not turn the view.
+        p.handle(hand(PointerSignal.Up(null), 4.0f), Quat.IDENTITY, empty, pixels)
+        assertTrue(p.handle(hand(PointerSignal.MoveTo(0f, 0f, held = false), 15.0f), Quat.IDENTITY, empty, pixels).none { it is SpaceAction.TurnView })
+    }
 }
