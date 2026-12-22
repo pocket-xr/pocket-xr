@@ -616,6 +616,9 @@
     <string name="head_level_implausible">Not saved: the glasses read roll %1$.1f, pitch %2$.1f degrees: %3$s; is the line really on a level edge at eye height?</string>
     <string name="head_level_no_context">Not saved: no app context.</string>
     <string name="head_level_saved">Saved: the IMU reads roll %1$.2f, pitch %2$.2f degrees while the display is level; applied from now on.</string>
+    <string name="head_recalibrate_glasses">Recalibrate glasses</string>
+    <string name="head_recalibrate_howto">Clears the saved drift and level calibration for these glasses and restarts head tracking. Lay the glasses flat and still on a table for 5–10 seconds until Calibrated appears.</string>
+    <string name="head_recalibrate_started">Calibration cleared and head tracking restarted. Lay the glasses flat and still on a table for 5–10 seconds.</string>
 
     <!-- Hands screen -->
     <string name="hands_title">Hands</string>

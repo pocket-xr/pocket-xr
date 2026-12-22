@@ -756,10 +756,16 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      * ([com.hayeco.flipspaces.core.spatial.RestHint]). Below the other notices, which go first.
      */
     private var restHint = com.hayeco.flipspaces.core.spatial.RestHint.State()
+    private var restHintEpoch = HeadTracker.recalibrateEpoch
     private val restHintText by lazy { str(R.string.space_rest_hint) }
     private val restCalibratedText by lazy { str(R.string.space_rest_calibrated) }
 
     private fun restHintLine(nowMs: Long): String? {
+        val epoch = HeadTracker.recalibrateEpoch
+        if (epoch != restHintEpoch) {
+            restHintEpoch = epoch
+            restHint = com.hayeco.flipspaces.core.spatial.RestHint.State()
+        }
         val was = restHint
         restHint = com.hayeco.flipspaces.core.spatial.RestHint.next(was, nowMs, HeadTracker.tracking, HeadTracker.learnsStaticBias, HeadTracker.staticBiasKnown, HeadTracker.lyingStill)
         if (restHint.line != was.line) Log.i(tag, when (restHint.line) {
@@ -3375,13 +3381,21 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             spaceKeepsKeys = true
             return
         }
-        spaceKeepsKeys = false
-        val d = p.displayId ?: return
-        // While a mouse's button is still down, the focus waits for its release ([focusAfterClick]).
-        if (com.hayeco.flipspaces.pointer.MouseRoute.holding) {
-            focusAfterClick = d
+        // Unreleased (Vladyslav, DeX + physical mouse): while a physical mouse leads the pointer, giving
+        // Android top focus to the panel's virtual display strips window focus from SpaceActivity, which
+        // immediately releases requestPointerCapture() so DeX's arrow reappears and pops up the DeX taskbar,
+        // and Ctrl+Alt shortcuts stop reaching the Space. Keeping focus on the Space preserves pointer
+        // capture; SpaceActivity.dispatchKeyEvent already forwards hardware keyboard typing to focusedPanelId.
+        if (com.hayeco.flipspaces.pointer.MouseRoute.holding || com.hayeco.flipspaces.pointer.MouseRoute.leads()) {
+            focusAfterClick = null
+            if (!spaceKeepsKeys) {
+                Log.i(PANEL_TAG, "mouse click on panel $id ${p.panel.label}: keeping Android focus on the Space so pointer capture and Ctrl+Alt shortcuts stay active; hardware typing still goes to the focused window")
+            }
+            spaceKeepsKeys = true
             return
         }
+        spaceKeepsKeys = false
+        val d = p.displayId ?: return
         focusAfterClick = null
         PanelHost.focus(d) { err -> if (err != null) problem = str(R.string.space_problem_focus, p.panel.label, err) }
     }

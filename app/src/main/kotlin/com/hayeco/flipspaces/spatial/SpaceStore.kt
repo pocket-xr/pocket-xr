@@ -249,6 +249,20 @@ class SpaceStore(context: Context) {
     }
 
     /**
+     * Unreleased (Vladyslav: VITURE Pro XR 35CA:101D and Luma Ultra 35CA:1104 shared one "_viture"
+     * calibration, so calibrating one loaded its gyro bias and mount tilt onto the other and hid
+     * the lay-flat calibration prompt): per USB product ID on VITURE glasses when known, else [perModel].
+     */
+    private fun perCalibration(key: String): String {
+        val m = model
+        if (m == com.hayeco.flipspaces.core.spatial.GlassesModel.VITURE) {
+            val pid = vitureProduct
+            if (pid != null) return "%s_%s_%04x".format(java.util.Locale.ROOT, key, m.key, pid)
+        }
+        return perModel(key)
+    }
+
+    /**
      * Diagonal field of view of the glasses, degrees. Aura is quoted at 70. 0.5.9: the diagonal of
      * the glasses' 1920 x 1200 panel ([com.hayeco.flipspaces.core.spatial.GlassesOptics]), not of the Space's surface.
      * 0.5.26: no longer the projection ([optics] takes the glasses' screen); kept for older saves only.
@@ -372,9 +386,10 @@ class SpaceStore(context: Context) {
      * starts with it instead of learning it from scratch. Null before the first.
      */
     // 0.5.91: the biases, like the axes and mount, are kept per model (the One started from the Aura's).
+    // Unreleased: per USB product ID on VITURE glasses ([perCalibration]), so two VITURE models keep their own calibration.
     var gyroBias: com.hayeco.flipspaces.core.spatial.Vec3?
-        get() = vec(perModel(KEY_GYRO_BIAS))
-        set(value) = putVec(perModel(KEY_GYRO_BIAS), value)
+        get() = vec(perCalibration(KEY_GYRO_BIAS))
+        set(value) = putVec(perCalibration(KEY_GYRO_BIAS), value)
 
     /**
      * 0.5.15: the bias the static detector last measured, and a worn bias
@@ -383,20 +398,32 @@ class SpaceStore(context: Context) {
      * 0.77 deg/s off on y), so that value is not used as a seed again.
      */
     var staticGyroBias: com.hayeco.flipspaces.core.spatial.Vec3?
-        get() = vec(perModel(KEY_GYRO_BIAS_STATIC))
-        set(value) = putVec(perModel(KEY_GYRO_BIAS_STATIC), value)
+        get() = vec(perCalibration(KEY_GYRO_BIAS_STATIC))
+        set(value) = putVec(perCalibration(KEY_GYRO_BIAS_STATIC), value)
 
     var wornGyroBias: com.hayeco.flipspaces.core.spatial.Vec3?
-        get() = vec(perModel(KEY_GYRO_BIAS_WORN))
-        set(value) = putVec(perModel(KEY_GYRO_BIAS_WORN), value)
+        get() = vec(perCalibration(KEY_GYRO_BIAS_WORN))
+        set(value) = putVec(perCalibration(KEY_GYRO_BIAS_WORN), value)
 
     /**
      * 1.6.65: a worn bias that settled while no static bias was known
      * ([com.hayeco.flipspaces.core.spatial.BiasSavePolicy.settled]), the next session's start until a static one is measured.
      */
     var settledGyroBias: com.hayeco.flipspaces.core.spatial.Vec3?
-        get() = vec(perModel(KEY_GYRO_BIAS_SETTLED))
-        set(value) = putVec(perModel(KEY_GYRO_BIAS_SETTLED), value)
+        get() = vec(perCalibration(KEY_GYRO_BIAS_SETTLED))
+        set(value) = putVec(perCalibration(KEY_GYRO_BIAS_SETTLED), value)
+
+    val hasGyroCalibration: Boolean
+        get() = staticGyroBias != null || wornGyroBias != null || settledGyroBias != null || gyroBias != null
+
+    fun clearGyroCalibration() {
+        prefs.edit()
+            .remove(perCalibration(KEY_GYRO_BIAS))
+            .remove(perCalibration(KEY_GYRO_BIAS_STATIC))
+            .remove(perCalibration(KEY_GYRO_BIAS_WORN))
+            .remove(perCalibration(KEY_GYRO_BIAS_SETTLED))
+            .apply()
+    }
 
     private fun vec(key: String): com.hayeco.flipspaces.core.spatial.Vec3? =
         prefs.getString(key, null)?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 3 && it.all { v -> v.isFinite() } }
@@ -410,19 +437,20 @@ class SpaceStore(context: Context) {
      * ([com.hayeco.flipspaces.core.spatial.LevelCalibration]), degrees; 0 until one is saved.
      */
     // 0.5.91: per model (the One was tilted by the Aura's 10.65 degree pitch mount); the Aura keeps its keys.
+    // Unreleased: per USB product ID on VITURE glasses ([perCalibration]).
     var mountRollDeg: Float
-        get() = prefs.getFloat(perModel(KEY_MOUNT_ROLL), 0f)
-        set(value) = prefs.edit().putFloat(perModel(KEY_MOUNT_ROLL), value).apply()
+        get() = prefs.getFloat(perCalibration(KEY_MOUNT_ROLL), 0f)
+        set(value) = prefs.edit().putFloat(perCalibration(KEY_MOUNT_ROLL), value).apply()
 
     // 1.6.24: until a level is saved, the model's usual tilt (GlassesModel.defaultMountPitchDeg)
     var mountPitchDeg: Float
-        get() = prefs.getFloat(perModel(KEY_MOUNT_PITCH), model.defaultMountPitchDeg)
-        set(value) = prefs.edit().putFloat(perModel(KEY_MOUNT_PITCH), value).apply()
+        get() = prefs.getFloat(perCalibration(KEY_MOUNT_PITCH), model.defaultMountPitchDeg)
+        set(value) = prefs.edit().putFloat(perCalibration(KEY_MOUNT_PITCH), value).apply()
 
-    val levelCalibrated: Boolean get() = prefs.contains(perModel(KEY_MOUNT_ROLL))
+    val levelCalibrated: Boolean get() = prefs.contains(perCalibration(KEY_MOUNT_ROLL))
 
     fun clearLevel() {
-        prefs.edit().remove(perModel(KEY_MOUNT_ROLL)).remove(perModel(KEY_MOUNT_PITCH)).apply()
+        prefs.edit().remove(perCalibration(KEY_MOUNT_ROLL)).remove(perCalibration(KEY_MOUNT_PITCH)).apply()
     }
 
     /**

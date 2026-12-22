@@ -73,6 +73,7 @@ class HeadTrackingActivity : ComponentActivity() {
                 val route by HeadTracker.route.collectAsStateWithLifecycle()
                 val answer by HeadTracker.answer.collectAsStateWithLifecycle()
                 val levelResult by HeadTracker.level.collectAsStateWithLifecycle()
+                val recalibrateResult by HeadTracker.recalibrate.collectAsStateWithLifecycle()
                 val motionLine by com.hayeco.flipspaces.spatial.HidMotionRecorder.line.collectAsStateWithLifecycle()
                 // 1.2.8 (Discussion #24): read again as the status or a setting changes (a plug-in changes the status).
                 val other = (status to settingsVersion).let { _ ->
@@ -154,6 +155,11 @@ class HeadTrackingActivity : ComponentActivity() {
                     onSaveLevel = { HeadTracker.takeLevelCalibration() },
                     onClearLevel = {
                         HeadTracker.clearLevelCalibration(this)
+                        settingsVersion++
+                    },
+                    recalibrateResult = recalibrateResult.also { settingsVersion },
+                    onRecalibrate = {
+                        HeadTracker.recalibrateGlasses(this)
                         settingsVersion++
                     },
                     rowPose2d = store.rowPose.also { settingsVersion },

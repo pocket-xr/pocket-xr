@@ -95,6 +95,8 @@ fun HeadTrackingScreen(
     onLevelCheck: (Boolean) -> Unit = {},
     onSaveLevel: () -> Unit = {},
     onClearLevel: () -> Unit = {},
+    recalibrateResult: String? = null,
+    onRecalibrate: () -> Unit = {},
     rowPose2d: Boolean = true,
     rowPoseSbs: Boolean = true,
     onRowPose: (sbs: Boolean, on: Boolean) -> Unit = { _, _ -> },
@@ -297,6 +299,9 @@ fun HeadTrackingScreen(
                             TextButton(onClick = onClearLevel, enabled = levelCalibrated) { Text(stringResource(R.string.head_clear)) }
                         }
                         levelResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        OutlinedButton(onClick = onRecalibrate) { Text(stringResource(R.string.head_recalibrate_glasses)) }
+                        Text(stringResource(R.string.head_recalibrate_howto), style = MaterialTheme.typography.bodySmall)
+                        recalibrateResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         Text(stringResource(R.string.head_row_pose), style = MaterialTheme.typography.bodyMedium)
                         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

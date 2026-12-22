@@ -1068,7 +1068,10 @@ object HeadTracker {
         SpaceStore(context).vitureHeadTracking = on
         Log.i(TAG, "VITURE head tracking ${if (on) "on" else "off"} (the head tracking screen)")
         synchronized(vitureReconnect) { vitureReconnect.setEnabled(on) }
-        if (on) kick("VITURE head tracking on") else restart(context, "VITURE head tracking off")
+        // Unreleased (Vladyslav: switching experimental tracking on while the Glasses Bridge was already
+        // streaming did not take effect until head tracking was toggled off and back on): restart either
+        // way so a running bridge stream exits immediately and switches to the app's own reader.
+        restart(context, "VITURE head tracking ${if (on) "on" else "off"}")
     }
 
     /**
@@ -1439,6 +1442,33 @@ object HeadTracker {
 
     /** The last level calibration's result in plain words, for the head tracking screen. */
     val level: StateFlow<String?> = _level.asStateFlow()
+
+    /** Incremented when the user manually triggers recalibration, so the Space re-arms [RestHint]. */
+    @Volatile var recalibrateEpoch = 0
+        private set
+
+    private val _recalibrate = MutableStateFlow<String?>(null)
+
+    /** Status message after manually triggering glasses recalibration on the head tracking screen. */
+    val recalibrate: StateFlow<String?> = _recalibrate.asStateFlow()
+
+    /**
+     * Unreleased (Vladyslav: manual recalibration when switching glasses or seeing drift): clears the
+     * saved gyro bias and level calibration for the current glasses, re-arms the lay-flat prompt in
+     * the Space, and restarts head tracking so resting the glasses flat measures a fresh static bias.
+     */
+    fun recalibrateGlasses(context: Context) {
+        val store = SpaceStore(context)
+        store.clearGyroCalibration()
+        store.clearLevel()
+        staticBiasKnown = false
+        recalibrateEpoch++
+        applySettings(context)
+        _level.value = null
+        _recalibrate.value = context.getString(R.string.head_recalibrate_started)
+        Log.i(TAG, "recalibrate glasses: cleared gyro bias and level calibration for ${store.model.label}; restarting head tracking")
+        restart(context, "recalibrate glasses")
+    }
 
     /** Takes the level calibration on the next IMU read: the display is held level now. Any thread. */
     fun takeLevelCalibration() {
