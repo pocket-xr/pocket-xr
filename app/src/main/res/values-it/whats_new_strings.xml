@@ -56,4 +56,10 @@
     <string name="whats_new_peace_tilt_scroll_title">Inclina il segno di pace per scorrere le finestre</string>
     <string name="whats_new_peace_tilt_scroll_body">Con il tracciamento delle mani attivo, fai il segno di pace e inclina le due dita a sinistra o a destra per scorrere tra le finestre fluttuanti da qualsiasi punto.</string>
     <string name="whats_new_peace_tilt_scroll_tried">In seguito alla richiesta di John Davis. Non ancora provato sugli occhiali.</string>
+    <string name="whats_new_recalibrate_glasses_title">Ricalibra gli occhiali su richiesta e calibrazione per modello VITURE</string>
+    <string name="whats_new_recalibrate_glasses_body">Un nuovo pulsante Ricalibra occhiali nelle impostazioni del tracciamento testa cancella deriva e livello salvati e riattiva la calibrazione in piano. Ogni modello VITURE salva la propria calibrazione e il selettore sperimentale VITURE ha effetto subito.</string>
+    <string name="whats_new_recalibrate_glasses_tried">Richiesto da Vladyslav Kalinichenko. Non ancora provato sugli occhiali.</string>
+    <string name="whats_new_dex_mouse_capture_title">Il mouse fisico resta catturato in DeX</string>
+    <string name="whats_new_dex_mouse_capture_body">Cliccare una finestra con un mouse Bluetooth o USB mantiene attiva la cattura del puntatore, così la freccia e la barra di DeX restano nascoste e le scorciatoie Ctrl+Alt continuano a funzionare mentre la tastiera fisica scrive nella finestra attiva.</string>
+    <string name="whats_new_dex_mouse_capture_tried">Segnalato da Vladyslav Kalinichenko. Non ancora provato sugli occhiali.</string>
 </resources>

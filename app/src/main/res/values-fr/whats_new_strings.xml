@@ -56,4 +56,10 @@
     <string name="whats_new_peace_tilt_scroll_title">Inclinez un signe de paix pour faire défiler les fenêtres</string>
     <string name="whats_new_peace_tilt_scroll_body">Avec le suivi des mains activé, faites un signe de paix et inclinez vos deux doigts à gauche ou à droite pour glisser entre vos fenêtres flottantes où que vous regardiez.</string>
     <string name="whats_new_peace_tilt_scroll_tried">Suite à la demande de John Davis. Pas encore testé sur lunettes.</string>
+    <string name="whats_new_recalibrate_glasses_title">Recalibrer les lunettes à la demande et calibration par modèle VITURE</string>
+    <string name="whats_new_recalibrate_glasses_body">Un nouveau bouton Recalibrer les lunettes dans les réglages de suivi de tête efface la dérive et le niveau enregistrés puis relance la calibration à plat. Chaque modèle VITURE conserve sa propre calibration et le mode expérimental VITURE s\'applique immédiatement.</string>
+    <string name="whats_new_recalibrate_glasses_tried">Demandé par Vladyslav Kalinichenko. Pas encore testé sur lunettes.</string>
+    <string name="whats_new_dex_mouse_capture_title">La souris physique reste capturée dans DeX</string>
+    <string name="whats_new_dex_mouse_capture_body">Cliquer dans une fenêtre avec une souris Bluetooth ou USB conserve désormais la capture du pointeur : la flèche et la barre des tâches DeX restent masquées et les raccourcis Ctrl+Alt continuent de fonctionner, tout en laissant le clavier physique écrire dans la fenêtre active.</string>
+    <string name="whats_new_dex_mouse_capture_tried">Signalé par Vladyslav Kalinichenko. Pas encore testé sur lunettes.</string>
 </resources>

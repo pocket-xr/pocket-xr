@@ -56,4 +56,10 @@
     <string name="whats_new_peace_tilt_scroll_title">브이 사인을 기울여 창 스크롤하기</string>
     <string name="whats_new_peace_tilt_scroll_body">손 추적이 켜진 상태에서 브이 사인을 만들고 두 손가락을 좌우로 기울이면 시야 어디에서나 떠 있는 창 사이를 부드럽게 이동할 수 있습니다.</string>
     <string name="whats_new_peace_tilt_scroll_tried">John Davis 님의 요청에 따라 추가됨. 아직 글래스에서 테스트되지 않았습니다.</string>
+    <string name="whats_new_recalibrate_glasses_title">수동 안경 재보정 및 VITURE 모델별 개별 보정</string>
+    <string name="whats_new_recalibrate_glasses_body">헤드 트래킹 설정의 새 안경 재보정 버튼으로 저장된 드리프트와 수평 보정을 초기화하고 평면 보정을 다시 시작할 수 있습니다. 이제 VITURE 모델마다 보정이 따로 저장되며 실험적 VITURE 추적도 켜는 즉시 적용됩니다.</string>
+    <string name="whats_new_recalibrate_glasses_tried">Vladyslav Kalinichenko의 요청으로 추가됨. 아직 실제 안경에서는 테스트하지 않았습니다.</string>
+    <string name="whats_new_dex_mouse_capture_title">DeX에서 물리 마우스 캡처 유지</string>
+    <string name="whats_new_dex_mouse_capture_body">블루투스나 USB 마우스로 창을 클릭해도 포인터 캡처가 유지되어 DeX 커서와 작업 표시줄이 나타나지 않고 Ctrl+Alt 단축키도 계속 작동하며, 하드웨어 키보드 입력도 활성 창으로 전달됩니다.</string>
+    <string name="whats_new_dex_mouse_capture_tried">Vladyslav Kalinichenko의 제보. 아직 실제 안경에서는 테스트하지 않았습니다.</string>
 </resources>

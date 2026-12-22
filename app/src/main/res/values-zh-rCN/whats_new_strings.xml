@@ -56,4 +56,10 @@
     <string name="whats_new_peace_tilt_scroll_title">倾斜比耶手势滚动浏览窗口</string>
     <string name="whats_new_peace_tilt_scroll_body">开启手部追踪后，比出剪刀手并将两根手指向左或向右倾斜，即可在视野任意位置顺滑切换悬浮窗口。</string>
     <string name="whats_new_peace_tilt_scroll_tried">响应 John Davis 的建议。尚未在眼镜上测试。</string>
+    <string name="whats_new_recalibrate_glasses_title">随时手动重新校准，且 VITURE 各型号独立保存校准</string>
+    <string name="whats_new_recalibrate_glasses_body">头部追踪设置中新增“重新校准眼镜”按钮，可清除已保存的漂移与水平数据并重新提示平放校准。不同 VITURE 型号现在各自独立保存校准，开启实验性 VITURE 追踪也会立即生效。</string>
+    <string name="whats_new_recalibrate_glasses_tried">应 Vladyslav Kalinichenko 建议新增。尚未在实机眼镜上测试。</string>
+    <string name="whats_new_dex_mouse_capture_title">在 DeX 中保持实体鼠标捕获</string>
+    <string name="whats_new_dex_mouse_capture_body">使用蓝牙或 USB 鼠标点击窗口时现在会保持指针捕获，不再弹出 DeX 光标和任务栏，Ctrl+Alt 快捷键也能持续生效，同时实体键盘输入仍会发送到当前聚焦的窗口。</string>
+    <string name="whats_new_dex_mouse_capture_tried">由 Vladyslav Kalinichenko 反馈。尚未在实机眼镜上测试。</string>
 </resources>

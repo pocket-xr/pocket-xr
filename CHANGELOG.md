@@ -2,6 +2,22 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.7.8: Recalibrate glasses on demand, per-pair VITURE calibration, and steadier mouse capture
+
+- **Recalibrate glasses from Head tracking settings.** A new Recalibrate glasses button clears the saved drift and level
+  calibration for the glasses in use, restarts head tracking and brings back the lay-flat calibration prompt so you can
+  recalibrate on a flat surface whenever you like. Requested by Vladyslav Kalinichenko. Not tried on glasses yet.
+- **Separate calibration for each VITURE model.** VITURE models now save their gyro bias and level calibration by USB
+  product ID, so switching between two pairs such as the Pro XR and the Luma Ultra no longer carries one pair's drift or
+  tilt onto the other. Reported by Vladyslav Kalinichenko. Not tried on glasses yet.
+- **Experimental VITURE head tracking switches straight away.** Turning on the experimental VITURE reader now restarts
+  head tracking immediately instead of waiting for head tracking to be toggled off and back on. Reported by Vladyslav
+  Kalinichenko. Not tried on glasses yet.
+- **Physical mouse stays captured after clicking a window in DeX.** Clicking an app window with a Bluetooth or USB mouse
+  now keeps pointer capture active instead of handing Android window focus away, so DeX's arrow and taskbar don't pop up
+  over the Space and Ctrl+Alt shortcuts keep working while hardware keyboard typing still goes to the focused window.
+  Reported by Vladyslav Kalinichenko. Not tried on glasses yet.
+
 ## 1.7.7: Tilt a peace sign to scroll through windows
 
 - **Hold up a peace sign and tilt left or right to scroll through your windows.** With hand tracking on, hold your index

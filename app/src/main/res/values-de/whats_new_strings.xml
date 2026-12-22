@@ -56,4 +56,10 @@
     <string name="whats_new_peace_tilt_scroll_title">Peace-Zeichen neigen zum Scrollen durch Fenster</string>
     <string name="whats_new_peace_tilt_scroll_body">Wenn Hand-Tracking aktiv ist, halte ein Peace-Zeichen hoch und neige deine zwei Finger nach links oder rechts, um überall im Blickfeld durch deine schwebenden Fenster zu gleiten.</string>
     <string name="whats_new_peace_tilt_scroll_tried">Auf Wunsch von John Davis. Noch nicht mit Brille getestet.</string>
+    <string name="whats_new_recalibrate_glasses_title">Brille bei Bedarf neu kalibrieren und eigene VITURE-Kalibrierung je Modell</string>
+    <string name="whats_new_recalibrate_glasses_body">Eine neue Schaltfläche „Brille neu kalibrieren“ in den Kopftracking-Einstellungen löscht gespeicherte Drift- und Horizontdaten und startet die flache Kalibrierung neu. Jedes VITURE-Modell speichert seine eigene Kalibrierung, und der experimentelle VITURE-Schalter wirkt sofort.</string>
+    <string name="whats_new_recalibrate_glasses_tried">Auf Wunsch von Vladyslav Kalinichenko. Noch nicht auf einer Brille getestet.</string>
+    <string name="whats_new_dex_mouse_capture_title">Physische Maus bleibt in DeX eingefangen</string>
+    <string name="whats_new_dex_mouse_capture_body">Ein Klick in ein Fenster mit einer Bluetooth- oder USB-Maus behält nun die Zeigererfassung bei, sodass DeX-Pfeil und Taskleiste ausgeblendet bleiben und Strg+Alt-Kürzel funktionieren, während die Hardware-Tastatur weiter ins aktive Fenster tippt.</string>
+    <string name="whats_new_dex_mouse_capture_tried">Gemeldet von Vladyslav Kalinichenko. Noch nicht auf einer Brille getestet.</string>
 </resources>

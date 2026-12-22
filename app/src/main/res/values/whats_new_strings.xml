@@ -70,4 +70,10 @@
     <string name="whats_new_peace_tilt_scroll_title">Tilt a peace sign to scroll through windows</string>
     <string name="whats_new_peace_tilt_scroll_body">With hand tracking on, hold up a peace sign and tilt your two fingers left or right to glide through your floating windows from anywhere in view.</string>
     <string name="whats_new_peace_tilt_scroll_tried">Following up on John Davis\'s request. Not tried on glasses yet.</string>
+    <string name="whats_new_recalibrate_glasses_title">Recalibrate glasses on demand, and per-pair VITURE calibration</string>
+    <string name="whats_new_recalibrate_glasses_body">A new Recalibrate glasses button in Head tracking settings clears saved drift and level data and prompts a flat-surface rest. Each VITURE model now keeps its own calibration, and toggling experimental VITURE tracking takes effect straight away.</string>
+    <string name="whats_new_recalibrate_glasses_tried">Requested by Vladyslav Kalinichenko. Not tried on glasses yet.</string>
+    <string name="whats_new_dex_mouse_capture_title">Physical mouse stays captured in DeX</string>
+    <string name="whats_new_dex_mouse_capture_body">Clicking a window with a Bluetooth or USB mouse now keeps pointer capture active so DeX\'s arrow and taskbar stay hidden and Ctrl+Alt shortcuts keep working, while hardware keyboard typing still goes to the focused window.</string>
+    <string name="whats_new_dex_mouse_capture_tried">Reported by Vladyslav Kalinichenko. Not tried on glasses yet.</string>
 </resources>

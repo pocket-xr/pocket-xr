@@ -56,4 +56,10 @@
     <string name="whats_new_peace_tilt_scroll_title">Inclina el signo de paz para desplazarte entre ventanas</string>
     <string name="whats_new_peace_tilt_scroll_body">Con el seguimiento de manos activo, haz el signo de paz y inclina los dos dedos a la izquierda o derecha para deslizarte entre tus ventanas flotantes desde cualquier lugar.</string>
     <string name="whats_new_peace_tilt_scroll_tried">Siguiendo la petición de John Davis. Aún no probado en gafas.</string>
+    <string name="whats_new_recalibrate_glasses_title">Recalibrar gafas al instante y calibración por modelo VITURE</string>
+    <string name="whats_new_recalibrate_glasses_body">El nuevo botón Recalibrar gafas en los ajustes de seguimiento de cabeza borra los datos guardados de deriva y nivel y vuelve a pedir apoyarlas en plano. Cada modelo VITURE guarda su propia calibración y el modo experimental de VITURE surte efecto de inmediato.</string>
+    <string name="whats_new_recalibrate_glasses_tried">Solicitado por Vladyslav Kalinichenko. Aún no probado en gafas.</string>
+    <string name="whats_new_dex_mouse_capture_title">El ratón físico sigue capturado en DeX</string>
+    <string name="whats_new_dex_mouse_capture_body">Al hacer clic en una ventana con un ratón Bluetooth o USB ahora se mantiene la captura del puntero para que la flecha y la barra de tareas de DeX no reaparezcan y los atajos Ctrl+Alt sigan funcionando mientras el teclado físico escribe en la ventana activa.</string>
+    <string name="whats_new_dex_mouse_capture_tried">Reportado por Vladyslav Kalinichenko. Aún no probado en gafas.</string>
 </resources>

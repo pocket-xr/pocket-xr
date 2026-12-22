@@ -56,4 +56,10 @@
     <string name="whats_new_peace_tilt_scroll_title">ピースサインを傾けてウィンドウをスクロール</string>
     <string name="whats_new_peace_tilt_scroll_body">ハンドトラッキングがオンのとき、ピースサインを作って2本の指を左右に傾けると、画面のどこを見ていてもフローティングウィンドウの間を滑らかに移動できます。</string>
     <string name="whats_new_peace_tilt_scroll_tried">John Davis さんの要望を受けて追加。グラスでの動作確認はまだです。</string>
+    <string name="whats_new_recalibrate_glasses_title">手動キャリブレーションとVITURE機種別キャリブレーション</string>
+    <string name="whats_new_recalibrate_glasses_body">ヘッドトラッキング設定の新しい「グラスを再キャリブレーション」ボタンで、保存されたドリフトと水平データを消去して平置きキャリブレーションをやり直せます。VITURE各モデルごとに別々のキャリブレーションを保存し、実験的VITURE設定も即座に反映されます。</string>
+    <string name="whats_new_recalibrate_glasses_tried">Vladyslav Kalinichenkoのリクエストによる機能。実機グラスでは未テストです。</string>
+    <string name="whats_new_dex_mouse_capture_title">DeXで物理マウスのキャプチャを維持</string>
+    <string name="whats_new_dex_mouse_capture_body">BluetoothまたはUSBマウスでウィンドウをクリックしてもポインターのキャプチャが解除されなくなり、DeXのカーソルやタスクバーが出にくくなり、物理キーボード入力やCtrl+Altショートカットもそのまま使えます。</string>
+    <string name="whats_new_dex_mouse_capture_tried">Vladyslav Kalinichenkoからの報告。実機グラスでは未テストです。</string>
 </resources>

@@ -56,4 +56,10 @@
     <string name="whats_new_peace_tilt_scroll_title">Incline o sinal de paz para rolar entre janelas</string>
     <string name="whats_new_peace_tilt_scroll_body">Com o rastreamento de mãos ativado, faça o sinal de paz e incline os dois dedos para a esquerda ou direita para deslizar pelas janelas flutuantes de qualquer ponto.</string>
     <string name="whats_new_peace_tilt_scroll_tried">Seguindo o pedido de John Davis. Ainda não testado em óculos.</string>
+    <string name="whats_new_recalibrate_glasses_title">Recalibrar óculos quando quiser e calibração por modelo VITURE</string>
+    <string name="whats_new_recalibrate_glasses_body">Um novo botão Recalibrar óculos nas configurações de rastreamento de cabeça limpa o desvio e o nível salvos e pede novamente para apoiar os óculos em uma superfície plana. Cada modelo VITURE salva sua própria calibração e o modo experimental VITURE vale na hora.</string>
+    <string name="whats_new_recalibrate_glasses_tried">Pedido por Vladyslav Kalinichenko. Ainda não testado em óculos.</string>
+    <string name="whats_new_dex_mouse_capture_title">Mouse físico continua capturado no DeX</string>
+    <string name="whats_new_dex_mouse_capture_body">Clicar em uma janela com mouse Bluetooth ou USB agora mantém a captura do ponteiro ativa para que a seta e a barra de tarefas do DeX não apareçam e os atalhos Ctrl+Alt continuem funcionando, enquanto o teclado físico digita na janela ativa.</string>
+    <string name="whats_new_dex_mouse_capture_tried">Relatado por Vladyslav Kalinichenko. Ainda não testado em óculos.</string>
 </resources>

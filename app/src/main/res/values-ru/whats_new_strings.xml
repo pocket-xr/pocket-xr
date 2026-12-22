@@ -56,4 +56,10 @@
     <string name="whats_new_peace_tilt_scroll_title">Наклоняйте жест «мир» для прокрутки окон</string>
     <string name="whats_new_peace_tilt_scroll_body">При включённом отслеживании рук покажите жест «мир» и наклоняйте два пальца влево или вправо, чтобы плавно перемещаться между плавающими окнами из любой точки обзора.</string>
     <string name="whats_new_peace_tilt_scroll_tried">По просьбе John Davis. На очках ещё не проверялось.</string>
+    <string name="whats_new_recalibrate_glasses_title">Ручная перекалибровка очков и отдельная калибровка для каждой модели VITURE</string>
+    <string name="whats_new_recalibrate_glasses_body">Новая кнопка «Перекалибровать очки» в настройках отслеживания головы сбрасывает сохранённый дрейф и горизонт и снова запускает калибровку на ровной поверхности. Каждая модель VITURE теперь хранит свою калибровку, а экспериментальный режим VITURE включается сразу.</string>
+    <string name="whats_new_recalibrate_glasses_tried">По запросу Vladyslav Kalinichenko. На очках пока не проверялось.</string>
+    <string name="whats_new_dex_mouse_capture_title">Физическая мышь остаётся захваченной в DeX</string>
+    <string name="whats_new_dex_mouse_capture_body">Клик по окну Bluetooth- или USB-мышью теперь сохраняет захват указателя, поэтому курсор и панель задач DeX не всплывают, сочетания Ctrl+Alt продолжают работать, а ввод с аппаратной клавиатуры идёт в активное окно.</string>
+    <string name="whats_new_dex_mouse_capture_tried">По отчёту Vladyslav Kalinichenko. На очках пока не проверялось.</string>
 </resources>
