@@ -92,6 +92,8 @@ object TrackpadMenu {
         SNAP_WINDOWS(Section.WINDOWS_GLASSES),
         NEW_INSTANCE(Section.WINDOWS_GLASSES),
         NEW_WINDOWS_CURVE(Section.WINDOWS_GLASSES),
+        // Unreleased (John Davis): Immersive's big screen flat, under the new windows' curve.
+        IMMERSIVE_FLAT(Section.WINDOWS_GLASSES),
         GLASSES_CHECK(Section.WINDOWS_GLASSES),
         // Unreleased (the Beam Pro tester): "Open on the glasses when plugged in" ([com.hayeco.flipspaces.core.OpenOnPlugIn]).
         OPEN_ON_PLUG_IN(Section.WINDOWS_GLASSES),
@@ -182,7 +184,7 @@ object TrackpadMenu {
         Item.KEEPS_SCREEN_ON -> true
         Item.GAME_CONTROLLER -> !s.cover && (s.spaceActive || s.controllerMode != GameControllerMode.OFF)
         Item.TOUCH_SPOTS, Item.CLEAR_TOUCH_SPOTS -> !s.cover && s.controllerMode == GameControllerMode.TOUCH
-        Item.NEW_INSTANCE, Item.NEW_WINDOWS_CURVE -> true
+        Item.NEW_INSTANCE, Item.NEW_WINDOWS_CURVE, Item.IMMERSIVE_FLAT -> true
         Item.GLASSES_CHECK -> s.glassesKnown
         // Always: it matters most when the glasses are not plugged in yet.
         Item.OPEN_ON_PLUG_IN -> true

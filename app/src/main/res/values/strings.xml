@@ -328,6 +328,8 @@
     <string name="pad_new_windows_curve_percent">New windows curve: %1$d %%</string>
     <string name="pad_new_windows_size">New windows size: %1$d %%</string>
     <string name="pad_new_windows_distance">New windows distance: %1$s m</string>
+    <string name="pad_immersive_flat">Flat screen in Immersive</string>
+    <string name="pad_immersive_flat_subtitle">Immersive opens flat instead of curved</string>
     <string name="pad_smaller">Smaller</string>
     <string name="pad_bigger">Bigger</string>
     <!-- The ends of the curve slider -->

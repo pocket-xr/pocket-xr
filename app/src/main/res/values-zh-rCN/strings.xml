@@ -245,6 +245,8 @@
     <string name="pad_new_windows_curve_percent">新窗口弧度：%1$d %%</string>
     <string name="pad_new_windows_size">新窗口大小：%1$d %%</string>
     <string name="pad_new_windows_distance">新窗口距离：%1$s 米</string>
+    <string name="pad_immersive_flat">沉浸时使用平面屏幕</string>
+    <string name="pad_immersive_flat_subtitle">沉浸以平面打开，不再弯曲</string>
     <string name="pad_smaller">更小</string>
     <string name="pad_bigger">更大</string>
     <string name="pad_curve_flat">平面</string>

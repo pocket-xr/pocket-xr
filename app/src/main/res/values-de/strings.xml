@@ -252,6 +252,8 @@
     <string name="pad_new_windows_curve_percent">Krümmung neuer Fenster: %1$d %%</string>
     <string name="pad_new_windows_size">Größe neuer Fenster: %1$d %%</string>
     <string name="pad_new_windows_distance">Abstand neuer Fenster: %1$s m</string>
+    <string name="pad_immersive_flat">Flacher Bildschirm in Immersiv</string>
+    <string name="pad_immersive_flat_subtitle">Immersiv öffnet flach statt gekrümmt</string>
     <string name="pad_smaller">Kleiner</string>
     <string name="pad_bigger">Größer</string>
     <string name="pad_curve_flat">Flach</string>

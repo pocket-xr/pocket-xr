@@ -26,22 +26,47 @@ class ImmersiveMode {
     private var cinema: SpacePanel? = null
     private var order: List<Int> = emptyList()
 
+    /** Unreleased: the view [enter] fitted the movie screen to, so [recurve] can fit it again. */
+    private var view = Triple(VIEW_W_DEG, VIEW_H_DEG, false)
+
     val active: Boolean get() = phase != Phase.IDLE
 
     /** 1.6.63: the movie screen's curve while active (for the log), else null. */
     val cinemaCurve: Float? get() = cinema?.curve
 
     /** Enters with [heroId]'s window from [layout], the cinema in front of [gazeYaw], [gazePitch]. False if it is not there. */
-    fun enter(layout: SpaceLayout, heroId: Int, gazeYaw: Float, gazePitch: Float, nowMs: Long, viewWDeg: Float = VIEW_W_DEG, viewHDeg: Float = VIEW_H_DEG, fixedView: Boolean = false): Boolean {
+    fun enter(layout: SpaceLayout, heroId: Int, gazeYaw: Float, gazePitch: Float, nowMs: Long, viewWDeg: Float = VIEW_W_DEG, viewHDeg: Float = VIEW_H_DEG, fixedView: Boolean = false, curve: Float = CINEMA_CURVE): Boolean {
         val hero = layout.panel(heroId) ?: return false
         this.heroId = heroId
         from = layout.panels.associateBy { it.id }
-        cinema = cinema(hero, gazeYaw, gazePitch, viewWDeg, viewHDeg, fixedView)
+        cinema = cinema(hero, gazeYaw, gazePitch, viewWDeg, viewHDeg, fixedView, curve)
+        view = Triple(viewWDeg, viewHDeg, fixedView)
         // The others leave nearest first from the hero outward, so the room empties away from it.
         order = layout.panels.filter { it.id != heroId }.sortedBy { abs(wrapDegrees(it.yawDeg - hero.yawDeg)) }.map { it.id }
         phase = Phase.ENTERING
         startMs = nowMs
         return true
+    }
+
+    /**
+     * Unreleased (John Davis, 23 Dec 2026): the movie screen fitted again with [curve], for the Menu's flat Immersive
+     * switch flipped while Immersive runs, so the change is seen at once. Where the window is now (it may have been moved)
+     * is kept. Returns the layout to show, or null when there is nothing to change yet: idle, leaving (the window is on its
+     * way back to its own curve), or still entering, whose motion then lands on the new screen by itself.
+     */
+    fun recurve(layout: SpaceLayout, curve: Float): SpaceLayout? {
+        if (phase != Phase.ENTERING && phase != Phase.ON) return null
+        val id = heroId ?: return null
+        val home = from[id] ?: return null
+        val old = cinema ?: return null
+        val (w, h, fixed) = view
+        val on = layout.panel(id)?.takeIf { phase == Phase.ON }
+        val next = cinema(home, old.yawDeg, old.pitchDeg, w, h, fixed, curve)
+            .copy(yawDeg = on?.yawDeg ?: old.yawDeg, pitchDeg = on?.pitchDeg ?: old.pitchDeg)
+        cinema = next
+        return on?.let {
+            layout.replace(it.copy(distanceM = next.distanceM, widthDeg = next.widthDeg, heightDeg = next.heightDeg, curve = next.curve))
+        }
     }
 
     fun exit(nowMs: Long) {
@@ -183,6 +208,13 @@ class ImmersiveMode {
          * window's own curve back. A first choice, untested on the glasses.
          */
         const val CINEMA_CURVE = 0.5f * PanelCurve.MAX
+
+        /**
+         * Unreleased (John Davis, 23 Dec 2026: "is there a way to have the bigger maximed screens have no curve ( without
+         * manually adjusting each time )"): the curve Immersive opens with, none with the Menu's flat switch on. Off by
+         * default, so Immersive stays as Mike asked for it.
+         */
+        fun openingCurve(flat: Boolean): Float = if (flat) 0f else CINEMA_CURVE
 
         /**
          * 1.6.63: how far past the height it is fitted to ([FIT], or Steady mode's [SteadyArrange.HEIGHT_FIT]) a curved

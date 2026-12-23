@@ -132,6 +132,13 @@ class TrackpadPrefs(context: Context) {
             prefs.edit().putFloat(KEY_NEW_DISTANCE, com.hayeco.flipspaces.core.spatial.NewWindowSize.distance(value)).apply()
         }
 
+    /** Unreleased (John Davis): Immersive opens flat ([com.hayeco.flipspaces.core.spatial.ImmersiveMode.openingCurve]). */
+    var immersiveFlat: Boolean
+        get() = prefs.getBoolean(KEY_IMMERSIVE_FLAT, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_IMMERSIVE_FLAT, value).apply()
+        }
+
     /** 0.5.19: the whole Space wrapped round the head as one cylinder. 0.5.36: retired, always off. */
     var wrap: Boolean
         get() = false
@@ -154,6 +161,7 @@ class TrackpadPrefs(context: Context) {
         com.hayeco.flipspaces.spatial.SpaceSession.curveDefault = curveDefault
         com.hayeco.flipspaces.spatial.SpaceSession.newWindowSize = newWindowSize
         com.hayeco.flipspaces.spatial.SpaceSession.newWindowDistance = newWindowDistance
+        com.hayeco.flipspaces.spatial.SpaceSession.immersiveFlat = immersiveFlat
         com.hayeco.flipspaces.spatial.SpaceSession.wrap = wrap
     }
 
@@ -184,6 +192,7 @@ class TrackpadPrefs(context: Context) {
         private const val KEY_CURVE = "CurveDefault"
         private const val KEY_NEW_SIZE = "NewWindowSize"
         private const val KEY_NEW_DISTANCE = "NewWindowDistance"
+        private const val KEY_IMMERSIVE_FLAT = "ImmersiveFlat"
         private const val KEY_WRAP = "CurveWrap"
         private const val KEY_NATIVE_BUFFER = "NativeBuffer"
         private const val KEY_GLASSES_SEEN = "GlassesSetupSeen"

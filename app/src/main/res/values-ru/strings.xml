@@ -266,6 +266,8 @@
     <string name="pad_new_windows_curve_percent">Изгиб новых окон: %1$d %%</string>
     <string name="pad_new_windows_size">Размер новых окон: %1$d %%</string>
     <string name="pad_new_windows_distance">Расстояние до новых окон: %1$s м</string>
+    <string name="pad_immersive_flat">Плоский экран в погружении</string>
+    <string name="pad_immersive_flat_subtitle">Погружение открывается плоским, а не изогнутым</string>
     <string name="pad_smaller">Меньше</string>
     <string name="pad_bigger">Больше</string>
     <string name="pad_curve_flat">Плоско</string>

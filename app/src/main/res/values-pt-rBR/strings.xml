@@ -259,6 +259,8 @@
     <string name="pad_new_windows_curve_percent">Curvatura de novas janelas: %1$d %%</string>
     <string name="pad_new_windows_size">Tamanho das novas janelas: %1$d %%</string>
     <string name="pad_new_windows_distance">Distância das novas janelas: %1$s m</string>
+    <string name="pad_immersive_flat">Tela plana no Imersivo</string>
+    <string name="pad_immersive_flat_subtitle">O Imersivo abre plano em vez de curvo</string>
     <string name="pad_smaller">Menores</string>
     <string name="pad_bigger">Maiores</string>
     <string name="pad_curve_flat">Plana</string>

@@ -259,6 +259,8 @@
     <string name="pad_new_windows_curve_percent">Courbure des nouvelles fenêtres : %1$d %%</string>
     <string name="pad_new_windows_size">Taille des nouvelles fenêtres : %1$d %%</string>
     <string name="pad_new_windows_distance">Distance des nouvelles fenêtres : %1$s m</string>
+    <string name="pad_immersive_flat">Écran plat en Immersif</string>
+    <string name="pad_immersive_flat_subtitle">Immersif s\'ouvre à plat au lieu d\'être courbé</string>
     <string name="pad_smaller">Plus petites</string>
     <string name="pad_bigger">Plus grandes</string>
     <string name="pad_curve_flat">Plate</string>

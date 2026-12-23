@@ -245,6 +245,8 @@
     <string name="pad_new_windows_curve_percent">새 창 곡률: %1$d %%</string>
     <string name="pad_new_windows_size">새 창 크기: %1$d %%</string>
     <string name="pad_new_windows_distance">새 창 거리: %1$s m</string>
+    <string name="pad_immersive_flat">몰입에서 평면 화면</string>
+    <string name="pad_immersive_flat_subtitle">몰입을 곡면 대신 평면으로 열어요</string>
     <string name="pad_smaller">작게</string>
     <string name="pad_bigger">크게</string>
     <string name="pad_curve_flat">평면</string>

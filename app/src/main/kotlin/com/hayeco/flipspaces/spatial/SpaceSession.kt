@@ -184,6 +184,9 @@ object SpaceSession {
     @Volatile var newWindowSize: Int = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_PERCENT
     @Volatile var newWindowDistance: Float = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_DISTANCE_M
 
+    /** Unreleased (John Davis): Immersive's screen is flat, from the trackpad's menu; read when it opens and while it runs. */
+    @Volatile var immersiveFlat: Boolean = false
+
     /** 0.5.19: the whole Space wrapped round Mike as one cylinder, from the trackpad's menu ([com.hayeco.flipspaces.core.spatial.SpaceWrap]). */
     @Volatile var wrap: Boolean = false
 

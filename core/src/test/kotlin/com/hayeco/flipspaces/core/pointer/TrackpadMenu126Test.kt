@@ -60,7 +60,7 @@ class TrackpadMenu126Test {
             assertFalse("$gone", gone in items)
         }
         // Settings stay, so they can be set before the Space opens.
-        for (kept in listOf(Item.PHONE_HOME, Item.SETTINGS, Item.LOCK_SCREENS, Item.PRESETS, Item.CURSOR_SPEED, Item.NEW_WINDOWS_CURVE, Item.HOW_TO, Item.RESET, Item.DEVELOPER)) {
+        for (kept in listOf(Item.PHONE_HOME, Item.SETTINGS, Item.LOCK_SCREENS, Item.PRESETS, Item.CURSOR_SPEED, Item.NEW_WINDOWS_CURVE, Item.IMMERSIVE_FLAT, Item.HOW_TO, Item.RESET, Item.DEVELOPER)) {
             assertTrue("$kept", kept in items)
         }
     }

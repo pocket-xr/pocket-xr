@@ -245,6 +245,8 @@
     <string name="pad_new_windows_curve_percent">新しいウィンドウのカーブ: %1$d %%</string>
     <string name="pad_new_windows_size">新しいウィンドウのサイズ: %1$d %%</string>
     <string name="pad_new_windows_distance">新しいウィンドウの距離: %1$s m</string>
+    <string name="pad_immersive_flat">イマーシブをフラットに</string>
+    <string name="pad_immersive_flat_subtitle">イマーシブをカーブさせず平らに開きます</string>
     <string name="pad_smaller">小さく</string>
     <string name="pad_bigger">大きく</string>
     <string name="pad_curve_flat">フラット</string>

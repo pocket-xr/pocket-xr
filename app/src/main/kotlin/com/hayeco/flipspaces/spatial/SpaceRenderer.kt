@@ -5001,6 +5001,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     /** 0.5.37 (Mike: an Immersive button): the movie screen motion and the room's dimming. */
     private val immersive = com.hayeco.flipspaces.core.spatial.ImmersiveMode()
 
+    /** Unreleased (John Davis): the flat switch as Immersive's screen was last fitted with ([SpaceSession.immersiveFlat]). */
+    private var immersiveFlat = false
+
     private fun immersivePressed(id: Int) {
         val now = SystemClock.uptimeMillis()
         if (immersive.active) {
@@ -5011,7 +5014,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             return
         }
         val (yaw, pitch) = gaze()
-        if (!immersive.enter(layout, id, yaw, pitch, now, frustum.horizontalFovDeg, frustum.verticalFovDeg, fixedView = ultrawide)) return
+        val flat = SpaceSession.immersiveFlat
+        val curve = com.hayeco.flipspaces.core.spatial.ImmersiveMode.openingCurve(flat)
+        if (!immersive.enter(layout, id, yaw, pitch, now, frustum.horizontalFovDeg, frustum.verticalFovDeg, fixedView = ultrawide, curve = curve)) return
+        immersiveFlat = flat
         controls.close()
         if (launcher.isOpen) setLauncherOpen(false, "Immersive")
         focus(id)
@@ -5040,6 +5046,12 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // The movie's window was closed: everything back at once.
             immersive.exit(now - 10_000L)
             GlassesDisplayControl.immersiveDim(false)
+        }
+        val flat = SpaceSession.immersiveFlat
+        if (immersive.active && flat != immersiveFlat) {
+            immersiveFlat = flat
+            immersive.recurve(layout, com.hayeco.flipspaces.core.spatial.ImmersiveMode.openingCurve(flat))?.let { setLayout(it, commit = true) }
+            Log.i(PANEL_TAG, "immersive: the movie screen ${if (flat) "flat" else "curved"} now (the Menu's switch)")
         }
         immersive.step(layout, now)?.let { setLayout(it.layout, it.commit) }
         pointer.hiddenPanels = if (!immersive.active) emptySet() else layout.panels.map { it.id }.filter { immersive.hidden(it, now) }.toSet()

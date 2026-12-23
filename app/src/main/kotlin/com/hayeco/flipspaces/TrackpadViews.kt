@@ -902,6 +902,10 @@ interface PadHost {
     fun newWindowSizeChosen(percent: Int)
     fun currentNewWindowDistance(): Float
     fun newWindowDistanceChosen(metres: Float)
+
+    /** Unreleased (John Davis): Immersive opens flat. */
+    fun immersiveFlatOn(): Boolean
+    fun immersiveFlatChosen(on: Boolean)
     fun currentWrap(): Boolean
     fun wrapChosen(on: Boolean)
 
@@ -2901,6 +2905,13 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // strongest ([com.hayeco.flipspaces.core.spatial.PanelCurve.MAX]).
             // 1.6.61 (issue 12): and their size and distance, saved, so each new window need not be resized.
             MenuItem.NEW_WINDOWS_CURVE -> listOf(curveRow(), newSizeRow(), newDistanceRow())
+            MenuItem.IMMERSIVE_FLAT -> {
+                val flat = host.immersiveFlatOn()
+                listOf(row(R.drawable.ic_cover_view, c.getString(R.string.pad_immersive_flat), tick = flat, subtitle = c.getString(R.string.pad_immersive_flat_subtitle)) {
+                    host.immersiveFlatChosen(!flat)
+                    buildDrawer()
+                })
+            }
             // 1.1.9 (issue 31), 1.1.16 (issue 12): the glasses' own settings the Space needs, with the head turn check.
             MenuItem.GLASSES_CHECK -> listOf(row(R.drawable.ic_usage_intro, c.getString(R.string.pad_glasses_check_row), subtitle = c.getString(R.string.pad_glasses_check_subtitle)) {
                 closeDrawer()

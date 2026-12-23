@@ -1278,6 +1278,7 @@ open class TrackpadActivity : Activity(), PadHost {
         prefs.curveDefault = 0f
         prefs.newWindowSize = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_PERCENT
         prefs.newWindowDistance = com.hayeco.flipspaces.core.spatial.NewWindowSize.DEFAULT_DISTANCE_M
+        prefs.immersiveFlat = false
         prefs.applyCurve()
         followChosen(FollowMode.BODY_ANCHOR)
         Log.i(TAG, "trackpad settings reset to Pocket XR's defaults (the Menu)")
@@ -1895,6 +1896,14 @@ open class TrackpadActivity : Activity(), PadHost {
         prefs.newWindowDistance = metres
         prefs.applyCurve()
         Log.i(TAG, "new windows open %s m away".format(java.util.Locale.ROOT, com.hayeco.flipspaces.core.spatial.NewWindowSize.distanceText(prefs.newWindowDistance)))
+    }
+
+    override fun immersiveFlatOn(): Boolean = prefs.immersiveFlat
+
+    override fun immersiveFlatChosen(on: Boolean) {
+        prefs.immersiveFlat = on
+        prefs.applyCurve()
+        Log.i(TAG, "Immersive's screen is ${if (on) "flat" else "curved"} (the Menu)")
     }
 
     override fun currentWrap(): Boolean = prefs.wrap

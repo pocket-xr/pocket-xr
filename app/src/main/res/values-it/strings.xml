@@ -259,6 +259,8 @@
     <string name="pad_new_windows_curve_percent">Curvatura nuove finestre: %1$d %%</string>
     <string name="pad_new_windows_size">Dimensione delle nuove finestre: %1$d %%</string>
     <string name="pad_new_windows_distance">Distanza delle nuove finestre: %1$s m</string>
+    <string name="pad_immersive_flat">Schermo piatto in Immersivo</string>
+    <string name="pad_immersive_flat_subtitle">Immersivo si apre piatto invece che curvo</string>
     <string name="pad_smaller">Più piccole</string>
     <string name="pad_bigger">Più grandi</string>
     <string name="pad_curve_flat">Piatta</string>
