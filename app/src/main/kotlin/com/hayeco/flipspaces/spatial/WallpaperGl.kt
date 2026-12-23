@@ -3,6 +3,7 @@ package com.hayeco.flipspaces.spatial
 import android.opengl.GLES30
 import android.opengl.GLUtils
 import com.hayeco.flipspaces.core.spatial.Mat4
+import com.hayeco.flipspaces.core.spatial.Vec3
 import com.hayeco.flipspaces.core.spatial.Wallpaper
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -15,10 +16,12 @@ import java.nio.ByteOrder
  * other draw.
  *
  * Unreleased: a scene of Pocket XR's own is drawn by its shader ([Wallpaper.Live]) at the glasses' own pixels. Once, its
- * skylines are baked into a strip and its soft parts into a picture round the sphere, a band of rows a frame; then every
- * frame its live pass cuts the skylines, places the stars and moves what moves. Your picture is drawn as before.
+ * skylines are baked into a strip and what stays still into a picture round the sphere, a band of rows a frame. From then on
+ * the next picture of its living layer (clouds, aurora) is made a few rows a frame ([Wallpaper.LivingLayer]), and every
+ * frame its live pass puts them together with what is near and what moves. Your picture is drawn as before.
  *
- * GL thread only. [WallpaperLoader] reads or decodes off it; [draw] uploads what it made on the next frame.
+ * GL thread only. [WallpaperLoader] reads or decodes off it; [prepare] uploads what it made on the next frame and does the
+ * frame's baking, before the frame waits for its late pose; [draw] only draws.
  */
 class WallpaperGl {
     private var sky = 0
@@ -33,12 +36,21 @@ class WallpaperGl {
     private var bakedRows = 0
     private var bakeStartMs = 0L
     private var noiseTex = 0
-    private var startMs = 0L
+    private var livingProg = 0
+    private var livingTex = 0
+    private var bakeUtime = -1
+
+    /** The living layer's timetable and the scene's clock; when [prepare] last moved it, and when the scene first showed. */
+    private var living: Wallpaper.LivingLayer? = null
+    private var steppedMs = 0L
+    private var shownMs = 0L
     private var lUinvTop = -1
     private var lUinvBottom = -1
     private var lUrowBlend = -1
     private var lUgain = -1
     private var lUtime = -1
+    private var lUlive = -1
+    private var lUeye = -1
 
     // Sky uniforms.
     private var uInvTop = -1
@@ -75,24 +87,63 @@ class WallpaperGl {
         ridgeTex = 0
         bakeFbo = 0
         noiseTex = 0
-        startMs = android.os.SystemClock.uptimeMillis()
+        livingProg = 0
+        livingTex = 0
+        living = null
         shown = null
     }
 
     /**
-     * One eye's wallpaper, before its windows. [projection] is the eye's (cropped as it is placed), [view] and
-     * [viewBottom] the head's at the top and bottom row (null: one pose for the whole eye).
+     * Once a frame, before the eyes are drawn and before the frame sleeps until its late pose, so none of this is in the
+     * time from the pose to the glasses: a new wallpaper uploaded, or the frame's band of baking. [moving] false holds a
+     * scene still whatever its Motion switch says (the phone is too hot).
      */
-    fun draw(projection: Mat4, view: Mat4, viewBottom: Mat4?, turn: Mat4? = null) {
+    fun prepare(moving: Boolean) {
         val loaded = WallpaperLoader.loaded
         if (loaded !== shown) upload(loaded)
+        val l = shown as? WallpaperLoader.Loaded.Painted ?: return
+        val clock = living ?: return
+        if (liveProg == 0) return
+        val now = android.os.SystemClock.uptimeMillis()
+        val dt = (now - steppedMs) / 1000f
+        steppedMs = now
+        if (bakedRows < Wallpaper.Live.SKY_H) {
+            val rows = minOf(Wallpaper.Live.BAKE_ROWS, Wallpaper.Live.SKY_H - bakedRows)
+            bake(bakeSkyProg, Wallpaper.Live.SKY_W, Wallpaper.Live.SKY_H, bakedRows, rows, skyReadable = false) {
+                GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, skyTex, 0)
+            }
+            bakedRows += rows
+            return
+        }
+        val wasReady = clock.ready
+        clock.step(dt, moving && l.motion)?.let { b ->
+            bake(livingProg, Wallpaper.Live.LIVING_W, Wallpaper.Live.LIVING_H, b.row, b.count, skyReadable = true) {
+                GLES30.glFramebufferTextureLayer(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, livingTex, 0, b.layer)
+                GLES30.glUniform1f(bakeUtime, b.timeS)
+            }
+        }
+        if (shownMs == 0L && clock.ready) {
+            shownMs = now
+            val err = GLES30.glGetError()
+            line = shown?.line + "; ready in ${now - bakeStartMs} ms (still ${Wallpaper.Live.SKY_W}x${Wallpaper.Live.SKY_H}" +
+                (if (wasReady) ")" else ", living ${Wallpaper.Live.LIVING_W}x${Wallpaper.Live.LIVING_H} every ${l.scene.livingS} s)") +
+                if (err != GLES30.GL_NO_ERROR) ", GL error 0x${Integer.toHexString(err)}" else ""
+        }
+    }
+
+    /**
+     * One eye's wallpaper, before its windows. [projection] is the eye's (cropped as it is placed), [view] and
+     * [viewBottom] the head's at the top and bottom row (null: one pose for the whole eye), [eye] this eye's offset from the
+     * head's middle: what is near in a scene is drawn from there ([Wallpaper.Live.eyeAt]).
+     */
+    fun draw(projection: Mat4, view: Mat4, viewBottom: Mat4?, turn: Mat4? = null, eye: Vec3 = Vec3.ZERO) {
         val l = shown ?: return
         if (l is WallpaperLoader.Loaded.None) return
         // Unreleased (Crr66): the wallpaper turned around you ([Wallpaper.turn]).
         val top = projection * turnOnly(view).let { if (turn == null) it else it * turn }
         val bottom = viewBottom?.let { b -> projection * turnOnly(b).let { if (turn == null) it else it * turn } }
         if (l is WallpaperLoader.Loaded.Painted) {
-            drawLive(l, top, bottom)
+            drawLive(l, top, bottom, Wallpaper.Live.eyeAt(if (turn == null) view else view * turn, eye))
             return
         }
         if (texture == 0) return
@@ -113,14 +164,13 @@ class WallpaperGl {
         GlKit.drawQuad()
     }
 
-    /** A scene of Pocket XR's own: a band of its picture baked if it is not done yet, else its live pass over the eye. */
-    private fun drawLive(l: WallpaperLoader.Loaded.Painted, top: Mat4, bottom: Mat4?) {
-        if (liveProg == 0) return
-        if (bakedRows < Wallpaper.Live.SKY_H) {
-            bakeBand()
-            return
-        }
+    /** A scene of Pocket XR's own: its live pass over the eye, once its pictures are ready, coming up out of the dark. */
+    private fun drawLive(l: WallpaperLoader.Loaded.Painted, top: Mat4, bottom: Mat4?, eye: FloatArray) {
+        val clock = living ?: return
+        if (liveProg == 0 || shownMs == 0L) return
         GLES30.glUseProgram(liveProg)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE3)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D_ARRAY, livingTex)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, noiseTex)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
@@ -130,45 +180,48 @@ class WallpaperGl {
         GLES30.glUniformMatrix4fv(lUinvTop, 1, false, top.inverse().m, 0)
         GLES30.glUniformMatrix4fv(lUinvBottom, 1, false, (bottom ?: top).inverse().m, 0)
         GLES30.glUniform1f(lUrowBlend, if (bottom != null) 1f else 0f)
-        GLES30.glUniform1f(lUgain, l.gain)
-        GLES30.glUniform1f(lUtime, Wallpaper.Live.time(android.os.SystemClock.uptimeMillis() - startMs, l.motion))
+        val up = ((android.os.SystemClock.uptimeMillis() - shownMs) / 1000f / Wallpaper.Live.FADE_S).coerceIn(0f, 1f)
+        GLES30.glUniform1f(lUgain, l.gain * up * up * (3f - 2f * up))
+        GLES30.glUniform1f(lUtime, clock.timeS)
+        GLES30.glUniform4f(lUlive, clock.firstLayer.toFloat(), clock.secondLayer.toFloat(), clock.blend, clock.spacingS)
+        GLES30.glUniform3f(lUeye, eye[0], eye[1], eye[2])
         GlKit.drawQuad()
     }
 
     /**
-     * The next [Wallpaper.Live.BAKE_ROWS] rows of the scene's picture, drawn into it with its own framebuffer; the eye's
-     * framebuffer, viewport, blending and scissor are put back as they were.
+     * [rows] rows from [first] of a [w] by [h] picture drawn by [prog] into what [attach] puts on the bake's framebuffer; the
+     * framebuffer, viewport, blending and scissor are put back as they were. The scissor keeps a tiling GPU to those rows.
      */
-    private fun bakeBand() {
+    private inline fun bake(prog: Int, w: Int, h: Int, first: Int, rows: Int, skyReadable: Boolean, attach: () -> Unit) {
         val fb = IntArray(1).also { GLES30.glGetIntegerv(GLES30.GL_DRAW_FRAMEBUFFER_BINDING, it, 0) }[0]
         val vp = IntArray(4).also { GLES30.glGetIntegerv(GLES30.GL_VIEWPORT, it, 0) }
+        val box = IntArray(4).also { GLES30.glGetIntegerv(GLES30.GL_SCISSOR_BOX, it, 0) }
         val blend = GLES30.glIsEnabled(GLES30.GL_BLEND)
         val scissor = GLES30.glIsEnabled(GLES30.GL_SCISSOR_TEST)
         GLES30.glDisable(GLES30.GL_BLEND)
-        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+        GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, bakeFbo)
-        GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, skyTex, 0)
-        GLES30.glUseProgram(bakeSkyProg)
-        // The picture being drawn is bound to no unit the bake reads; the skylines are.
+        GLES30.glUseProgram(prog)
+        attach()
+        // The picture being drawn is bound to no unit the bake reads.
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE3)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D_ARRAY, 0)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, noiseTex)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ridgeTex)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
-        val rows = minOf(Wallpaper.Live.BAKE_ROWS, Wallpaper.Live.SKY_H - bakedRows)
-        GLES30.glViewport(0, bakedRows, Wallpaper.Live.SKY_W, rows)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, if (skyReadable) skyTex else 0)
+        // The band alone is the viewport: gl_FragCoord still counts from the picture's own corner.
+        GLES30.glViewport(0, first, w, rows)
+        GLES30.glScissor(0, first, w, rows)
         GlKit.drawQuad()
-        bakedRows += rows
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fb)
         GLES30.glViewport(vp[0], vp[1], vp[2], vp[3])
+        GLES30.glScissor(box[0], box[1], box[2], box[3])
         if (blend) GLES30.glEnable(GLES30.GL_BLEND)
-        if (scissor) GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
-        if (bakedRows >= Wallpaper.Live.SKY_H) {
-            val err = GLES30.glGetError()
-            line = shown?.line + "; baked ${Wallpaper.Live.SKY_W}x${Wallpaper.Live.SKY_H} in ${android.os.SystemClock.uptimeMillis() - bakeStartMs} ms" +
-                if (err != GLES30.GL_NO_ERROR) ", GL error 0x${Integer.toHexString(err)}" else ""
-        }
+        if (!scissor) GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
     }
 
     private fun upload(l: WallpaperLoader.Loaded?) {
@@ -231,7 +284,7 @@ class WallpaperGl {
 
     /**
      * [l]'s programs and textures: the live and bake programs compiled, the noise texture (once a context), the skyline
-     * strip baked at once, the picture made empty for [bakeBand] to fill. Returns the log line; on any failure the room
+     * strip baked at once, the pictures made empty for [prepare] to fill. Returns the log line; on any failure the room
      * shows instead, and the line says why.
      */
     private fun makeLive(l: WallpaperLoader.Loaded.Painted): String {
@@ -240,16 +293,25 @@ class WallpaperGl {
         return try {
             liveProg = link(src.liveVertex, src.live)
             bakeSkyProg = link(src.bakeVertex, src.bakeSky)
+            val every = l.scene.livingS
+            if (every > 0) livingProg = link(src.bakeVertex, src.bakeLiving)
             val ridgeProg = link(src.bakeVertex, src.bakeRidges)
-            for (p in listOf(liveProg, bakeSkyProg, ridgeProg)) {
+            for (p in listOf(liveProg, bakeSkyProg, livingProg, ridgeProg)) {
+                if (p == 0) continue
                 GLES30.glUseProgram(p)
                 GLES30.glUniform1i(GLES30.glGetUniformLocation(p, "uSky"), 0)
                 GLES30.glUniform1i(GLES30.glGetUniformLocation(p, "uRidges"), 1)
                 GLES30.glUniform1i(GLES30.glGetUniformLocation(p, "uNoise"), 2)
+                GLES30.glUniform1i(GLES30.glGetUniformLocation(p, "uLiving"), 3)
                 GLES30.glUniform1f(GLES30.glGetUniformLocation(p, "uTime"), 0f)
             }
             GLES30.glUseProgram(bakeSkyProg)
             GLES30.glUniform2f(GLES30.glGetUniformLocation(bakeSkyProg, "uSize"), Wallpaper.Live.SKY_W.toFloat(), Wallpaper.Live.SKY_H.toFloat())
+            if (every > 0) {
+                GLES30.glUseProgram(livingProg)
+                GLES30.glUniform2f(GLES30.glGetUniformLocation(livingProg, "uSize"), Wallpaper.Live.LIVING_W.toFloat(), Wallpaper.Live.LIVING_H.toFloat())
+                bakeUtime = GLES30.glGetUniformLocation(livingProg, "uTime")
+            }
             GLES30.glUseProgram(ridgeProg)
             GLES30.glUniform2f(GLES30.glGetUniformLocation(ridgeProg, "uSize"), Wallpaper.Live.RIDGE_W.toFloat(), 1f)
             lUinvTop = GLES30.glGetUniformLocation(liveProg, "uInvTop")
@@ -257,9 +319,14 @@ class WallpaperGl {
             lUrowBlend = GLES30.glGetUniformLocation(liveProg, "uRowBlend")
             lUgain = GLES30.glGetUniformLocation(liveProg, "uGain")
             lUtime = GLES30.glGetUniformLocation(liveProg, "uTime")
+            lUlive = GLES30.glGetUniformLocation(liveProg, "uLive")
+            lUeye = GLES30.glGetUniformLocation(liveProg, "uEye")
             if (noiseTex == 0) noiseTex = makeNoise()
             ridgeTex = floatTarget(Wallpaper.Live.RIDGE_W, 1)
             skyTex = floatTarget(Wallpaper.Live.SKY_W, Wallpaper.Live.SKY_H)
+            // A scene without a living layer still has the sampler: it gets one pixel, never read.
+            livingTex = if (every > 0) floatLayers(Wallpaper.Live.LIVING_W, Wallpaper.Live.LIVING_H) else floatLayers(1, 1)
+            living = Wallpaper.LivingLayer(every)
             bakeFbo = IntArray(1).also { GLES30.glGenFramebuffers(1, it, 0) }[0]
             // The skylines now (8192 pixels); the picture a band a frame from the next draw on.
             val fb = IntArray(1).also { GLES30.glGetIntegerv(GLES30.GL_DRAW_FRAMEBUFFER_BINDING, it, 0) }[0]
@@ -288,6 +355,8 @@ class WallpaperGl {
             check(err == GLES30.GL_NO_ERROR) { "GL error 0x${Integer.toHexString(err)}" }
             bakedRows = 0
             bakeStartMs = android.os.SystemClock.uptimeMillis()
+            steppedMs = bakeStartMs
+            shownMs = 0L
             "${l.line}; compiled in ${bakeStartMs - start} ms, baking"
         } catch (e: Exception) {
             freeLive()
@@ -305,6 +374,20 @@ class WallpaperGl {
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_REPEAT)
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+        return id
+    }
+
+    /** The living layer's pictures ([Wallpaper.Live.LIVING_LAYERS]), empty, filtered and wrapping left to right. */
+    private fun floatLayers(w: Int, h: Int): Int {
+        val id = IntArray(1).also { GLES30.glGenTextures(1, it, 0) }[0]
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE3)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D_ARRAY, id)
+        GLES30.glTexStorage3D(GLES30.GL_TEXTURE_2D_ARRAY, 1, GLES30.GL_RGBA16F, w, h, Wallpaper.Live.LIVING_LAYERS)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D_ARRAY, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D_ARRAY, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D_ARRAY, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_REPEAT)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D_ARRAY, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         return id
     }
 
@@ -330,7 +413,13 @@ class WallpaperGl {
 
     /** The scene's programs, textures and framebuffer gone (the noise texture stays for the next scene). */
     private fun freeLive() {
-        for (p in listOf(liveProg, bakeSkyProg)) if (p != 0) GLES30.glDeleteProgram(p)
+        for (p in listOf(liveProg, bakeSkyProg, livingProg)) if (p != 0) GLES30.glDeleteProgram(p)
+        livingProg = 0
+        living = null
+        shownMs = 0L
+        // Not GlKit.deleteTexture: that is for the app's 2D pictures.
+        if (livingTex != 0) GLES30.glDeleteTextures(1, intArrayOf(livingTex), 0)
+        livingTex = 0
         liveProg = 0
         bakeSkyProg = 0
         for (t in listOf(skyTex, ridgeTex)) if (t != 0) GlKit.deleteTexture(t)

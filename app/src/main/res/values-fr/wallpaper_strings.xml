@@ -9,6 +9,9 @@
     <string name="wallpaper_aurora">Aurore boréale</string>
     <string name="wallpaper_studio">Studio</string>
     <string name="wallpaper_ringed_planet">Planète à anneaux</string>
+    <string name="wallpaper_cloud_sea">Au-dessus des nuages</string>
+    <string name="wallpaper_moonlit_sea">Mer au clair de lune</string>
+    <string name="wallpaper_silk">Soie</string>
     <string name="wallpaper_picture">Votre image</string>
     <string name="wallpaper_brightness">Luminosité : %1$d %%</string>
     <string name="wallpaper_picture_width">Largeur de l\'image : %1$d°</string>

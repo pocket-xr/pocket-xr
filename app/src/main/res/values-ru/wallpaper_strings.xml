@@ -9,6 +9,9 @@
     <string name="wallpaper_aurora">Полярное сияние</string>
     <string name="wallpaper_studio">Студия</string>
     <string name="wallpaper_ringed_planet">Планета с кольцами</string>
+    <string name="wallpaper_cloud_sea">Над облаками</string>
+    <string name="wallpaper_moonlit_sea">Море в лунном свете</string>
+    <string name="wallpaper_silk">Шёлк</string>
     <string name="wallpaper_picture">Ваше изображение</string>
     <string name="wallpaper_brightness">Яркость: %1$d %%</string>
     <string name="wallpaper_picture_width">Ширина изображения: %1$d°</string>

@@ -1,9 +1,5 @@
 package com.hayeco.flipspaces.core.spatial
 
-import kotlin.math.PI
-import kotlin.math.asin
-import kotlin.math.atan2
-
 /**
  * 1.6.37 (Crr66: "Can the space have a wallpaper? So you have a virtual room"; Mike: "build it and make sure it's extremely
  * well made and designed"): what is drawn behind the windows. The glasses show only light, so black is the real room;
@@ -42,12 +38,32 @@ object Wallpaper {
          */
         RINGED_PLANET("ringed_planet"),
 
+        /** Unreleased (Mike: "a major massive revamp"): sunrise over a sea of cloud, a few peaks standing out of it. */
+        CLOUD_SEA("cloud_sea"),
+
+        /** Unreleased (the same): a full moon through drifting cloud over slow open water. */
+        MOONLIT_SEA("moonlit_sea"),
+
+        /** Unreleased (the same): sheets of coloured light folding slowly in the dark; no place, only movement. */
+        SILK("silk"),
+
         /** A picture of yours: a 360 panorama all around, any other picture as a big screen ahead. */
         PICTURE("picture"),
         ;
 
         /** One of Pocket XR's own scenes, drawn by its shader ([Live]). */
         val painted: Boolean get() = this != NONE && this != PICTURE
+
+        /**
+         * Unreleased: seconds between the pictures of the scene's living layer ([LivingLayer]); 0 for a scene without one.
+         * The aurora, silk and the ice plumes change faster than clouds do. tools/wallpaper-preview/living.json has the same.
+         */
+        val livingS: Int
+            get() = when (this) {
+                AURORA, SILK, RINGED_PLANET -> 2
+                NIGHT_SKY, DUSK, CLOUD_SEA, MOONLIT_SEA -> 4
+                else -> 0
+            }
 
         /** The scene's shader in the app's assets (wallpaper/<this>.glsl), null for none and your picture. */
         val shader: String? get() = if (painted) key else null
@@ -63,7 +79,7 @@ object Wallpaper {
             fun of(key: String?): Scene = entries.firstOrNull { it.key == key } ?: NONE
 
             /** The order the phone shows them in. */
-            val SHOWN = listOf(NONE, NIGHT_SKY, DUSK, AURORA, STUDIO, RINGED_PLANET, PICTURE)
+            val SHOWN = listOf(NONE, AURORA, CLOUD_SEA, NIGHT_SKY, MOONLIT_SEA, DUSK, RINGED_PLANET, SILK, STUDIO, PICTURE)
         }
     }
 
@@ -165,23 +181,50 @@ object Wallpaper {
     private fun turnLine(s: Settings): String = if (s.turnDeg == 0) "" else ", turned ${s.turnDeg} degrees"
 
     /**
-     * Unreleased: what the GPU needs to draw a scene of Pocket XR's own ([Scene.shader]). Each scene's shader gives three
-     * functions (see assets/wallpaper/common.glsl): bakeSky, drawn once into a [SKY_W] x [SKY_H] picture round the sphere
-     * (the soft, still parts); bakeRidges, drawn once into a [RIDGE_W] x 1 strip (up to four skylines); and live, drawn
-     * every frame at the glasses' own pixels (the sharp and moving parts: skylines cut at each pixel, stars, the aurora's
-     * rays). The live pass reads its noise from a small 3D texture ([noiseLattice]) instead of working it out from a hash,
-     * so it stays cheap enough to run behind the windows on every frame.
+     * What the GPU needs to draw a scene of Pocket XR's own ([Scene.shader]). Each scene's shader gives four functions (see
+     * assets/wallpaper/common.glsl): bakeRidges, drawn once into a [RIDGE_W] x 1 strip (skylines); bakeSky, drawn once into a
+     * [SKY_W] x [SKY_H] picture round the sphere (what stays still: mountains, the Milky Way); bakeLiving, drawn again and
+     * again a few rows a frame ([LivingLayer]); and live, drawn every frame at the glasses' own pixels.
+     *
+     * Unreleased (Mike: "a major massive revamp ... the most modern and latest design animation motion methods"): the living
+     * layer is new. Clouds and aurora marched through as real volumes cost far too much for every pixel of every frame, so
+     * each picture of them is made over seconds, and the live pass only reads two of them and moves them with the wind.
+     * Near things (water, ice, the Studio's walls, sparks) are now drawn from each eye's own place ([eyeAt]), so they have
+     * depth, and the pictures spend their rows near the horizon, where you look.
      */
     object Live {
-        /** The baked picture: 11 pixels a degree, enough for the soft parts (the glasses show about 32). */
-        const val SKY_W = 4096
-        const val SKY_H = 2048
+        /** The still picture: 17 pixels a degree across, about 25 a degree up and down at the horizon. */
+        const val SKY_W = 6144
+        const val SKY_H = 1344
+
+        /** A picture of the living layer (soft things, so fewer pixels), and how many there are: two shown, one being made. */
+        const val LIVING_W = 2560
+        const val LIVING_H = 1024
+        const val LIVING_LAYERS = 3
 
         /** The skyline strip: 23 samples a degree; the live pass cuts each skyline at the glasses' own pixels. */
         const val RIDGE_W = 8192
 
-        /** Rows of the picture baked a frame, so baking never holds a frame up for long. */
-        const val BAKE_ROWS = 128
+        /** Rows of the still picture baked a frame, so baking never holds a frame up for long: mountains are heavy. */
+        const val BAKE_ROWS = 16
+
+        /** How long the scene takes to come up out of the dark once it is ready, seconds. */
+        const val FADE_S = 0.9f
+
+        /** How far from the middle of a scene the head may be, metres: far enough for any lean, never under the water. */
+        const val EYE_MAX_M = 0.9f
+
+        /**
+         * This eye's place in the scene from [view] (the head's, with the wallpaper's level and turn in it) and the eye's
+         * [offset] from the head's middle: x, y and z in metres. The head's place is held within [EYE_MAX_M]; the eyes keep
+         * their distance from each other there, or near things would jump to infinity for whoever sits further off.
+         */
+        fun eyeAt(view: Mat4, offset: Vec3): FloatArray {
+            val inverse = view.inverse()
+            val head = inverse.transform(Vec3.ZERO)
+            val apart = inverse.transform(offset, 0f)
+            return FloatArray(3) { i -> (head[i].coerceIn(-EYE_MAX_M, EYE_MAX_M) + apart[i]).takeIf { it.isFinite() } ?: 0f }
+        }
 
         /** The noise texture's side: it wraps, as the shaders' lattice does (common.glsl, hashW). */
         const val NOISE = 64
@@ -192,13 +235,12 @@ object Wallpaper {
          */
         const val LOOP_S = 4096f
 
-        /** The shader's time at [elapsedMs] since the Space started; 0 (still) with Motion off. */
-        fun time(elapsedMs: Long, motion: Boolean): Float =
-            if (!motion) 0f else ((elapsedMs % (LOOP_S * 1000f).toLong()) / 1000f).coerceAtLeast(0.001f)
+        /** Where a scene's clock starts: a moment when every scene looks its best (and the phone's previews are made). */
+        const val START_S = 96f
 
         /**
-         * The least light a scene's broad areas have. The glasses show black as the real room, so darker than this would
-         * let the room show through and break the place the scene makes. Also the floor for the light round a picture.
+         * The least light round a picture of yours, of full. The glasses show black as the real room, so darker than this
+         * would let the room show through. (Pocket XR's own scenes have theirs in common.glsl, tone.)
          */
         const val FLOOR = 0.022f
 
@@ -230,12 +272,88 @@ object Wallpaper {
                 else -> (((exp shl 10) or (mant ushr 13)) + ((mant ushr 12) and 1)).toShort()
             }
         }
+    }
 
-        /** The equirectangular point (u, v, v 0 at the top) of the unit direction ([x], [y], [z]); x right, y up, z back. */
-        fun uv(x: Float, y: Float, z: Float): Pair<Float, Float> {
-            val yaw = atan2(x, -z)
-            val pitch = asin(y.coerceIn(-1f, 1f))
-            return Pair(yaw / (2f * PI.toFloat()) + 0.5f, 0.5f - pitch / PI.toFloat())
+    /**
+     * Unreleased: the timetable of a scene's living layer. Its pictures are of moments [everyS] seconds apart; the live pass
+     * fades from one to the next while the one after is made, a band of rows at a time. [step] once a frame gives the band
+     * to draw then, if any, and moves the scene's clock on. If the phone cannot keep up, the clock waits at the end of a
+     * fade for the next picture, so the scene slows down and never jumps. With [everyS] 0 there is only the clock.
+     */
+    class LivingLayer(private val everyS: Int, private val rows: Int = Live.LIVING_H) {
+        /** [count] rows from [row] of the picture for the moment [timeS], into layer [layer]. */
+        data class Band(val layer: Int, val timeS: Float, val row: Int, val count: Int)
+
+        /** The first moment shown, counted in pictures; the one being made; its rows done. */
+        private var first = if (everyS > 0) (Live.START_S / everyS).toInt() else 0
+        private var making = first
+        private var row = 0
+        private var owed = 0f
+        private var phaseS = if (everyS > 0) 0f else Live.START_S
+
+        /** Two pictures are there to fade between: the scene can be shown. */
+        val ready: Boolean get() = everyS == 0 || making >= first + 2
+
+        /** The scene's clock, seconds, looping every [Live.LOOP_S]. */
+        val timeS: Float get() = if (everyS == 0) phaseS % Live.LOOP_S else (first % loop()) * everyS + phaseS
+
+        /** For the live pass: the two layers shown, how far from the first to the second, seconds between them. */
+        val firstLayer: Int get() = first % Live.LIVING_LAYERS
+        val secondLayer: Int get() = (first + 1) % Live.LIVING_LAYERS
+        val blend: Float get() = if (everyS == 0) 0f else (phaseS / everyS).coerceIn(0f, 1f)
+        val spacingS: Float get() = maxOf(everyS, 1).toFloat()
+
+        private fun loop() = (Live.LOOP_S / everyS).toInt()
+
+        /** A frame [dtS] seconds after the last; [moving] false holds the scene still (Motion off, or the phone too hot). */
+        fun step(dtS: Float, moving: Boolean): Band? {
+            val dt = if (moving && dtS.isFinite()) dtS.coerceIn(0f, MAX_STEP_S) else 0f
+            if (everyS == 0) {
+                phaseS = (phaseS + dt) % Live.LOOP_S
+                return null
+            }
+            if (!ready) return band(FIRST_ROWS)
+            phaseS += dt
+            if (phaseS >= everyS) {
+                if (making >= first + 3) {
+                    first++
+                    phaseS -= everyS
+                } else {
+                    phaseS = everyS.toFloat()
+                }
+            }
+            if (making >= first + 3) {
+                owed = 0f
+                return null
+            }
+            // A little faster than needed, so the next picture is there before the fade ends.
+            owed = minOf(owed + rows * dt / everyS * AHEAD, FIRST_ROWS.toFloat())
+            if (owed < LEAST_ROWS) return null
+            val n = owed.toInt()
+            owed -= n
+            return band(n)
+        }
+
+        private fun band(most: Int): Band {
+            val b = Band(making % Live.LIVING_LAYERS, ((making % loop()) * everyS).toFloat(), row, minOf(most, rows - row))
+            row += b.count
+            if (row >= rows) {
+                row = 0
+                making++
+            }
+            return b
+        }
+
+        companion object {
+            /** Rows a frame while the first two pictures are made and nothing is shown yet, and the most at any time. */
+            const val FIRST_ROWS = 32
+
+            /** Rows are saved up to at least this many, as each band costs the GPU a change of target. */
+            const val LEAST_ROWS = 8
+            private const val AHEAD = 1.15f
+
+            /** A longer gap between frames than this (the Space was hidden) does not move the scene on by all of it. */
+            private const val MAX_STEP_S = 0.1f
         }
     }
 }

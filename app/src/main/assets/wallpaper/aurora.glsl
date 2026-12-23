@@ -1,82 +1,118 @@
-// Aurora: the northern lights over snowy mountains and a still lake that mirrors them.
+// Aurora: curtains of northern lights, marched as real volumes 100 to 300 km up, over snowy mountains and a frozen
+// lake that mirrors them, with fine snow drifting past.
 
-vec4 bakeRidges(float az) {
-  float far = 0.012 + 0.16 * ridgedH(ring(az, 3.0, 3.0), 9);
-  float near = -0.035 + 0.115 * ridgedH(ring(az, 5.0, 11.0), 9);
-  return vec4(far, near, 0.0, 0.0);
-}
+Land land() { return Land(vec2(3.1, 41.7), 1.9, 0.17, 6.0, 10.0, 60.0, 0.004); }
 
-// The far range's face (snow in gullies, dark rock, lit a little by the aurora) everywhere, and the near range's shade in
-// alpha: drawn past their skylines so the live pass can cut them sharp.
+vec4 bakeRidges(float az) { return vec4(max(skyline(land(), az), 0.002), 0.0, 0.0, 0.0); }
+
+const vec3 GLOW_FROM = vec3(0.25, 0.75, -0.61);   // the middle of the lights: what the snow is lit by
+
+// The mountains: snow on what is flat enough to hold it, rock where it is steep, lit by the aurora overhead.
 vec4 bakeSky(vec3 d) {
-  float az = azOf(d);
-  vec4 r = bakeRidges(az);
+  Land l = land();
+  float ridge = texture(uRidges, vec2(azOf(d) / TAU + 0.5, 0.5)).r;
+  if (d.y < -0.01 || d.y > sin(ridge) + 0.012) return vec4(0.0);
+  d = underSkyline(vec3(d.x, max(d.y, 0.0), d.z), ridge);
+  float r = landHit(l, d);
+  if (r < 0.0) return vec4(0.002, 0.005, 0.006, 1.0);
+  vec2 p = normalize(d.xz) * r;
+  vec3 n = landNormal(l, p, r);
+  float h = landAt(l, p, 7);
+  float grit = fbmH(vec3(p * 26.0, h * 30.0), 4);
+  float snow = sm(0.40, 0.62, n.y + (grit - 0.5) * 0.35 + 0.12 * sm(0.2, 1.2, h));
+  vec3 albedo = mix(vec3(0.05, 0.055, 0.065) * (0.6 + 0.8 * grit), vec3(0.72, 0.82, 0.92), snow);
+  float key = max(dot(n, normalize(GLOW_FROM)), 0.0);
+  float side = max(dot(n, normalize(vec3(-0.8, 0.45, 0.4))), 0.0);
+  vec3 light = vec3(0.034, 0.092, 0.070) * key * key + vec3(0.030, 0.045, 0.085) * side + vec3(0.008, 0.014, 0.022) * (0.5 + 0.5 * n.y);
+  vec3 c = albedo * light;
+  float haze = 1.0 - exp(-r / 60.0);
+  return vec4(mix(c, vec3(0.010, 0.030, 0.030), haze), 1.0);
+}
+
+// Where the curtains stand, seen from above (units of 100 km): long bands, folded over and over by slow swirls. Returns
+// how strongly the sky glows over q, sharp on the curtain's near side, and in ray where along the curtain q is.
+float curtains(vec2 q, float t) {
+  float z1 = t * cellsPerLoop(192.0), z2 = t * cellsPerLoop(448.0);
+  vec2 w = vec2(noiseT(vec3(q * 0.42 + 3.0, z1)), noiseT(vec3(q * 0.42 + 31.0, z1))) - 0.5;
+  vec2 s = vec2(noiseT(vec3(q * 1.5 + 11.0, z2)), noiseT(vec3(q * 1.5 + 47.0, z2))) - 0.5;
+  vec2 u = q + w * vec2(2.6, 4.2) + s * vec2(0.5, 0.9);
+  float sum = 0.0;
+  for (int i = 0; i < 4; i++) {
+    float at = i == 0 ? -1.75 : (i == 1 ? -3.0 : (i == 2 ? 0.35 : -5.2));
+    float off = u.y - at + 0.22 * float(i);
+    float edge = off > 0.0 ? exp(-off * 9.0) : exp(off * 22.0);
+    // Along the curtain: broad bright and dark stretches, then the fine rays.
+    float along = u.x + s.y * 0.8 + float(i) * 13.0;
+    float patches = sm(0.25, 0.72, noiseT(vec3(along * 0.55, float(i) * 5.0, z2)));
+    float fine = noiseT(vec3(along * 6.5, 3.0 + float(i), t * cellsPerLoop(1536.0)));
+    float finer = noiseT(vec3(along * 13.0, 9.0 + float(i), t * cellsPerLoop(2560.0)));
+    sum += edge * (0.12 + patches) * (0.06 + 2.3 * fine * fine * fine + 1.6 * finer * finer * fine) * (i == 2 ? 0.45 : 1.0);
+  }
+  return sum;
+}
+
+vec4 bakeLiving(vec3 d, float t) {
+  if (d.y < 0.03) return vec4(0.0);
+  vec3 o = vec3(0.0);
+  const int N = 128;
+  float start = hash(vec3(gl_FragCoord.xy, 3.0));
+  float before = 0.0;
+  for (int i = 0; i < N; i++) {
+    // Steps close together at the bottom, where the curtain's hem is sharp.
+    float f = (float(i) + start) / float(N);
+    float h = 1.0 + 2.6 * f * f;
+    float dh = 5.2 * f / float(N) + 0.0006;
+    float up = h - 1.0;
+    float dens = curtains(d.xz / d.y * h, t);
+    // What glows at each height: a thin crimson hem, oxygen's green, then its red mixed with violet, thinning out.
+    vec3 c = vec3(1.0, 0.16, 0.42) * exp(-pow((up - 0.015) / 0.030, 2.0)) * 0.55
+      + vec3(0.10, 1.0, 0.42) * sm(0.0, 0.07, up) * exp(-up * 3.4) * 1.25
+      + vec3(0.42, 0.16, 0.95) * sm(0.15, 0.8, up) * exp(-up * 1.35) * 0.62
+      + vec3(0.9, 0.10, 0.30) * sm(0.7, 1.6, up) * exp(-up * 1.1) * 0.25;
+    o += c * dens * dh / max(d.y, 0.12);
+  }
+  float low = sm(0.03, 0.16, d.y);
+  return vec4(o * 4.6 * low, 1.0);
+}
+
+vec3 above(vec3 d, float pix, float starGain) {
   float y = max(d.y, 0.0);
-  float rel = clamp(y / max(r.x, 1e-3), 0.0, 1.2);          // 0 at the foot, 1 at the crest
-  vec3 rock = mix(vec3(0.04, 0.055, 0.07), vec3(0.06, 0.08, 0.095), rel);
-  // Gullies: streaks down the slopes, snow lying in them, more of it higher up.
-  float gully = fbmH(vec3(cos(az) * 120.0, sin(az) * 120.0, y * 70.0), 6);
-  float patchy = fbmH(vec3(cos(az) * 70.0, sin(az) * 70.0, y * 60.0), 4);
-  float snow = sm(0.46, 0.5, rel * 0.55 + patchy * 0.25 + (gully - 0.5) * 0.3 + 0.02);
-  vec3 face = mix(rock, mix(vec3(0.11, 0.18, 0.18), vec3(0.17, 0.27, 0.25), rel), snow * sm(0.2, 0.45, rel));
-  face *= (0.75 + 0.25 * sm(0.3, 0.7, fbmH(vec3(cos(az) * 20.0, sin(az) * 20.0, y * 8.0), 3))) * (0.85 + 0.3 * (gully - 0.5));   // light, shade, gullies
-  float near = 0.03 + 0.012 * fbmH(vec3(cos(az) * 300.0, sin(az) * 300.0, y * 40.0), 5);
-  return vec4(face, near);
-}
-
-float curtainBase(float az, float t, float lift) {
-  return lift + 0.05 * sin(az * 2.0 + 1.3 + t * turnsPerLoop(9.0)) + 0.06 * fbmT(ring(az, 3.0, 2.0 + lift * 7.0 + t * cellsPerLoop(4.0)), 3)
-    + 0.03 * fbmT(ring(az, 9.0, 5.0 + lift * 3.0 + t * cellsPerLoop(16.0)), 2) + 0.008 * fbmT(ring(az, 30.0, 1.0 + t * cellsPerLoop(32.0)), 2);
-}
-
-// One curtain: a bright, sharp lower edge that wavers, fine rays rising from it, green into violet at the top.
-vec3 curtain(float az, float y, float t, float lift, float strength) {
-  float h = y - curtainBase(az, t, lift);
-  if (h < -0.1 || h > 1.2) return vec3(0.0);
-  float edge = sm(-0.0025, 0.001, h) * (1.0 + 0.8 * exp(-h * 60.0)) + (h < 0.0 ? 0.15 * exp(h * 50.0) : 0.0);
-  float body = exp(-max(h, 0.0) * 2.4);
-  float rr = fbmT(ring(az, 70.0, lift * 31.0 + t * cellsPerLoop(640.0)), 4);
-  float rays = 0.15 + 1.7 * rr * rr;
-  float fold = 0.3 + 0.7 * sm(0.3, 0.75, fbmT(ring(az, 4.5, 9.0 + lift * 13.0 + t * cellsPerLoop(64.0)), 3));
-  float a = edge * body * rays * fold * strength;
-  vec3 c = mix(vec3(0.30, 1.0, 0.56), vec3(0.58, 0.26, 0.80), sm(0.04, 0.45, h));
-  c = mix(c, vec3(1.0, 0.40, 0.60), (1.0 - sm(-0.01, 0.002, h)) * 0.7);   // a pink lower fringe
-  return c * a;
-}
-
-// The sky above the mountains: night, the aurora and stars.
-vec3 auroraSky(vec3 d, float pix, float starGain) {
-  float y = d.y;
-  float az = azOf(d);
-  float t = uTime;
-  vec3 o = mix(vec3(0.075, 0.12, 0.15), vec3(0.02, 0.032, 0.075), sm(0.0, 0.6, y));
-  float facing = sm(-0.8, 0.3, cos(az - 0.25));
-  o += vec3(0.05, 0.16, 0.10) * facing * exp(-max(y, 0.0) * 5.0) * 0.6;   // the aurora's glow low in the sky
-  vec3 a = curtain(az, y, t, 0.13, 0.85 * facing) + curtain(az + 0.7, y, t, 0.24, 0.5 * facing);
-  o += a * 0.85;
+  vec3 o = mix(vec3(0.010, 0.026, 0.034), vec3(0.0022, 0.0045, 0.013), sm(0.0, 0.55, y));
+  vec3 a = living(d).rgb;
+  o += a + vec3(0.004, 0.022, 0.013) * exp(-y * 5.0);
   float lum = dot(a, vec3(0.3, 0.6, 0.1));
-  o += stars(d, 300.0, 0.05, starGain, pix, 0.25) * sm(0.0, 0.2, y) * (1.0 - 0.8 * min(lum * 2.0, 1.0));
-  return o;
-}
-
-vec3 auroraAbove(vec3 d, float pix, float starGain) {
-  vec3 o = auroraSky(d, pix, starGain);
-  vec4 r = ridges(azOf(d));
-  vec4 b = sky(d);
-  o = mix(o, b.rgb, below(d.y, r.x, pix));
-  // The near range, with a thin green rim of aurora light along its crest.
-  vec3 near = vec3(b.a * 0.95, b.a * 1.2, b.a * 1.5) + vec3(0.03, 0.10, 0.06) * exp(-max(r.y - d.y, 0.0) / 0.0025);
-  o = mix(o, near, below(d.y, r.y, pix));
+  vec3 st = stars(d, 260.0, 0.022, 1.0, pix, 0.35) + stars(d.zxy, 620.0, 0.03, 0.22, pix, 0.0);
+  o += st * starGain * sm(0.02, 0.2, y) / (1.0 + lum * 14.0);
+  float ridge = ridges(azOf(d)).r;
+  if (d.y < sin(ridge) + 0.01) o = mix(o, sky(d).rgb, below(d.y, sin(ridge), pix));
   return o;
 }
 
 vec3 live(vec3 d, float pix) {
-  if (d.y >= 0.0) return auroraAbove(d, pix, 0.85);
-  // The lake: the scene mirrored, darker, a slow ripple; a dark line of shore at the far edge.
-  float dist = 1.6 / max(-d.y, 1e-3);
-  vec2 p = d.xz * dist;
-  float rip = (noiseT(vec3(p * 1.5, uTime * cellsPerLoop(1600.0))) - 0.5) * 0.004 * sm(0.0, 0.25, -d.y);
-  vec3 m = normalize(vec3(d.x, -d.y + rip, d.z));
-  vec3 o = auroraAbove(m, pix, 0.5) * 0.62 + vec3(0.008, 0.012, 0.016);
-  return mix(vec3(0.02, 0.026, 0.032), o, 1.0 - sm(-0.004, -0.0005, d.y));
+  vec3 o;
+  if (d.y >= 0.0) o = above(d, pix, 1.0);
+  else {
+    // The lake: black ice you could walk on, a few metres below you, swept clear in places and dusted with snow in others.
+    float h = 3.2 + uEye.y;
+    float t = h / max(-d.y, 0.0015);
+    vec2 p = uEye.xz + d.xz * t;
+    float foot = pix * t / max(-d.y, 0.02);
+    vec2 lean = ripple(p, 5.0, foot, 0.0, 3) * 0.020;
+    vec3 m = normalize(vec3(d.x + lean.x, -d.y, d.z + lean.y));
+    float fres = 0.34 + 0.60 * pow(1.0 + d.y, 5.0);
+    o = above(m, pix, 0.5) * fres * vec3(0.85, 0.95, 1.0) + vec3(0.0006, 0.0022, 0.0032);
+    // Snow blown across the ice in long soft drifts, catching the light of the sky.
+    float drift = mix(fbmT(vec3(p * vec2(0.045, 0.11), 7.0), 4), 0.45, sm(0.1, 1.2, foot * 0.4));
+    float snow = sm(0.52, 0.66, drift + 0.05 * (noiseT(vec3(p * 1.7, 2.0)) - 0.5) * (1.0 - sm(0.2, 0.8, foot * 1.7)));
+    vec3 lit = vec3(0.006, 0.030, 0.021) + living(vec3(0.25, 0.75, -0.61)).rgb * 0.05;
+    o = mix(o, lit, snow * 0.55 * (1.0 - 0.6 * sm(60.0, 500.0, t)));
+    // Fine cracks, deep in the ice, only near enough to be seen.
+    float crack = abs(noiseT(vec3(p * 0.21, 40.0)) + 0.5 * noiseT(vec3(p * 0.9, 44.0)) + 0.2 * noiseT(vec3(p * 4.1, 48.0)) - 0.85);
+    o += vec3(0.006, 0.022, 0.020) * (1.0 - sm(0.0, 0.004 + foot * 0.4, crack)) * (1.0 - snow) * (1.0 - sm(15.0, 60.0, t));
+    // Far off the ice runs into the foot of the mountains without an edge.
+    o = mix(o, sky(vec3(d.x, 0.003, d.z)).rgb * 0.9, exp(d.y * 160.0));
+  }
+  // Snow in the air, near and far.
+  float f = sparks(d, 7.0, 34.0, 0.10, 0.007, vec3(0.05, 0.16, 0.03), 0.3, pix) + sparks(d, 13.0, 52.0, 0.12, 0.009, vec3(0.08, 0.2, 0.02), 0.3, pix) * 0.7;
+  return o + vec3(0.30, 0.55, 0.50) * f * 0.5;
 }

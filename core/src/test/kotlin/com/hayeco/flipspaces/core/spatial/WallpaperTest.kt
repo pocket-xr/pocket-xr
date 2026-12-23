@@ -45,12 +45,91 @@ class WallpaperTest {
         assertEquals("wallpaper: none (the room through the glasses)", Wallpaper.line(Wallpaper.Settings()))
     }
 
-    @Test fun timeLoopsAndHoldsStillWithMotionOff() {
-        assertEquals(0f, Wallpaper.Live.time(123_456L, motion = false), 0f)
-        assertEquals(12.5f, Wallpaper.Live.time(12_500L, motion = true), 1e-4f)
-        // Once round the loop it starts again; never exactly 0, which means still.
-        assertEquals(1f, Wallpaper.Live.time(4_097_000L, motion = true), 1e-3f)
-        assertTrue(Wallpaper.Live.time(0L, motion = true) > 0f)
+    /** Runs [l] for [seconds] at [fps], checking every frame; returns the most rows drawn in one frame once it shows. */
+    private fun run(l: Wallpaper.LivingLayer, seconds: Float, fps: Int): Int {
+        val made = HashMap<Int, Float>()
+        var most = 0
+        var last = l.timeS
+        repeat((seconds * fps).toInt()) {
+            val shown = l.ready
+            val b = l.step(1f / fps, moving = true)
+            if (b != null) {
+                if (shown) most = maxOf(most, b.count)
+                // The picture being made is never one of the two on show.
+                if (shown) assertTrue(b.layer != l.firstLayer && b.layer != l.secondLayer)
+                if (b.row + b.count == Wallpaper.Live.LIVING_H) made[b.layer] = b.timeS
+            }
+            if (l.ready) {
+                // What is shown is what the clock says: the picture just before now, and the one just after.
+                val from = made.getValue(l.firstLayer)
+                assertEquals(l.timeS, from + l.blend * l.spacingS, 1e-2f)
+                assertEquals((from + l.spacingS) % Wallpaper.Live.LOOP_S, made.getValue(l.secondLayer), 1e-3f)
+                val moved = l.timeS - last
+                assertTrue("jumped by $moved", moved in -1e-3f..0.11f || moved < -4000f)
+            }
+            last = l.timeS
+        }
+        return most
+    }
+
+    @Test fun theLivingLayerFlowsAndKeepsAhead() {
+        for (every in listOf(2, 4)) for (fps in listOf(120, 90, 60, 30)) {
+            val l = Wallpaper.LivingLayer(every)
+            assertFalse(l.ready)
+            val start = l.timeS
+            val most = run(l, 40f, fps)
+            assertTrue(l.ready)
+            // It keeps time: 40 s less the moment the first two pictures take.
+            val first = 2f * Wallpaper.Live.LIVING_H / Wallpaper.LivingLayer.FIRST_ROWS / fps
+            assertEquals("every $every at $fps fps", 40f - first, l.timeS - start, 0.2f)
+            assertTrue("$most rows in a frame", most <= Wallpaper.LivingLayer.FIRST_ROWS)
+        }
+    }
+
+    @Test fun theLivingLayerSlowsRatherThanJumpsAndLoops() {
+        run(Wallpaper.LivingLayer(2), 60f, 8)
+        // Past the loop's end (4096 s) it starts again without a gap.
+        val l = Wallpaper.LivingLayer(4)
+        run(l, 4100f, 15)
+        assertTrue(l.timeS < 200f)
+    }
+
+    @Test fun motionOffHoldsStill() {
+        val l = Wallpaper.LivingLayer(4)
+        repeat(100) { l.step(0.016f, moving = false) }
+        assertTrue(l.ready)
+        val t = l.timeS
+        repeat(100) { assertEquals(null, l.step(0.016f, moving = false)) }
+        assertEquals(t, l.timeS, 0f)
+        // On again, it goes on from there.
+        repeat(60) { l.step(1f / 60, moving = true) }
+        assertEquals(t + 1f, l.timeS, 0.02f)
+    }
+
+    @Test fun aSceneWithoutALivingLayerOnlyHasAClock() {
+        assertEquals(0, Wallpaper.Scene.STUDIO.livingS)
+        val l = Wallpaper.LivingLayer(0)
+        assertTrue(l.ready)
+        val t = l.timeS
+        repeat(60) { assertEquals(null, l.step(1f / 60, moving = true)) }
+        assertEquals(t + 1f, l.timeS, 1e-2f)
+    }
+
+    @Test fun eachEyeSeesFromItsOwnPlace() {
+        // Looking ahead, the head 10 cm to the right: the left eye 32 mm left of that.
+        val left = Wallpaper.Live.eyeAt(Mat4.translation(Vec3(-0.1f, 0f, 0f)), Vec3(-0.032f, 0f, 0f))
+        assertEquals(0.068f, left[0], 1e-5f)
+        // Turned to face right (+x), the right eye is behind the head's middle (+z).
+        val facingRight = Mat4.rotation(Quat.axisAngle(Vec3(0f, 1f, 0f), (-Math.PI / 2).toFloat()).conjugate())
+        val right = Wallpaper.Live.eyeAt(facingRight, Vec3(0.032f, 0f, 0f))
+        assertEquals(0.032f, right[2], 1e-5f)
+        assertEquals(0f, right[0], 1e-5f)
+        // Walking away never takes you out of the scene or under the water.
+        val far = Wallpaper.Live.eyeAt(Mat4.translation(Vec3(-5f, 9f, 0f)), Vec3.ZERO)
+        val farLeft = Wallpaper.Live.eyeAt(Mat4.translation(Vec3(-5f, 9f, 0f)), Vec3(-0.032f, 0f, 0f))
+        assertEquals(Wallpaper.Live.EYE_MAX_M, far[0], 0f)
+        assertEquals(0.032f, far[0] - farLeft[0], 1e-5f)
+        assertEquals(-Wallpaper.Live.EYE_MAX_M, far[1], 0f)
     }
 
     @Test fun theNoiseIsTheShadersHash() {
@@ -84,7 +163,8 @@ class WallpaperTest {
         // OpenGL ES 3 promises 2048 a side; the phones Pocket XR runs on take 8192 or more (the picture path asks).
         assertTrue(Wallpaper.Live.SKY_W <= 8192 && Wallpaper.Live.RIDGE_W <= 8192)
         assertEquals(0, Wallpaper.Live.SKY_H % Wallpaper.Live.BAKE_ROWS)
-        assertEquals(2 * Wallpaper.Live.SKY_H, Wallpaper.Live.SKY_W)
+        assertEquals(0, Wallpaper.Live.LIVING_H % Wallpaper.LivingLayer.FIRST_ROWS)
+        for (s in painted.filter { it.livingS > 0 }) assertEquals(0f, Wallpaper.Live.LOOP_S % s.livingS, 0f)
     }
 
     @Test fun panoramasAndFramedPictures() {
@@ -105,20 +185,5 @@ class WallpaperTest {
         assertEquals(0.5, Math.toRadians(tall.widthDeg.toDouble()) / (2 * kotlin.math.tan(Math.toRadians(60.0))), 0.001)
         assertEquals(Wallpaper.MAX_PICTURE_DEG, Wallpaper.pictureDeg(500))
         assertEquals(Wallpaper.MIN_BRIGHTNESS, Wallpaper.brightness(0))
-    }
-
-    @Test fun uvIsTheInverseOfTheSample() {
-        for ((u, v) in listOf(0.5f to 0.5f, 0.25f to 0.4f, 0.8f to 0.7f)) {
-            val yaw = (u - 0.5f) * 2f * Math.PI.toFloat()
-            val pitch = (0.5f - v) * Math.PI.toFloat()
-            val c = kotlin.math.cos(pitch)
-            val (u2, v2) = Wallpaper.Live.uv(kotlin.math.sin(yaw) * c, kotlin.math.sin(pitch), -kotlin.math.cos(yaw) * c)
-            assertEquals(u, u2, 1e-4f)
-            assertEquals(v, v2, 1e-4f)
-        }
-        // Ahead (-z) is the middle of the picture.
-        val (u, v) = Wallpaper.Live.uv(0f, 0f, -1f)
-        assertEquals(0.5f, u, 1e-5f)
-        assertEquals(0.5f, v, 1e-5f)
     }
 }

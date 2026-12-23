@@ -9,6 +9,9 @@
     <string name="wallpaper_aurora">Aurora</string>
     <string name="wallpaper_studio">Studio</string>
     <string name="wallpaper_ringed_planet">Ringed planet</string>
+    <string name="wallpaper_cloud_sea">Above the clouds</string>
+    <string name="wallpaper_moonlit_sea">Moonlit sea</string>
+    <string name="wallpaper_silk">Silk</string>
     <string name="wallpaper_picture">Your picture</string>
     <string name="wallpaper_brightness">Brightness: %1$d %%</string>
     <string name="wallpaper_picture_width">Picture width: %1$d°</string>

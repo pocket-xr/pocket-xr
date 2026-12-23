@@ -24,7 +24,7 @@ object WallpaperLoader {
         class None(line: String) : Loaded(line, 0f)
 
         /**
-         * A scene of Pocket XR's own: the fragment shaders of its three passes (each complete, from #version on) and the
+         * A scene of Pocket XR's own: the fragment shaders of its four passes (each complete, from #version on) and the
          * two vertex shaders. [motion] as set ([Wallpaper.Settings.motion]).
          */
         class Painted(val scene: Wallpaper.Scene, val sources: Sources, val motion: Boolean, line: String, gain: Float) : Loaded(line, gain)
@@ -40,7 +40,7 @@ object WallpaperLoader {
     @Volatile private var wanted: Wallpaper.Settings? = null
 
     /** A scene's shader sources: the same text the PC preview tool (tools/wallpaper-preview) puts together. */
-    class Sources(val liveVertex: String, val bakeVertex: String, val live: String, val bakeSky: String, val bakeRidges: String)
+    class Sources(val liveVertex: String, val bakeVertex: String, val live: String, val bakeSky: String, val bakeRidges: String, val bakeLiving: String)
 
     /** The last scene's sources, kept so the brightness or Motion can change without reading them again. */
     private var sources: Pair<Wallpaper.Scene, Sources>? = null
@@ -84,12 +84,12 @@ object WallpaperLoader {
         }
     }
 
-    /** [scene]'s three fragment shaders: common.glsl, the scene's own file, and each pass's main, after #version. */
+    /** [scene]'s four fragment shaders: common.glsl, the scene's own file, and each pass's main, after #version. */
     fun sourcesOf(context: Context, scene: Wallpaper.Scene): Sources {
         fun read(name: String) = context.assets.open("wallpaper/$name").bufferedReader().use { it.readText() }
         val body = read("common.glsl") + "\n" + read("${scene.shader}.glsl") + "\n"
         fun program(main: String) = "#version 300 es\n" + body + read(main)
-        return Sources(read("live.vert"), read("bake.vert"), program("main_live.glsl"), program("main_bake_sky.glsl"), program("main_bake_ridges.glsl"))
+        return Sources(read("live.vert"), read("bake.vert"), program("main_live.glsl"), program("main_bake_sky.glsl"), program("main_bake_ridges.glsl"), program("main_bake_living.glsl"))
     }
 
     private fun pictureOf(context: Context, s: Wallpaper.Settings, gain: Float): Loaded {

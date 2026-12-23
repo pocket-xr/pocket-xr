@@ -1582,6 +1582,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 0.5.26: the refresh this frame is for, the glasses' delay taken out (the window pictures' timestamps are the phone's).
         preparePanels(nowMs, copyDueNow(presentNs), presentNs - glassesNs)
         resizeDisplays(nowMs)
+        // Unreleased: the wallpaper's baking for this frame, here so it is done before the late pose; held still while the
+        // phone is hot enough for the windows' copies to be capped, as a moving sky is the first thing to give up.
+        wallpaperGl.prepare(moving = thermalStatus < ThermalGuard.SEVERE)
         gpuTimer.end()
         // 0.5.18: and submitted before the sleep: 0.5.17 recorded them here but the GPU only got them
         // with the eye passes after the pose was taken, so the clear's wait for the window buffer and
@@ -1820,7 +1823,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // them in the room too, so both eyes see it on top.
             // 1.6.37: the wallpaper first, behind everything, at infinity (the projection and the head's turn only).
             val level = wallpaperLevel
-            wallpaperGl.draw(projection, if (level == null) view else view * level, if (level == null) viewBottom else viewBottom?.let { it * level }, wallpaperTurn)
+            wallpaperGl.draw(projection, if (level == null) view else view * level, if (level == null) viewBottom else viewBottom?.let { it * level }, wallpaperTurn, eye.offset)
             val rays = pointerRays()
             for (layer in com.hayeco.flipspaces.core.spatial.SpaceLayer.ORDER) when (layer) {
                 // Back to front, in the order hit tests use: nearer panels, then the most recently
