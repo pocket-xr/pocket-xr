@@ -62,4 +62,10 @@
     <string name="whats_new_dex_mouse_capture_title">Mouse físico continua capturado no DeX</string>
     <string name="whats_new_dex_mouse_capture_body">Clicar em uma janela com mouse Bluetooth ou USB agora mantém a captura do ponteiro ativa para que a seta e a barra de tarefas do DeX não apareçam e os atalhos Ctrl+Alt continuem funcionando, enquanto o teclado físico digita na janela ativa.</string>
     <string name="whats_new_dex_mouse_capture_tried">Relatado por Vladyslav Kalinichenko. Ainda não testado em óculos.</string>
+    <string name="whats_new_living_wallpapers_title">Fundos que se movem e envolvem você</string>
+    <string name="whats_new_living_wallpapers_body">Os fundos do Space foram redesenhados com nuvens passando, uma aurora viva e mais profundidade. “Acima das nuvens”, “Mar ao luar” e “Seda” são novos. Se o celular esquentar, desative Movimento na tela Fundo.</string>
+    <string name="whats_new_living_wallpapers_tried">Ainda não testado em um celular nem em óculos.</string>
+    <string name="whats_new_new_look_title">Novo visual para a Central de controle, o inicializador, o trackpad e o menu</string>
+    <string name="whats_new_new_look_body">A Central de controle ilumina o que está ativado, o inicializador tem ícones maiores e o trackpad brilha perto dos seus dedos. O menu do trackpad tem interruptores de verdade e imagens para cada disposição de janelas.</string>
+    <string name="whats_new_new_look_tried">Ainda não testado em um celular nem em óculos.</string>
 </resources>

@@ -62,4 +62,10 @@
     <string name="whats_new_dex_mouse_capture_title">Il mouse fisico resta catturato in DeX</string>
     <string name="whats_new_dex_mouse_capture_body">Cliccare una finestra con un mouse Bluetooth o USB mantiene attiva la cattura del puntatore, così la freccia e la barra di DeX restano nascoste e le scorciatoie Ctrl+Alt continuano a funzionare mentre la tastiera fisica scrive nella finestra attiva.</string>
     <string name="whats_new_dex_mouse_capture_tried">Segnalato da Vladyslav Kalinichenko. Non ancora provato sugli occhiali.</string>
+    <string name="whats_new_living_wallpapers_title">Sfondi che si muovono e ti circondano</string>
+    <string name="whats_new_living_wallpapers_body">Gli sfondi dello Space sono stati ridisegnati con nuvole in movimento, un\'aurora viva e più profondità. Sono nuovi «Sopra le nuvole», «Mare al chiaro di luna» e «Seta». Se il telefono si scalda, disattiva Movimento nella schermata Sfondo.</string>
+    <string name="whats_new_living_wallpapers_tried">Non ancora provato su un telefono o sugli occhiali.</string>
+    <string name="whats_new_new_look_title">Nuovo aspetto per Centro di controllo, launcher, trackpad e menu</string>
+    <string name="whats_new_new_look_body">Il Centro di controllo illumina ciò che è attivo, il launcher ha icone più grandi e il trackpad si accende vicino alle dita. Il menu del trackpad ha veri interruttori e immagini per ogni disposizione delle finestre.</string>
+    <string name="whats_new_new_look_tried">Non ancora provato su un telefono o sugli occhiali.</string>
 </resources>

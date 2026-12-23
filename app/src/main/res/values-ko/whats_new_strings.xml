@@ -62,4 +62,10 @@
     <string name="whats_new_dex_mouse_capture_title">DeX에서 물리 마우스 캡처 유지</string>
     <string name="whats_new_dex_mouse_capture_body">블루투스나 USB 마우스로 창을 클릭해도 포인터 캡처가 유지되어 DeX 커서와 작업 표시줄이 나타나지 않고 Ctrl+Alt 단축키도 계속 작동하며, 하드웨어 키보드 입력도 활성 창으로 전달됩니다.</string>
     <string name="whats_new_dex_mouse_capture_tried">Vladyslav Kalinichenko의 제보. 아직 실제 안경에서는 테스트하지 않았습니다.</string>
+    <string name="whats_new_living_wallpapers_title">움직이며 나를 감싸는 배경</string>
+    <string name="whats_new_living_wallpapers_body">Space의 배경을 새로 그렸습니다. 구름이 흐르고 오로라가 일렁이며 깊이감도 더해졌습니다. ‘구름 위’, ‘달빛 바다’, ‘실크’가 새로 추가되었습니다. 휴대폰이 뜨거워지면 배경 화면에서 ‘움직임’을 끄세요.</string>
+    <string name="whats_new_living_wallpapers_tried">아직 휴대폰이나 안경에서 테스트하지 않았습니다.</string>
+    <string name="whats_new_new_look_title">제어 센터, 런처, 트랙패드, 메뉴의 새로운 디자인</string>
+    <string name="whats_new_new_look_body">제어 센터는 켜진 항목을 밝게 표시하고, 런처 아이콘은 더 커졌으며, 트랙패드는 손가락 근처에서 빛납니다. 트랙패드 메뉴에는 실제 스위치와 창 배치별 그림이 생겼습니다.</string>
+    <string name="whats_new_new_look_tried">아직 휴대폰이나 안경에서 테스트하지 않았습니다.</string>
 </resources>

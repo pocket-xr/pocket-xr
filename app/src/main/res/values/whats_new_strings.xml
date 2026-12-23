@@ -76,4 +76,10 @@
     <string name="whats_new_dex_mouse_capture_title">Physical mouse stays captured in DeX</string>
     <string name="whats_new_dex_mouse_capture_body">Clicking a window with a Bluetooth or USB mouse now keeps pointer capture active so DeX\'s arrow and taskbar stay hidden and Ctrl+Alt shortcuts keep working, while hardware keyboard typing still goes to the focused window.</string>
     <string name="whats_new_dex_mouse_capture_tried">Reported by Vladyslav Kalinichenko. Not tried on glasses yet.</string>
+    <string name="whats_new_living_wallpapers_title">Wallpapers that move and surround you</string>
+    <string name="whats_new_living_wallpapers_body">The Space\'s wallpapers have been redrawn with drifting clouds, a living aurora and more depth. Above the clouds, Moonlit sea and Silk are new. If your phone gets warm, turn Motion off on the Wallpaper screen.</string>
+    <string name="whats_new_living_wallpapers_tried">Not tried on a phone or glasses yet.</string>
+    <string name="whats_new_new_look_title">A new look for the Control Center, launcher, trackpad and Menu</string>
+    <string name="whats_new_new_look_body">The Control Center lights up what is on, the launcher has bigger icons, and the trackpad glows near your fingers. The trackpad\'s Menu has real switches and pictures for each window layout.</string>
+    <string name="whats_new_new_look_tried">Not tried on a phone or glasses yet.</string>
 </resources>

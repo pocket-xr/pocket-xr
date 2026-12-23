@@ -62,4 +62,10 @@
     <string name="whats_new_dex_mouse_capture_title">在 DeX 中保持實體滑鼠擷取</string>
     <string name="whats_new_dex_mouse_capture_body">使用藍牙或 USB 滑鼠點擊視窗時現在會保持指標擷取，不再跳出 DeX 游標與工作列，Ctrl+Alt 快捷鍵也能持續生效，同時實體鍵盤輸入仍會傳送到目前聚焦的視窗。</string>
     <string name="whats_new_dex_mouse_capture_tried">由 Vladyslav Kalinichenko 回報。尚未在實機眼鏡上測試。</string>
+    <string name="whats_new_living_wallpapers_title">會動的桌布，將你環繞其中</string>
+    <string name="whats_new_living_wallpapers_body">Space 的桌布已重新繪製，雲層飄動，極光流轉，也更有縱深感。新增「雲端之上」、「月光海面」和「流光絲綢」。如果手機發熱，請在桌布頁面關閉「動態」。</string>
+    <string name="whats_new_living_wallpapers_tried">尚未在手機或眼鏡上測試。</string>
+    <string name="whats_new_new_look_title">控制中心、啟動器、觸控板和選單煥然一新</string>
+    <string name="whats_new_new_look_body">控制中心會點亮已開啟的項目，啟動器圖示更大，觸控板會在手指附近發光。觸控板選單有了真正的開關，每種視窗佈局也配有圖示。</string>
+    <string name="whats_new_new_look_tried">尚未在手機或眼鏡上測試。</string>
 </resources>

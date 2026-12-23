@@ -62,4 +62,10 @@
     <string name="whats_new_dex_mouse_capture_title">Physische Maus bleibt in DeX eingefangen</string>
     <string name="whats_new_dex_mouse_capture_body">Ein Klick in ein Fenster mit einer Bluetooth- oder USB-Maus behält nun die Zeigererfassung bei, sodass DeX-Pfeil und Taskleiste ausgeblendet bleiben und Strg+Alt-Kürzel funktionieren, während die Hardware-Tastatur weiter ins aktive Fenster tippt.</string>
     <string name="whats_new_dex_mouse_capture_tried">Gemeldet von Vladyslav Kalinichenko. Noch nicht auf einer Brille getestet.</string>
+    <string name="whats_new_living_wallpapers_title">Hintergründe, die sich bewegen und dich umgeben</string>
+    <string name="whats_new_living_wallpapers_body">Die Hintergründe im Space sind neu gezeichnet, mit ziehenden Wolken, lebendigem Polarlicht und mehr Tiefe. Neu sind „Über den Wolken“, „Meer im Mondlicht“ und „Seide“. Wird dein Handy warm, schalte „Bewegung“ auf der Seite „Hintergrund“ aus.</string>
+    <string name="whats_new_living_wallpapers_tried">Noch nicht auf einem Handy oder einer Brille getestet.</string>
+    <string name="whats_new_new_look_title">Neues Aussehen für Kontrollzentrum, Launcher, Trackpad und Menü</string>
+    <string name="whats_new_new_look_body">Das Kontrollzentrum hebt hervor, was eingeschaltet ist, der Launcher hat größere Symbole, und das Trackpad leuchtet bei deinen Fingern. Das Menü des Trackpads hat echte Schalter und Bilder für jede Fensteranordnung.</string>
+    <string name="whats_new_new_look_tried">Noch nicht auf einem Handy oder einer Brille getestet.</string>
 </resources>

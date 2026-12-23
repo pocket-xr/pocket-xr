@@ -2,6 +2,21 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.8.0: Living wallpapers and a new look
+
+- **Wallpapers that move and surround you.** The five built-in wallpapers have been redrawn, with drifting clouds, a
+  living aurora, more depth and a sharper horizon. There are three new ones: Above the clouds, Moonlit sea and Silk. A
+  wallpaper holds still if the phone gets very hot, and Motion on the Wallpaper screen turns the movement off. They use
+  more graphics memory than before. Asked for by Mike. Not tried on a phone or glasses yet, so how smooth they are and
+  how warm the phone gets are still to be found out.
+- **A new look for the Control Center and the app launcher.** The Control Center lights up what is on and shows a
+  picture of each window layout, with a bigger clock and one large cursor speed slider. The launcher has a large clock,
+  bigger icons and labels, and clearer page dots and arrows. Asked for by Mike. Not tried on a phone or glasses yet.
+- **A new look for the trackpad and its Menu.** The trackpad's dots light up near your fingers, and the window keys sit
+  together in one bar. The Menu has a status line at the top, round quick buttons, real switches instead of ON and OFF,
+  and pictures for the window layouts. Pocket mode has moved up next to Control Center. On the cover screen the Spatial
+  Mouse button no longer covers the Keyboard key. Asked for by Mike. Not tried on a phone or glasses yet.
+
 ## 1.7.8: Recalibrate glasses on demand, per-pair VITURE calibration, and steadier mouse capture
 
 - **Recalibrate glasses from Head tracking settings.** A new Recalibrate glasses button clears the saved drift and level

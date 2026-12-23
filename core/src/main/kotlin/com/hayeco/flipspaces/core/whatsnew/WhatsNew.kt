@@ -14,6 +14,10 @@ object WhatsNew {
 
     /** One change people would notice. The app keys its words and its icon on the name. */
     enum class Topic {
+        // 1.8.0
+        LIVING_WALLPAPERS,
+        NEW_LOOK,
+
         // 1.7.8
         RECALIBRATE_GLASSES,
         DEX_MOUSE_CAPTURE,
@@ -60,6 +64,14 @@ object WhatsNew {
      * entry; someone updating to it sees nothing.
      */
     val RELEASES: List<Release> = listOf(
+        Release(
+            "1.8.0",
+            listOf(
+                Note(Topic.LIVING_WALLPAPERS, Kind.NEW, Tried.NOT_YET),
+                Note(Topic.NEW_LOOK, Kind.BETTER, Tried.NOT_YET),
+            ),
+            headline = Topic.LIVING_WALLPAPERS,
+        ),
         Release(
             "1.7.8",
             listOf(

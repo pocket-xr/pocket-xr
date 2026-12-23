@@ -62,4 +62,10 @@
     <string name="whats_new_dex_mouse_capture_title">在 DeX 中保持实体鼠标捕获</string>
     <string name="whats_new_dex_mouse_capture_body">使用蓝牙或 USB 鼠标点击窗口时现在会保持指针捕获，不再弹出 DeX 光标和任务栏，Ctrl+Alt 快捷键也能持续生效，同时实体键盘输入仍会发送到当前聚焦的窗口。</string>
     <string name="whats_new_dex_mouse_capture_tried">由 Vladyslav Kalinichenko 反馈。尚未在实机眼镜上测试。</string>
+    <string name="whats_new_living_wallpapers_title">会动的壁纸，将你环绕其中</string>
+    <string name="whats_new_living_wallpapers_body">Space 的壁纸已重新绘制，云层飘动，极光流转，也更有纵深感。新增“云端之上”“月光海面”和“流光丝绸”。如果手机发热，请在壁纸页面关闭“动态”。</string>
+    <string name="whats_new_living_wallpapers_tried">尚未在手机或眼镜上测试。</string>
+    <string name="whats_new_new_look_title">控制中心、启动器、触控板和菜单焕然一新</string>
+    <string name="whats_new_new_look_body">控制中心会点亮已开启的项目，启动器图标更大，触控板会在手指附近发光。触控板菜单有了真正的开关，每种窗口布局也配有图示。</string>
+    <string name="whats_new_new_look_tried">尚未在手机或眼镜上测试。</string>
 </resources>

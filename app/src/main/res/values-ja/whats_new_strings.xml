@@ -62,4 +62,10 @@
     <string name="whats_new_dex_mouse_capture_title">DeXで物理マウスのキャプチャを維持</string>
     <string name="whats_new_dex_mouse_capture_body">BluetoothまたはUSBマウスでウィンドウをクリックしてもポインターのキャプチャが解除されなくなり、DeXのカーソルやタスクバーが出にくくなり、物理キーボード入力やCtrl+Altショートカットもそのまま使えます。</string>
     <string name="whats_new_dex_mouse_capture_tried">Vladyslav Kalinichenkoからの報告。実機グラスでは未テストです。</string>
+    <string name="whats_new_living_wallpapers_title">動きのある、包み込まれるような壁紙</string>
+    <string name="whats_new_living_wallpapers_body">Spaceの壁紙を描き直しました。雲が流れ、オーロラがゆらめき、奥行きも増しています。「雲の上」「月夜の海」「シルク」が新しく加わりました。スマホが熱くなるときは、壁紙の画面で「動き」をオフにしてください。</string>
+    <string name="whats_new_living_wallpapers_tried">スマホでもグラスでもまだ試していません。</string>
+    <string name="whats_new_new_look_title">コントロールセンター、ランチャー、トラックパッド、メニューの新しいデザイン</string>
+    <string name="whats_new_new_look_body">コントロールセンターはオンの項目が明るく光り、ランチャーのアイコンは大きくなり、トラックパッドは指の近くが光ります。トラックパッドのメニューには本物のスイッチと、ウィンドウ配置ごとの図が付きました。</string>
+    <string name="whats_new_new_look_tried">スマホでもグラスでもまだ試していません。</string>
 </resources>

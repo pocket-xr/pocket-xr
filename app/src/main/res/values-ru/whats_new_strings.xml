@@ -62,4 +62,10 @@
     <string name="whats_new_dex_mouse_capture_title">Физическая мышь остаётся захваченной в DeX</string>
     <string name="whats_new_dex_mouse_capture_body">Клик по окну Bluetooth- или USB-мышью теперь сохраняет захват указателя, поэтому курсор и панель задач DeX не всплывают, сочетания Ctrl+Alt продолжают работать, а ввод с аппаратной клавиатуры идёт в активное окно.</string>
     <string name="whats_new_dex_mouse_capture_tried">По отчёту Vladyslav Kalinichenko. На очках пока не проверялось.</string>
+    <string name="whats_new_living_wallpapers_title">Фоны, которые движутся и окружают вас</string>
+    <string name="whats_new_living_wallpapers_body">Фоны в Space нарисованы заново: плывущие облака, живое полярное сияние и больше глубины. Новые фоны: «Над облаками», «Море в лунном свете» и «Шёлк». Если телефон нагревается, выключите «Движение» на экране «Фон».</string>
+    <string name="whats_new_living_wallpapers_tried">На телефоне и очках ещё не проверялось.</string>
+    <string name="whats_new_new_look_title">Новый вид Центра управления, лаунчера, трекпада и меню</string>
+    <string name="whats_new_new_look_body">Центр управления подсвечивает то, что включено, значки в лаунчере стали крупнее, а трекпад светится рядом с пальцами. В меню трекпада появились настоящие переключатели и картинки для каждого расположения окон.</string>
+    <string name="whats_new_new_look_tried">На телефоне и очках ещё не проверялось.</string>
 </resources>
