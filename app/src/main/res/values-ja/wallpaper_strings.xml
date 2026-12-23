@@ -28,4 +28,5 @@
     <string name="wallpaper_darken_help">対応しているグラスでは、レンズが暗くなり、シーンが部屋を覆います。オフにすると、シーン越しに部屋が見えます。</string>
     <string name="wallpaper_motion">動き</string>
     <string name="wallpaper_motion_help">オーロラ、星、雲、ちりがゆっくり動きます。オフにすると、シーンは止まったままです。</string>
+    <string name="wallpaper_motion_held">このシーンはお使いのスマホには重すぎるため、ウィンドウを滑らかに保つよう静止しています。もう一度試すには、動きをオフにしてからオンにしてください。</string>
 </resources>

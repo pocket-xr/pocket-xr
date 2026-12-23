@@ -28,4 +28,5 @@
     <string name="wallpaper_darken_help">지원하는 글라스에서는 렌즈가 어두워져 장면이 방을 가립니다. 끄면 장면 너머로 방이 보입니다.</string>
     <string name="wallpaper_motion">움직임</string>
     <string name="wallpaper_motion_help">오로라, 별, 구름, 먼지가 천천히 움직입니다. 끄면 장면이 멈춰 있습니다.</string>
+    <string name="wallpaper_motion_held">이 장면은 휴대전화에 너무 무거워서 창이 부드럽게 움직이도록 멈춰 있습니다. 다시 시도하려면 움직임을 껐다가 켜세요.</string>
 </resources>

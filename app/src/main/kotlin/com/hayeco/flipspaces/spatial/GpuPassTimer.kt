@@ -17,6 +17,13 @@ class GpuPassTimer(private val passes: Int, private val times: GpuPassTimes) {
     private var ids = IntArray(0)
     private val used = Array(RING) { BooleanArray(passes) }
     private val pending = BooleanArray(RING)
+    private val notes = IntArray(RING)
+
+    /** Unreleased: what this frame's result is to be handed on with ([onFrame]); 0 again for each frame. */
+    var note = 0
+
+    /** Unreleased: each frame's note and its GPU time a pass, ns, as its result comes in (a few frames later). */
+    var onFrame: ((note: Int, ns: LongArray) -> Unit)? = null
     private var frame = 0
     private var slot = 0
     private var active = false
@@ -50,6 +57,7 @@ class GpuPassTimer(private val passes: Int, private val times: GpuPassTimes) {
         if (pending[slot]) collect(slot)
         pending[slot] = false
         used[slot].fill(false)
+        note = 0
     }
 
     fun begin(pass: Int) {
@@ -69,6 +77,7 @@ class GpuPassTimer(private val passes: Int, private val times: GpuPassTimes) {
         if (!supported) return
         end()
         pending[slot] = used[slot].any { it }
+        notes[slot] = note
         frame++
     }
 
@@ -94,6 +103,7 @@ class GpuPassTimer(private val passes: Int, private val times: GpuPassTimes) {
             ns[p] = out[0].toLong() and 0xffffffffL
         }
         times.addFrame(ns)
+        onFrame?.invoke(notes[s], ns)
     }
 
     private fun disjointNow(): Boolean {

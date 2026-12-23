@@ -28,4 +28,5 @@
     <string name="wallpaper_darken_help">En las gafas que lo permiten, las lentes se oscurecen para que la escena tape la habitación. Desactivado, ves la habitación a través de ella.</string>
     <string name="wallpaper_motion">Movimiento</string>
     <string name="wallpaper_motion_help">La aurora, las estrellas, las nubes y el polvo se mueven despacio. Desactivado, la escena se queda quieta.</string>
+    <string name="wallpaper_motion_held">Esta escena es demasiado pesada para tu teléfono. Se queda quieta para que las ventanas vayan fluidas. Desactiva y activa el movimiento para volver a intentarlo.</string>
 </resources>

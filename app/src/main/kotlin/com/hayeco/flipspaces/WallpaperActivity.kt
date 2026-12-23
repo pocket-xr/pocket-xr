@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -42,6 +43,7 @@ class WallpaperActivity : ComponentActivity() {
             FlipSpacesTheme {
                 WallpaperScreen(
                     settings = settings,
+                    held = settings.scene in WallpaperLoader.held.collectAsState().value,
                     picture = picture?.first,
                     panorama = picture?.second == true,
                     message = message,
@@ -77,6 +79,8 @@ class WallpaperActivity : ComponentActivity() {
     }
 
     private fun save(store: SpaceStore, next: Wallpaper.Settings) {
+        // Motion switched on again is a wish to see it move: a scene held still for being too heavy gets another try.
+        if (next.motion && !settings.motion) WallpaperLoader.tryAgain(next.scene)
         settings = next
         store.wallpaper = next
         // A running Space makes its wallpaper again.

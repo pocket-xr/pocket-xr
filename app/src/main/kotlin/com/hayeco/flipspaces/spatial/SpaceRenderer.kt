@@ -945,8 +945,16 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private val boost = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) RenderThreadBoost(context, tag) else null
 
     /** 0.5.16: the GPU's own time for the prepare pass and each eye ([GpuPassTimer]). */
-    private val gpuTimes = com.hayeco.flipspaces.core.spatial.GpuPassTimes(listOf("clear", "copies", "left eye", "right eye", "warp"))
-    private val gpuTimer = GpuPassTimer(5, gpuTimes)
+    private val gpuTimes = com.hayeco.flipspaces.core.spatial.GpuPassTimes(listOf("clear", "copies", "left eye", "right eye", "warp", "wallpaper"))
+    private val gpuTimer = GpuPassTimer(6, gpuTimes).also { t ->
+        // Unreleased: what the wallpaper costs this phone, for how much of it is drawn and whether it may move
+        // ([com.hayeco.flipspaces.core.spatial.WallpaperLoad]).
+        t.onFrame = { note, ns -> wallpaperGl.onGpu(note, ns[WALLPAPER_PASS] / 1e6, maxOf(ns[WALLPAPER_PASS], ns[1], ns[2] + ns[3]) / 1e6) }
+    }
+    private val wallpaperBand: () -> Unit = {
+        gpuTimer.end()
+        gpuTimer.begin(WALLPAPER_PASS)
+    }
 
     /** 0.5.68: the developer Space snapshot, both eyes to a PNG on request ([SpaceCapture]). */
     private val snapshot = SpaceCapture(context)
@@ -1582,7 +1590,11 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         resizeDisplays(nowMs)
         // Unreleased: the wallpaper's baking for this frame, here so it is done before the late pose; held still while the
         // phone is hot enough for the windows' copies to be capped, as a moving sky is the first thing to give up.
-        wallpaperGl.prepare(moving = thermalStatus < ThermalGuard.SEVERE)
+        gpuTimer.note = wallpaperGl.prepare(
+            moving = thermalStatus < ThermalGuard.SEVERE,
+            refreshMs = if (displayPeriodNs > 0L) displayPeriodNs / 1e6 else pacer.snapped().toDouble(),
+            onBand = wallpaperBand,
+        )
         gpuTimer.end()
         // 0.5.18: and submitted before the sleep: 0.5.17 recorded them here but the GPU only got them
         // with the eye passes after the pose was taken, so the clear's wait for the window buffer and
@@ -6612,6 +6624,7 @@ private const val POINTER_NOTICE_MS = 5_000L
 
 /** 0.5.26: the late warp's pass in the gpu passes line. */
 private const val WARP_PASS = 4
+private const val WALLPAPER_PASS = 5
 
 /** 0.5.27: the late warp's one reason that may flip frame to frame, held by [com.hayeco.flipspaces.core.spatial.LateWarpGate]. */
 private const val LATE_DRAW_OFF = "the late draw is off"

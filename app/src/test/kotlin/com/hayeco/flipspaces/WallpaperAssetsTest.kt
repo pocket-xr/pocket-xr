@@ -14,7 +14,7 @@ class WallpaperAssetsTest {
     private val dir = File(main, "assets/wallpaper")
 
     @Test fun everySceneHasItsShaderAndPreview() {
-        for (f in listOf("common.glsl", "live.vert", "bake.vert", "main_live.glsl", "main_bake_sky.glsl", "main_bake_ridges.glsl", "main_bake_living.glsl")) {
+        for (f in listOf("common.glsl", "live.vert", "bake.vert", "main_live.glsl", "main_bake_sky.glsl", "main_bake_ridges.glsl", "main_bake_living.glsl", "main_bake_still.glsl", "main_still.glsl")) {
             assertTrue("$f is missing", File(dir, f).isFile)
         }
         for (scene in Wallpaper.Scene.entries.filter { it.painted }) {
@@ -37,7 +37,7 @@ class WallpaperAssetsTest {
     }
 
     @Test fun theScenesAndSwitchesAreTranslated() {
-        val names = Wallpaper.Scene.entries.filter { it.painted }.map { "wallpaper_${it.key}" } + listOf("wallpaper_darken", "wallpaper_darken_help", "wallpaper_motion", "wallpaper_motion_help")
+        val names = Wallpaper.Scene.entries.filter { it.painted }.map { "wallpaper_${it.key}" } + listOf("wallpaper_darken", "wallpaper_darken_help", "wallpaper_motion", "wallpaper_motion_help", "wallpaper_motion_held")
         val files = File(main, "res").listFiles()!!.filter { it.name.startsWith("values") }.map { File(it, "wallpaper_strings.xml") }.filter { it.isFile }
         assertTrue(files.size >= 14)
         for (f in files) {

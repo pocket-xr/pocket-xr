@@ -28,4 +28,5 @@
     <string name="wallpaper_darken_help">Nos óculos que o permitem, as lentes escurecem para que a cena cubra a divisão. Desligado, vê a divisão através dela.</string>
     <string name="wallpaper_motion">Movimento</string>
     <string name="wallpaper_motion_help">A aurora, as estrelas, as nuvens e a poeira movem-se devagar. Desligado, a cena fica parada.</string>
+    <string name="wallpaper_motion_held">Esta cena é demasiado pesada para o seu telemóvel. Fica parada para manter as janelas fluidas. Desligue e volte a ligar o movimento para tentar de novo.</string>
 </resources>

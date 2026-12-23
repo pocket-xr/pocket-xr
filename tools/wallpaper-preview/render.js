@@ -9,7 +9,8 @@
 // phone's tiles) raises dark values by that power, as a phone in daylight is far brighter than the glasses' dark-adapted
 // view. An out ending .jpg is written as JPEG (quality 0.9), else PNG. With frames above 1, out has a %d for the frame's
 // number and time moves on by 1/fps each, for a film. Add "ms": true to print how long a live pass takes here (software
-// rendering: only good for comparing one scene with another).
+// rendering: only good for comparing one scene with another). "still": true draws it as a phone too slow to keep it moving
+// does: from the still picture of the whole scene (main_bake_still.glsl), "glasses" only.
 // Needs Playwright with Chromium (WebGL 2 in software is fine, just slow).
 //
 // The phone's tiles (assets/wallpaper/previews): node tools/wallpaper-preview/render.js tools/wallpaper-preview/previews.json
@@ -41,6 +42,7 @@ async function main() {
       liveVs: read('live.vert'), bakeVs: read('bake.vert'),
       live: program(job.scene, 'main_live.glsl'), sky: program(job.scene, 'main_bake_sky.glsl'),
       ridges: program(job.scene, 'main_bake_ridges.glsl'), living: program(job.scene, 'main_bake_living.glsl'),
+      bakeStill: program(job.scene, 'main_bake_still.glsl'), still: '#version 300 es\n' + read('common.glsl') + '\n' + read('main_still.glsl'),
     };
     const livingS = LIVING_S[job.scene] || 0;
     for (let i = 0; i < (job.frames || 1); i++) {
@@ -152,10 +154,22 @@ function setup(S) {
     }
     // The eye: a projection and the head's turn, inverted, as SpaceRenderer gives WallpaperGl.
     const rad = Math.PI / 180;
-    const kind = job.kind === 'sphere' ? 'sphere' : 'glasses';
+    const kind = job.kind === 'sphere' ? 'sphere' : job.still ? 'still' : 'glasses';
+    let whole = null;
+    if (kind === 'still') {
+      whole = gl.createTexture();
+      bind(7, gl.TEXTURE_2D, whole);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGB10_A2, S.skyW, S.skyH);
+      wrap(gl.TEXTURE_2D, gl.CLAMP_TO_EDGE);
+      const q = units(link(src.bakeVs, src.bakeStill));
+      gl.uniform4f(uni(q, 'uLive'), ...live);
+      gl.uniform3f(uni(q, 'uEye'), 0, 0, 0);
+      bind(0, gl.TEXTURE_2D, cur.sky); bind(1, gl.TEXTURE_2D, cur.ridges); bind(2, gl.TEXTURE_3D, noise); bind(3, gl.TEXTURE_2D_ARRAY, cur.living); bind(7, gl.TEXTURE_2D, null);
+      bake(q, S.skyW, S.skyH, () => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, whole, 0), time);
+    }
     let p = cur.live[kind];
     if (!p) {
-      if (kind === 'glasses') p = link(src.liveVs, src.live);
+      if (kind !== 'sphere') p = link(src.liveVs, kind === 'still' ? src.still : src.live);
       else {
         // The whole sphere: the live pass with a direction from each pixel's place in the picture.
         const vs = '#version 300 es\nlayout(location = 0) in vec2 aPos; out vec3 vTop; out vec3 vBottom; out float vRow; out vec2 vUv;\nvoid main(){ vUv = aPos + 0.5; vTop = vec3(0); vBottom = vec3(0); vRow = 0.0; gl_Position = vec4(aPos * 2.0, 0.0, 1.0); }';
@@ -165,7 +179,7 @@ function setup(S) {
       cur.live[kind] = units(p);
     }
     gl.useProgram(p);
-    if (kind === 'glasses') {
+    if (kind !== 'sphere') {
       const tx = Math.tan(job.hfov * rad / 2), ty = Math.tan(job.vfov * rad / 2);
       const yaw = (job.yaw || 0) * rad, pitch = (job.pitch || 0) * rad;
       // Camera to world: pitch about x, then yaw about y (positive yaw looks right).
@@ -178,7 +192,7 @@ function setup(S) {
       gl.uniformMatrix4fv(uni(p, 'uInvBottom'), false, m);
       gl.uniform1f(uni(p, 'uRowBlend'), 0);
     }
-    bind(0, gl.TEXTURE_2D, cur.sky); bind(1, gl.TEXTURE_2D, cur.ridges); bind(2, gl.TEXTURE_3D, noise); bind(3, gl.TEXTURE_2D_ARRAY, cur.living);
+    bind(0, gl.TEXTURE_2D, whole || cur.sky); bind(1, gl.TEXTURE_2D, cur.ridges); bind(2, gl.TEXTURE_3D, noise); bind(3, gl.TEXTURE_2D_ARRAY, cur.living);
     gl.uniform1f(uni(p, 'uTime'), time);
     gl.uniform4f(uni(p, 'uLive'), ...live);
     gl.uniform3f(uni(p, 'uEye'), ...(job.eye || [0, 0, 0]));
@@ -192,6 +206,7 @@ function setup(S) {
       for (let i = 0; i < 5; i++) draw();
       console.log(`${job.scene} yaw ${job.yaw || 0} pitch ${job.pitch || 0}: live pass ${((performance.now() - s) / 5).toFixed(0)} ms at ${job.w}x${job.h}`);
     }
+    if (whole) gl.deleteTexture(whole);
     const jpeg = /\.jpe?g$/i.test(job.out);
     if (!job.lift) return c.toDataURL(jpeg ? 'image/jpeg' : 'image/png', 0.9);
     // Lifted, into a 2D canvas the right way up (it was read back bottom row first).

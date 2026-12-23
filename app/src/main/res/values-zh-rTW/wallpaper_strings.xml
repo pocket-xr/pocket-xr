@@ -28,4 +28,5 @@
     <string name="wallpaper_darken_help">在支援的眼鏡上，鏡片會變暗，讓場景遮住房間。關閉時，可以透過場景看到房間。</string>
     <string name="wallpaper_motion">動態</string>
     <string name="wallpaper_motion_help">極光、星星、雲和塵埃會緩慢移動。關閉時，場景保持靜止。</string>
+    <string name="wallpaper_motion_held">此場景對您的手機來說負擔過重，因此保持靜止，讓視窗保持流暢。關閉再開啟動態效果即可重試。</string>
 </resources>

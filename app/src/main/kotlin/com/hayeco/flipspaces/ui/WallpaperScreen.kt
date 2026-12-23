@@ -78,6 +78,8 @@ import kotlin.math.roundToInt
 @Composable
 fun WallpaperScreen(
     settings: Wallpaper.Settings,
+    /** The chosen scene is too heavy for this phone to move, so it is held still: said under Motion. */
+    held: Boolean = false,
     /** Your picture's preview, or null while none is saved. Changes when another is chosen. */
     picture: Bitmap?,
     /** Your picture is a 360 panorama. */
@@ -166,7 +168,7 @@ fun WallpaperScreen(
                         }
                     }
                     AnimatedVisibility(settings.scene.painted) {
-                        SwitchRow(stringResource(R.string.wallpaper_motion), stringResource(R.string.wallpaper_motion_help), settings.motion) {
+                        SwitchRow(stringResource(R.string.wallpaper_motion), stringResource(if (held && settings.motion) R.string.wallpaper_motion_held else R.string.wallpaper_motion_help), settings.motion) {
                             onChange(settings.copy(motion = it))
                         }
                     }

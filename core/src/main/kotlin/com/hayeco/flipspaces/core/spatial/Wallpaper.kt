@@ -294,6 +294,9 @@ object Wallpaper {
         /** Two pictures are there to fade between: the scene can be shown. */
         val ready: Boolean get() = everyS == 0 || making >= first + 2
 
+        /** One picture is there: enough for the still picture of a scene too heavy to move ([WallpaperLoad]). */
+        val firstMade: Boolean get() = everyS == 0 || making >= first + 1
+
         /** The scene's clock, seconds, looping every [Live.LOOP_S]. */
         val timeS: Float get() = if (everyS == 0) phaseS % Live.LOOP_S else (first % loop()) * everyS + phaseS
 
@@ -305,14 +308,17 @@ object Wallpaper {
 
         private fun loop() = (Live.LOOP_S / everyS).toInt()
 
-        /** A frame [dtS] seconds after the last; [moving] false holds the scene still (Motion off, or the phone too hot). */
-        fun step(dtS: Float, moving: Boolean): Band? {
+        /**
+         * A frame [dtS] seconds after the last; [moving] false holds the scene still (Motion off, or the phone too hot).
+         * [firstRows]: the most rows to draw while nothing is shown yet ([WallpaperLoad.rows]).
+         */
+        fun step(dtS: Float, moving: Boolean, firstRows: Int = FIRST_ROWS): Band? {
             val dt = if (moving && dtS.isFinite()) dtS.coerceIn(0f, MAX_STEP_S) else 0f
             if (everyS == 0) {
                 phaseS = (phaseS + dt) % Live.LOOP_S
                 return null
             }
-            if (!ready) return band(FIRST_ROWS)
+            if (!ready) return band(firstRows.coerceIn(1, FIRST_ROWS))
             phaseS += dt
             if (phaseS >= everyS) {
                 if (making >= first + 3) {

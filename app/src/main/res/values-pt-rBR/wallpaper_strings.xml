@@ -28,4 +28,5 @@
     <string name="wallpaper_darken_help">Nos óculos compatíveis, as lentes escurecem para a cena cobrir o ambiente. Desligado, você vê o ambiente através dela.</string>
     <string name="wallpaper_motion">Movimento</string>
     <string name="wallpaper_motion_help">A aurora, as estrelas, as nuvens e a poeira se movem devagar. Desligado, a cena fica parada.</string>
+    <string name="wallpaper_motion_held">Esta cena é pesada demais para o seu celular. Ela fica parada para manter as janelas fluidas. Desligue e ligue o movimento para tentar de novo.</string>
 </resources>

@@ -28,4 +28,5 @@
     <string name="wallpaper_darken_help">Bei Brillen, die das können, werden die Gläser dunkel, damit die Szene den Raum verdeckt. Aus: Du siehst den Raum durch sie hindurch.</string>
     <string name="wallpaper_motion">Bewegung</string>
     <string name="wallpaper_motion_help">Polarlicht, Sterne, Wolken und Staub bewegen sich langsam. Aus: Die Szene steht still.</string>
+    <string name="wallpaper_motion_held">Diese Szene ist zu aufwendig für dein Handy. Sie steht still, damit deine Fenster flüssig bleiben. Schalte Bewegung aus und wieder ein, um es erneut zu versuchen.</string>
 </resources>

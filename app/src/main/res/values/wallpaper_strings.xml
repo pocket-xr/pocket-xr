@@ -29,4 +29,5 @@
     <string name="wallpaper_darken_help">On glasses that can, the lenses go dark so the scene covers the room. Off, you see the room through it.</string>
     <string name="wallpaper_motion">Motion</string>
     <string name="wallpaper_motion_help">The aurora, stars, clouds and dust move slowly. Off, the scene holds still.</string>
+    <string name="wallpaper_motion_held">This scene is too heavy for your phone, so it holds still to keep your windows smooth. Turn Motion off and on to try again.</string>
 </resources>
