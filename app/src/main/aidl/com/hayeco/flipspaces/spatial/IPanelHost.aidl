@@ -223,4 +223,10 @@ interface IPanelHost {
      * Null when started, else why not.
      */
     String launchFullScreen(int displayId, String packageName, String activityName) = 47;
+
+    /**
+     * Unreleased (neckband3, issue #273): every root task on every display, private ones included, as "displayId<TAB>"
+     * then rootTaskLines' line. Null when the shell could not tell.
+     */
+    String[] allRootTaskLines() = 48;
 }
