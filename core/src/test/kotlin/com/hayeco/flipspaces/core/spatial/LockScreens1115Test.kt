@@ -155,6 +155,6 @@ class LockScreens1115Test {
         assertNull(WindowLock.view(corner.copy(zone = PanelZone.TITLE_BAR, frame = true), locked = true))
         assertEquals(PanelZone.CLOSE, WindowLock.view(corner.copy(zone = PanelZone.CLOSE), locked = true)?.zone)
         assertEquals(corner, WindowLock.view(corner, locked = false))
-        assertEquals("Lock screens: ON", WindowLock.rowLabel(true))
+        assertEquals("Lock screens", WindowLock.LABEL)
     }
 }

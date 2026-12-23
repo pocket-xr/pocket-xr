@@ -148,8 +148,7 @@
     <string name="pad_games">Spiele</string>
     <string name="pad_glasses">Brille</string>
     <string name="pad_developer">Entwickler</string>
-    <string name="pad_label_on">%1$s: AN</string>
-    <string name="pad_label_off">%1$s: AUS</string>
+    <string name="pad_space_open">Space geöffnet</string>
     <string name="pad_label_value">%1$s: %2$s</string>
     <string name="pad_shape_of">Format von %1$s</string>
     <string name="pad_side_by_side_in">Side-by-Side-3D in %1$s</string>
@@ -1120,8 +1119,6 @@
     <string name="spatial_lock_short_on">Fixiert</string>
     <string name="spatial_lock_notice">Die Fenster sind fixiert. Löse sie mit der Taste „Fixieren“ oder im Menü.</string>
     <string name="spatial_lock_subtitle">Fenster bleiben, wo sie sind. Klicken, Scrollen und Tippen gehen weiter.</string>
-    <string name="spatial_lock_row_on">Fenster fixieren: AN</string>
-    <string name="spatial_lock_row_off">Fenster fixieren: AUS</string>
     <string name="spatial_lock_description_on">Fenster fixieren, an. Fenster lassen sich nicht verschieben oder in der Größe ändern. Zum Lösen tippen.</string>
     <string name="spatial_lock_description_off">Fenster fixieren, aus. Tippen, um jedes Fenster an seinem Platz zu fixieren.</string>
     <string name="spatial_level_not_a_number">der Messwert ist keine Zahl</string>

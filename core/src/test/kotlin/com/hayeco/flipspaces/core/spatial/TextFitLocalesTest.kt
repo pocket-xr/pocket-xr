@@ -35,25 +35,29 @@ class TextFitLocalesTest {
         }.toMap()
 
     /** A label's key, face, size and the room the painter gives it in its control. */
-    private data class Check(val key: String, val face: Font, val size: Float, val room: Float, val where: String)
+    private data class Check(val key: String, val face: Font, val size: Float, val room: Float, val where: String, val lines: Int = 1)
 
     private fun checks(): List<Check> {
-        val l = ControlCenterLayout.layout(ControlCenterState(windows = 3))
+        val l = ControlCenterLayout.layout(ControlCenterState(windows = 6, presets = listOf("A", "B", "C")))
         fun zone(item: ControlItem) = l.zones.first { it.item == item }
         fun w(z: ControlZone) = z.right - z.left
-        val segment = w(zone(ControlItem.Follow(FollowMode.SPACE_LOCKED))) - 12f - 16f
-        val tile = w(zone(ControlItem.SpatialMouse)) - 88f - 16f
-        val linkTile = w(zone(ControlItem.Wifi)) - 88f - 48f
-        val chip = w(l.zones.first { it.item is ControlItem.Arrange }) - 96f - 16f
-        val recentre = w(zone(ControlItem.Recentre)) - 32f
-        val save = w(zone(ControlItem.SavePreset)) - 32f
-        return listOf("spatial_follow_smooth", "spatial_follow_body_anchor", "spatial_follow_space_locked").map { Check(it, medium, 26f, segment, "tracking") } +
-            Check("space_cc_6dof_unavailable", regular, 19f, segment, "tracking") +
-            listOf("space_cc_spatial_mouse", "space_cc_hand_tracking", "space_cc_cursor_follows_head", "space_cc_snap_windows").map { Check(it, medium, 25f, tile, "quick setting") } +
-            listOf("space_wifi", "space_bluetooth").map { Check(it, medium, 25f, linkTile, "quick setting") } +
-            ArrangeKind.entries.map { Check(it.name, medium, 25f, chip, "arrange") } +
+        // Unreleased (panel redesign): what ControlCenterPainter's paddings leave for the text.
+        val segment = w(zone(ControlItem.Follow(FollowMode.SPACE_LOCKED))) - 18f - 14f
+        val tile = w(zone(ControlItem.SpatialMouse)) - 98f - 16f
+        val linkTile = w(zone(ControlItem.Wifi)) - 98f - 42f
+        val picture = w(l.zones.first { it.item is ControlItem.Arrange }) - 24f
+        val recentre = w(zone(ControlItem.Recentre)) - 84f
+        val record = w(zone(ControlItem.Record)) - 84f
+        val save = w(zone(ControlItem.SavePreset)) - 40f
+        val speed = w(l.zones.first { it.item is ControlItem.SpeedBar }) - 18f - 62f
+        return listOf("spatial_follow_smooth", "spatial_follow_body_anchor", "spatial_follow_space_locked").map { Check(it, medium, 23f, segment, "tracking", lines = 2) } +
+            listOf("space_cc_spatial_mouse", "space_cc_hand_tracking", "space_cc_cursor_follows_head", "space_cc_snap_windows").map { Check(it, medium, 24f, tile, "quick setting", lines = 2) } +
+            listOf("space_wifi", "space_bluetooth").map { Check(it, medium, 24f, linkTile, "quick setting", lines = 2) } +
+            ArrangeKind.entries.map { Check(it.name, medium, 21f, picture, "arrange", lines = 2) } +
             Check("space_cc_recenter_view", medium, 25f, recentre, "Recenter") +
-            listOf("space_cc_save_windows", "space_cc_save_current").map { Check(it, medium, 25f, save, "Save") }
+            listOf("space_cc_record", "space_cc_stop").map { Check(it, medium, 25f, record, "Record") } +
+            Check("spatial_cursor_speed", medium, 25f, speed, "cursor speed", lines = 2) +
+            listOf("space_cc_save_windows", "space_cc_save_current").map { Check(it, medium, 24f, save, "Save") }
     }
 
     /** ArrangeKind's string keys, as PadWindow.kt names them. */
@@ -78,8 +82,8 @@ class TextFitLocalesTest {
                 val text = lang[key] ?: english[key] ?: continue
                 if (c.face.canDisplayUpTo(text) != -1) continue
                 val measure = measureWith(c.face)
-                val f = TextFit.fit(text, c.size, c.room, measure)
-                assertTrue("${dir.name} ${c.where} \"${f.text}\" ${measure(f.text, f.size)} in ${c.room}", measure(f.text, f.size) <= c.room + 0.5f)
+                val f = if (c.lines == 1) TextFit.fit(text, c.size, c.room, measure).let { TextFit.Lines(listOf(it.text), it.size) } else TextFit.lines(text, c.size, c.room, measure)
+                for (line in f.lines) assertTrue("${dir.name} ${c.where} \"$line\" ${measure(line, f.size)} in ${c.room}", measure(line, f.size) <= c.room + 0.5f)
                 if (f.cut) cut += "${dir.name} ${c.where} \"$text\""
                 if (f.size < c.size) {
                     shrunk++

@@ -144,8 +144,7 @@
     <string name="pad_games">ゲーム</string>
     <string name="pad_glasses">グラス</string>
     <string name="pad_developer">開発者向け</string>
-    <string name="pad_label_on">%1$s: オン</string>
-    <string name="pad_label_off">%1$s: オフ</string>
+    <string name="pad_space_open">スペース表示中</string>
     <string name="pad_label_value">%1$s: %2$s</string>
     <string name="pad_shape_of">%1$s の形</string>
     <string name="pad_side_by_side_in">%1$s で 3D サイドバイサイド</string>
@@ -1110,8 +1109,6 @@
     <string name="spatial_lock_short_on">ロック中</string>
     <string name="spatial_lock_notice">画面がロックされています。「ロック」ボタンかメニューから解除してください。</string>
     <string name="spatial_lock_subtitle">ウィンドウはその場に固定されます。クリック、スクロール、入力はそのまま使えます。</string>
-    <string name="spatial_lock_row_on">画面のロック: オン</string>
-    <string name="spatial_lock_row_off">画面のロック: オフ</string>
     <string name="spatial_lock_description_on">画面のロック、オン。ウィンドウの移動やサイズ変更はできません。タップで解除します。</string>
     <string name="spatial_lock_description_off">画面のロック、オフ。タップするとすべてのウィンドウをその場に固定します。</string>
     <string name="spatial_level_not_a_number">読み取り値が数値ではありません</string>

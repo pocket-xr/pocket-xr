@@ -152,8 +152,7 @@
     <string name="pad_games">Jogos</string>
     <string name="pad_glasses">Óculos</string>
     <string name="pad_developer">Desenvolvedor</string>
-    <string name="pad_label_on">%1$s: LIGADO</string>
-    <string name="pad_label_off">%1$s: DESLIGADO</string>
+    <string name="pad_space_open">Espaço aberto</string>
     <string name="pad_label_value">%1$s: %2$s</string>
     <string name="pad_shape_of">Formato de %1$s</string>
     <string name="pad_side_by_side_in">3D lado a lado em %1$s</string>
@@ -1130,8 +1129,6 @@
     <string name="spatial_lock_short_on">Travadas</string>
     <string name="spatial_lock_notice">As telas estão travadas. Destrave-as no botão Travar ou no Menu.</string>
     <string name="spatial_lock_subtitle">As janelas ficam onde estão. Cliques, rolagem e digitação continuam funcionando.</string>
-    <string name="spatial_lock_row_on">Travar telas: LIGADO</string>
-    <string name="spatial_lock_row_off">Travar telas: DESLIGADO</string>
     <string name="spatial_lock_description_on">Travar telas, ligado. As janelas não podem ser movidas nem redimensionadas. Toque para destravar.</string>
     <string name="spatial_lock_description_off">Travar telas, desligado. Toque para travar todas as janelas no lugar.</string>
     <string name="spatial_level_not_a_number">a leitura não é um número</string>

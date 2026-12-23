@@ -50,6 +50,18 @@ So the visual language is:
 | **Motion** | One set of curves. Hover 120 ms. Enter 280 ms on an emphasised ease (0.2, 0, 0, 1). Exit 160 ms. Everything that appears fades and rises about 2%; nothing pops. Hover and press states are shader tints, so they never re-upload a texture. |
 | **Touch (phone)** | The pad answers the finger: a soft glow under each finger and a ripple on tap. Every row has a pressed state. Haptics on Menu taps match the trackpad's 10 ms tick. |
 
+## The panel redesign (unreleased, 23 Dec 2026)
+
+The Control Center, the launcher, the trackpad and its Menu share one glass now (`ui/Glass.kt` for the glasses' textures,
+`ui/GlassDrawable.kt` for the phone). "On" is a blue gradient that glows; everything else is quiet smoked glass with a
+hairline rim. Switches replace ": ON" and ": OFF" in the Menu. Hover still repaints nothing, there is no blur pass, and
+nothing animates while it is idle. Drawn by the app's own code in tests (`ControlCenterShotsTest`, `LauncherShotsTest`,
+`TrackpadShotsTest`), not yet seen on a phone or glasses:
+
+- [Control Center](design/panel-control-center.png)
+- [Launcher](design/panel-launcher.png) (plain squares stand in for the app icons)
+- [Trackpad and Menu](design/panel-trackpad-and-menu.png), [trackpad sideways](design/panel-trackpad-landscape.png)
+
 ## Builds, in order (each its own version, measured on the frame clock lines)
 
 1. **0.5.67: foundation, almost invisible.**

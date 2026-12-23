@@ -152,8 +152,7 @@
     <string name="pad_games">Juegos</string>
     <string name="pad_glasses">Gafas</string>
     <string name="pad_developer">Desarrollador</string>
-    <string name="pad_label_on">%1$s: ACTIVADO</string>
-    <string name="pad_label_off">%1$s: DESACTIVADO</string>
+    <string name="pad_space_open">Espacio abierto</string>
     <string name="pad_label_value">%1$s: %2$s</string>
     <string name="pad_shape_of">Forma de %1$s</string>
     <string name="pad_side_by_side_in">3D lado a lado en %1$s</string>
@@ -1130,8 +1129,6 @@
     <string name="spatial_lock_short_on">Bloqueado</string>
     <string name="spatial_lock_notice">Las pantallas están bloqueadas. Desbloquéalas con el botón Bloquear o desde el Menú.</string>
     <string name="spatial_lock_subtitle">Las ventanas se quedan donde están. Los clics, el desplazamiento y la escritura siguen funcionando.</string>
-    <string name="spatial_lock_row_on">Bloquear pantallas: ACTIVADO</string>
-    <string name="spatial_lock_row_off">Bloquear pantallas: DESACTIVADO</string>
     <string name="spatial_lock_description_on">Bloquear pantallas, activado. Las ventanas no se pueden mover ni cambiar de tamaño. Toca para desbloquear.</string>
     <string name="spatial_lock_description_off">Bloquear pantallas, desactivado. Toca para fijar todas las ventanas en su sitio.</string>
     <string name="spatial_level_not_a_number">la lectura no es un número</string>

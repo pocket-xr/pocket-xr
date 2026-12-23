@@ -152,8 +152,7 @@
     <string name="pad_games">Jeux</string>
     <string name="pad_glasses">Lunettes</string>
     <string name="pad_developer">Développeur</string>
-    <string name="pad_label_on">%1$s : ACTIVÉ</string>
-    <string name="pad_label_off">%1$s : DÉSACTIVÉ</string>
+    <string name="pad_space_open">Espace ouvert</string>
     <string name="pad_label_value">%1$s : %2$s</string>
     <string name="pad_shape_of">Format de %1$s</string>
     <string name="pad_side_by_side_in">3D côte à côte dans %1$s</string>
@@ -1130,8 +1129,6 @@
     <string name="spatial_lock_short_on">Verrouillé</string>
     <string name="spatial_lock_notice">Les écrans sont verrouillés. Déverrouillez-les avec le bouton Verrouiller ou depuis le Menu.</string>
     <string name="spatial_lock_subtitle">Les fenêtres restent où elles sont. Les clics, le défilement et la saisie fonctionnent toujours.</string>
-    <string name="spatial_lock_row_on">Verrouiller les écrans : ACTIVÉ</string>
-    <string name="spatial_lock_row_off">Verrouiller les écrans : DÉSACTIVÉ</string>
     <string name="spatial_lock_description_on">Verrouiller les écrans, activé. Les fenêtres ne peuvent pas être déplacées ni redimensionnées. Touchez pour déverrouiller.</string>
     <string name="spatial_lock_description_off">Verrouiller les écrans, désactivé. Touchez pour verrouiller chaque fenêtre en place.</string>
     <string name="spatial_level_not_a_number">la mesure n\'est pas un nombre</string>

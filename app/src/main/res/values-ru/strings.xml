@@ -156,8 +156,7 @@
     <string name="pad_games">Игры</string>
     <string name="pad_glasses">Очки</string>
     <string name="pad_developer">Для разработчиков</string>
-    <string name="pad_label_on">%1$s: ВКЛ.</string>
-    <string name="pad_label_off">%1$s: ВЫКЛ.</string>
+    <string name="pad_space_open">Пространство открыто</string>
     <string name="pad_label_value">%1$s: %2$s</string>
     <string name="pad_shape_of">Форма %1$s</string>
     <string name="pad_side_by_side_in">3D бок о бок в %1$s</string>
@@ -1140,8 +1139,6 @@
     <string name="spatial_lock_short_on">Заблок.</string>
     <string name="spatial_lock_notice">Экраны заблокированы. Разблокируйте их кнопкой «Блок.» или в Меню.</string>
     <string name="spatial_lock_subtitle">Окна остаются на месте. Клики, прокрутка и ввод текста работают.</string>
-    <string name="spatial_lock_row_on">Блокировка экранов: ВКЛ.</string>
-    <string name="spatial_lock_row_off">Блокировка экранов: ВЫКЛ.</string>
     <string name="spatial_lock_description_on">Блокировка экранов включена. Окна нельзя перемещать или менять их размер. Нажмите, чтобы разблокировать.</string>
     <string name="spatial_lock_description_off">Блокировка экранов выключена. Нажмите, чтобы закрепить все окна на месте.</string>
     <string name="spatial_level_not_a_number">значение не является числом</string>

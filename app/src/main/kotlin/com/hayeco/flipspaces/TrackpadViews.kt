@@ -25,6 +25,7 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import com.hayeco.flipspaces.core.Look
 import com.hayeco.flipspaces.core.pointer.CoverButton
 import com.hayeco.flipspaces.core.pointer.CoverLayout
 import com.hayeco.flipspaces.core.pointer.CoverLayoutMath
@@ -38,6 +39,12 @@ import com.hayeco.flipspaces.core.pointer.TrackpadMenu.Item as MenuItem
 import com.hayeco.flipspaces.core.pointer.TrackpadSettings
 import com.hayeco.flipspaces.core.spatial.ArrangeKind
 import com.hayeco.flipspaces.core.spatial.FollowMode
+import com.hayeco.flipspaces.ui.AmbientDrawable
+import com.hayeco.flipspaces.ui.Glass
+import com.hayeco.flipspaces.ui.GlassDrawable
+import com.hayeco.flipspaces.ui.GlassDrawable.Fill
+import com.hayeco.flipspaces.ui.SwitchView
+import com.hayeco.flipspaces.ui.pressMotion
 
 /*
  * 0.5.17: the phone trackpad's screens, drawn with Android views. Sizes are in dp, laid out for
@@ -57,9 +64,6 @@ private const val MASK = 0x80000000.toInt()
 /** The Spatial Mouse page's hint (1.1.10, issue 35: after the one finger scroll's line while it is on). */
 private fun Context.laserTipText(): String = getString(R.string.pad_laser_tip)
 
-// 0.5.73 ("Light on glass", docs/VISUAL-DIRECTION.md): the page and the pad in the design tokens, as the glasses' Space.
-private const val BACKGROUND = com.hayeco.flipspaces.core.Look.PAGE
-private const val PAD_FILL = com.hayeco.flipspaces.core.Look.PAD
 private const val DARK_TEXT = 0xFF222222.toInt()
 
 internal fun Context.dp(v: Float): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
@@ -70,7 +74,7 @@ internal fun Context.padText(text: String, sp: Float, color: Int, bold: Boolean 
     setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
     setTextColor(color)
     includeFontPadding = false
-    // 0.5.68: the bundled Inter; bold is its Medium ([com.hayeco.flipspaces.core.Look]: Regular and Medium only).
+    // 0.5.68: the bundled Inter; bold is its Medium ([Look]: Regular and Medium only).
     typeface = if (bold) com.hayeco.flipspaces.ui.LookType.medium else com.hayeco.flipspaces.ui.LookType.regular
 }
 
@@ -96,8 +100,8 @@ internal fun modeIcon(mode: PadMode, enabled: Boolean = true): Int = when (mode)
 }
 
 /**
- * The touch area and its art: a near-black rounded rectangle with a grid of white dots at 30% and
- * a centre dot at 60%, and the Vertical Trackpad's scroll strip on one side. In portrait the art is
+ * The touch area and its art: dark glass with a grid of dots that fades out at the edges, and the thin scroll
+ * strip on one side (redrawn for the panel redesign, Mike, 23 Dec 2026). In portrait the art is
  * inset [insetPx] each side but the whole width takes touches, so a finger at the very edge still
  * counts; in landscape the art is the touch area.
  */
@@ -105,18 +109,15 @@ internal fun modeIcon(mode: PadMode, enabled: Boolean = true): Int = when (mode)
 internal class PadArtView(context: Context, private val onTouch: (MotionEvent, Float, Float) -> Unit) : View(context) {
     var landscape = false
     var insetPx = 0f
-    var strip: StripSide? = StripSide.RIGHT
 
     /** 0.5.17 cover screen: the cover pad's own art, a square dot grid (the landscape art would stretch). */
     var cover = false
 
     /** 0.5.21: the thin scroll strip's side, drawn as a faint groove down the pad ([ScrollStrip]); null for none. */
     var thin: StripSide? = null
-    private val groove = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0B0B0B.toInt() }
-    private val grooveLight = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1FFFFFFF }
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PAD_FILL }
+    private val glass = Glass()
+    private val box = RectF()
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = WHITE }
-    private val stripArt = context.getDrawable(R.drawable.ic_scroll_bar)
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -131,16 +132,16 @@ internal class PadArtView(context: Context, private val onTouch: (MotionEvent, F
      * a quick tap sends a ring out ([RIPPLE_MS]). The pad's dots, rim and light are drawn once into a bitmap ([art]) and
      * blitted, so a touch's redraws cost a copy and a few circles, not the whole dot grid.
      */
-    private class Touch(var x: Float, var y: Float, val downMs: Long, var upMs: Long = 0L)
+    private class Touch(var x: Float, var y: Float, val downMs: Long, var upMs: Long = 0L, val inStrip: Boolean = false)
 
     private val live = HashMap<Int, Touch>()
     private val fading = ArrayList<Touch>()
     private val ripples = ArrayList<Touch>()
-    private val glowRadius = context.dpf(46f)
+    private val glowRadius = context.dpf(74f)
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         shader = android.graphics.RadialGradient(
             0f, 0f, glowRadius,
-            intArrayOf(0x405A93FF, 0x1A5A93FF, 0x005A93FF), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP,
+            intArrayOf(0x597FB0FF, 0x2B5A93FF, 0x0A5A93FF, 0x005A93FF), floatArrayOf(0f, 0.38f, 0.75f, 1f), Shader.TileMode.CLAMP,
         )
     }
     private val glowMatrix = android.graphics.Matrix()
@@ -154,13 +155,13 @@ internal class PadArtView(context: Context, private val onTouch: (MotionEvent, F
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val i = e.actionIndex
-                live[e.getPointerId(i)] = Touch(e.getX(i), e.getY(i), now)
+                live[e.getPointerId(i)] = Touch(e.getX(i), e.getY(i), now, inStrip = inStrip(e.getX(i)))
             }
             MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) live[e.getPointerId(i)]?.let { it.x = e.getX(i); it.y = e.getY(i) }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> live.remove(e.getPointerId(e.actionIndex))?.let { t ->
                 t.upMs = now
                 fading += t
-                if (now - t.downMs < TAP_MS) ripples += Touch(t.x, t.y, now)
+                if (now - t.downMs < TAP_MS && !t.inStrip) ripples += Touch(t.x, t.y, now)
             }
             MotionEvent.ACTION_CANCEL -> {
                 live.values.forEach { it.upMs = now; fading += it }
@@ -180,15 +181,68 @@ internal class PadArtView(context: Context, private val onTouch: (MotionEvent, F
             glowPaint.alpha = (255 * a).toInt().coerceIn(0, 255)
             canvas.drawCircle(t.x, t.y, glowRadius, glowPaint)
         }
-        for (t in live.values) glow(t, 1f)
-        for (t in fading) glow(t, 1f - (now - t.upMs).toFloat() / TOUCH_FADE_MS)
+        fun light(t: Touch, a: Float) {
+            if (t.inStrip) {
+                stripLight(canvas, t.y, a)
+            } else {
+                glow(t, a)
+                nearDots(canvas, t, a)
+            }
+        }
+        for (t in live.values) light(t, Look.EASE_ENTER.at(((now - t.downMs).toFloat() / TOUCH_IN_MS).coerceIn(0f, 1f)))
+        for (t in fading) light(t, 1f - (now - t.upMs).toFloat() / TOUCH_FADE_MS)
         for (r in ripples) {
             val k = (now - r.downMs).toFloat() / RIPPLE_MS
             val e = 1f - (1f - k) * (1f - k) * (1f - k)
-            ripplePaint.color = com.hayeco.flipspaces.core.Look.alpha(com.hayeco.flipspaces.core.Look.ACCENT, 0.8f * (1f - k))
+            ripplePaint.color = Look.alpha(Look.ACCENT, 0.8f * (1f - k))
             canvas.drawCircle(r.x, r.y, context.dpf(10f) + context.dpf(34f) * e, ripplePaint)
         }
-        if (fading.isNotEmpty() || ripples.isNotEmpty()) postInvalidateOnAnimation()
+        if (fading.isNotEmpty() || ripples.isNotEmpty() || live.values.any { now - it.downMs < TOUCH_IN_MS }) postInvalidateOnAnimation()
+    }
+
+    /** Unreleased (panel redesign): the grid's dots near a finger swell and take the accent, most under it. */
+    private fun nearDots(canvas: Canvas, t: Touch, a: Float) {
+        val reach = glowRadius
+        for (i in dots.indices step 2) {
+            val dx = dots[i] - t.x
+            val dy = dots[i + 1] - t.y
+            val d2 = dx * dx + dy * dy
+            if (d2 >= reach * reach) continue
+            val k = 1f - kotlin.math.sqrt(d2) / reach
+            dot.color = Look.alpha(Look.ACCENT_INK, k * a)
+            canvas.drawCircle(dots[i], dots[i + 1], dotRadius * (1f + 1.9f * k * k), dot)
+        }
+    }
+
+    /** The scroll strip under a finger: a length of its groove alight round the finger, brightest at it. */
+    private fun stripLight(canvas: Canvas, y: Float, a: Float) {
+        val g = grooveRect() ?: return
+        val half = context.dpf(56f)
+        val top = (y - half).coerceAtLeast(g.top)
+        val bottom = (y + half).coerceAtMost(g.bottom)
+        if (bottom <= top) return
+        val w = context.dpf(1f)
+        glass.glow(canvas, g.centerX(), y.coerceIn(g.top, g.bottom), context.dpf(30f), Look.ACCENT, 0.5f * a)
+        box.set(g.left - w, top, g.right + w, bottom)
+        val clear = Look.alpha(Look.ACCENT_INK, 0f)
+        glass.fill(canvas, box, box.width() / 2f, 0, LinearGradient(0f, y - half, 0f, y + half, intArrayOf(clear, Look.alpha(Look.ACCENT_INK, a), clear), null, Shader.TileMode.CLAMP))
+    }
+
+    /** Whether [x] is in the thin scroll strip's touch band. */
+    private fun inStrip(x: Float): Boolean {
+        val side = thin ?: return false
+        val d = resources.displayMetrics.density
+        val band = com.hayeco.flipspaces.core.pointer.ScrollStrip.layout(width / d, height / d, side, artInset).touch
+        return x / d in band.left..band.right
+    }
+
+    private val artInset get() = if (!cover && !landscape) com.hayeco.flipspaces.core.pointer.ScrollStrip.MAIN_PORTRAIT_INSET_DP else 0f
+
+    private fun grooveRect(): RectF? {
+        val side = thin ?: return null
+        val d = resources.displayMetrics.density
+        val g = com.hayeco.flipspaces.core.pointer.ScrollStrip.layout(width / d, height / d, side, artInset).groove
+        return RectF(g.left * d, g.top * d, g.right * d, g.bottom * d)
     }
 
     private var art: android.graphics.Bitmap? = null
@@ -196,7 +250,7 @@ internal class PadArtView(context: Context, private val onTouch: (MotionEvent, F
 
     override fun onDraw(canvas: Canvas) {
         if (width <= 0 || height <= 0) return
-        val key = "$width/$height/$insetPx/$landscape/$cover/$strip/$thin"
+        val key = "$width/$height/$insetPx/$landscape/$cover/$thin"
         if (art == null || key != artKey) {
             art?.recycle()
             art = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888).also { drawArt(Canvas(it)) }
@@ -206,108 +260,72 @@ internal class PadArtView(context: Context, private val onTouch: (MotionEvent, F
         drawTouches(canvas)
     }
 
-    /** 0.5.73: the pad's glass: its fill, a faint light falling from the top, and the tokens' hairline rim. */
-    private fun padGlass(canvas: Canvas, l: Float, r: Float, ah: Float, radius: Float) {
-        canvas.drawRoundRect(l, 0f, r, ah, radius, radius, fill)
-        light.shader = LinearGradient(0f, 0f, 0f, ah * 0.5f, 0x0FFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
-        canvas.drawRoundRect(l, 0f, r, ah, radius, radius, light)
-        val h = rim.strokeWidth / 2f
-        canvas.drawRoundRect(l + h, h, r - h, ah - h, radius, radius, rim)
-    }
+    /** The grid's dots, x and y in turn, for [nearDots]. */
+    private var dots = FloatArray(0)
+    private val dotRadius = context.dpf(1.1f)
 
-    private val light = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = context.dpf(1f)
-        color = com.hayeco.flipspaces.core.Look.RIM
-    }
-
+    /**
+     * Unreleased (panel redesign): the pad's glass with the page's light in it, the rim lit from the top left, a grid of
+     * dots [GRID_DP] apart whichever way the pad is turned, faint toward the edges, and the scroll strip.
+     */
     private fun drawArt(canvas: Canvas) {
         val l = insetPx
         val r = width - insetPx
-        val aw = r - l
         val ah = height.toFloat()
-        if (aw <= 0f || ah <= 0f) return
-        if (cover) {
-            // The cover pad: #161616 with its corners rounded like the layout's (14 dp), dots every
-            // 18 dp at 30% and the centre one at 60%, so the thumb can see the middle.
-            val radius = context.dpf(CoverLayoutMath.PAD_RADIUS)
-            padGlass(canvas, l, r, ah, radius)
-            val step = context.dpf(18f)
-            val dr = context.dpf(1.2f)
-            val cols = ((aw - 2 * step) / step).toInt()
-            val rows = ((ah - 2 * step) / step).toInt()
-            val x0 = l + (aw - cols * step) / 2f
-            val y0 = (ah - rows * step) / 2f
-            dot.alpha = 77
-            for (i in 0..cols) for (j in 0..rows) canvas.drawCircle(x0 + i * step, y0 + j * step, dr, dot)
-            dot.alpha = 153
-            canvas.drawCircle(l + aw / 2f, ah / 2f, dr * 1.6f, dot)
-            drawGroove(canvas)
+        if (r - l <= 0f || ah <= 0f) return
+        val radius = context.dpf(if (cover) CoverLayoutMath.PAD_RADIUS else PAD_RADIUS_DP)
+        box.set(l, 0f, r, ah)
+        canvas.save()
+        canvas.clipPath(android.graphics.Path().apply { addRoundRect(box, radius, radius, android.graphics.Path.Direction.CW) })
+        glass.fill(canvas, box, 0f, 0, LinearGradient(0f, 0f, 0f, ah, 0xFF1B1F29.toInt(), 0xFF101218.toInt(), Shader.TileMode.CLAMP))
+        val reach = maxOf(r - l, ah) * 0.6f
+        glass.glow(canvas, l, ah, reach, Look.ON_MID, 0.26f)
+        glass.glow(canvas, r, 0f, reach, Look.ON_EDGE, 0.24f)
+        canvas.restore()
+        glass.rim(canvas, box, radius, context.dpf(1.2f))
+        drawDots(canvas, l, r, ah)
+        drawGroove(canvas)
+    }
+
+    private fun drawDots(canvas: Canvas, l: Float, r: Float, ah: Float) {
+        val step = context.dpf(if (cover) 18f else GRID_DP)
+        // Landscape's buttons sit on the pad, along its top and its bottom: no dots there.
+        val top = if (landscape && !cover) context.dpf(74f) else step
+        val bottom = if (landscape && !cover) ah - context.dpf(82f) else ah - step
+        val side = if (thin != null) context.dpf(28f) else step
+        val cols = ((r - l - 2 * side) / step).toInt()
+        val rows = ((bottom - top) / step).toInt()
+        if (cols <= 0 || rows <= 0) {
+            dots = FloatArray(0)
             return
         }
-        if (!landscape) {
-            // ic_portrait_touchpad: 960 x 1725, fitXY.
-            val radius = 60f / 960f * aw
-            padGlass(canvas, l, r, ah, radius)
-            val sx = aw / 960f
-            val sy = ah / 1725f
-            val dr = 4f / 960f * aw
-            dot.alpha = 77
-            for (row in PORTRAIT_ROWS) for (col in 0..12) {
-                val x = 96 + 64 * col
-                if (x == 480 && row == 857) continue
-                canvas.drawCircle(l + x * sx, row * sy, dr, dot)
-            }
-            dot.alpha = 153
-            canvas.drawCircle(l + 480f * sx, 861f * sy, dr, dot)
-            drawGroove(canvas)
-            val side = strip ?: return
-            val art = stripArt ?: return
-            val w = context.dp(21f)
-            val h = minOf(context.dp(387f), (ah * 0.9f).toInt())
-            val top = ((ah - h) / 2f).toInt()
-            val left = if (side == StripSide.RIGHT) (r - context.dpf(6f) - w).toInt() else (l + context.dpf(6f)).toInt()
-            art.setBounds(left, top, left + w, top + h)
-            art.draw(canvas)
-        } else {
-            // ic_landscape_touchpad: 2280 x 1020, fitXY, the dots hidden under the four controls.
-            val radius = 60f / 2280f * aw
-            padGlass(canvas, l, r, ah, radius)
-            val sx = aw / 2280f
-            val sy = ah / 1020f
-            val dr = 4f * sx
-            dot.alpha = 77
-            var y = 62
-            while (y <= 958) {
-                var x = 84
-                while (x <= 2196) {
-                    if (!underControl(x, y)) canvas.drawCircle(l + x * sx, y * sy, dr, dot)
-                    x += 64
-                }
-                y += 64
-            }
-            drawGroove(canvas)
+        val x0 = (l + r - cols * step) / 2f
+        val y0 = (top + bottom - rows * step) / 2f
+        val at = FloatArray((cols + 1) * (rows + 1) * 2)
+        var n = 0
+        dot.color = WHITE
+        for (i in 0..cols) for (j in 0..rows) {
+            val x = x0 + i * step
+            val y = y0 + j * step
+            at[n++] = x
+            at[n++] = y
+            // Full strength in the middle, a quarter at the very edge.
+            val edge = minOf(minOf(i, cols - i) / (cols * 0.3f), minOf(j, rows - j) / (rows * 0.3f)).coerceIn(0f, 1f)
+            dot.alpha = (18 + 58 * edge).toInt()
+            canvas.drawCircle(x, y, dotRadius, dot)
         }
+        dots = at
     }
 
-    /**
-     * 0.5.21: the thin scroll strip's groove: a dark rounded channel [ScrollStrip.GROOVE_DP] wide down
-     * the strip, with a faint light edge on its inner side, so it reads as cut into the pad.
-     */
+    /** 0.5.21: the thin scroll strip's groove, [ScrollStrip.GROOVE_DP] wide; at rest a trace of light marks its middle. */
     private fun drawGroove(canvas: Canvas) {
-        val side = thin ?: return
-        val d = resources.displayMetrics.density
-        val inset = if (!cover && !landscape) com.hayeco.flipspaces.core.pointer.ScrollStrip.MAIN_PORTRAIT_INSET_DP else 0f
-        val g = com.hayeco.flipspaces.core.pointer.ScrollStrip.layout(width / d, height / d, side, inset).groove
-        val r = g.width * d / 2f
-        canvas.drawRoundRect(g.left * d, g.top * d, g.right * d, g.bottom * d, r, r, groove)
-        val lx = if (side == StripSide.RIGHT) g.left * d else g.right * d - d
-        canvas.drawRect(lx, g.top * d + r, lx + d, g.bottom * d - r, grooveLight)
+        val g = grooveRect() ?: return
+        glass.fill(canvas, g, g.width() / 2f, 0x1FFFFFFF)
+        val half = minOf(context.dpf(44f), g.height() / 3f)
+        box.set(g.left, g.centerY() - half, g.right, g.centerY() + half)
+        val clear = Look.alpha(Look.ACCENT_INK, 0f)
+        glass.fill(canvas, box, box.width() / 2f, 0, LinearGradient(0f, box.top, 0f, box.bottom, intArrayOf(clear, Look.alpha(Look.ACCENT_INK, 0.75f), clear), null, Shader.TileMode.CLAMP))
     }
-
-    private fun underControl(x: Int, y: Int): Boolean =
-        (x in 18..188 && y in 18..188) || (x in 18..248 && y in 784..1002) || (x in 1996..2262 && y in 801..1002) || (x in 1782..2262 && y in 18..188)
 
     companion object {
         /** 0.5.73: a finger's glow fading after it lifts, a touch short enough to ripple, and the ripple's time, ms. */
@@ -315,8 +333,10 @@ internal class PadArtView(context: Context, private val onTouch: (MotionEvent, F
         const val TAP_MS = 220L
         const val RIPPLE_MS = 360L
 
-        /** Rows at y = 157 ... 1561 step 64, with one 60 step at 669 to 729. */
-        val PORTRAIT_ROWS: List<Int> = (0..8).map { 157 + 64 * it } + (0..13).map { 729 + 64 * it }
+        /** Unreleased (panel redesign): a finger's light coming up, the grid's step and the open phone's pad corners, dp. */
+        const val TOUCH_IN_MS = 90L
+        const val GRID_DP = 21f
+        const val PAD_RADIUS_DP = 30f
     }
 }
 
@@ -430,9 +450,8 @@ internal class PresetRow(
 }
 
 /**
- * Cursor Speed: a 0..100 slider, 40 tall with 20 padding: a 190 x 10 track of white at 5% with
- * three 2 wide grey ticks at 0, 50% and 100%, and a 20 x 25 rounded thumb with a grey gradient
- * (white while pressed). The value is sent on the lift, so dragging never floods the Space.
+ * Cursor Speed: a 0..100 slider, 40 tall with 20 padding. Unreleased (panel redesign): a groove filled with the lit accent
+ * up to a white knob, which grows and glows while held. The value is sent on the lift, so dragging never floods the Space.
  */
 @SuppressLint("ViewConstructor")
 internal class SpeedSlider(context: Context, private val onLift: (Int) -> Unit) : View(context) {
@@ -442,32 +461,26 @@ internal class SpeedSlider(context: Context, private val onLift: (Int) -> Unit) 
             invalidate()
         }
     private var pressed0 = false
-    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x0DFFFFFF }
-    private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF5E5E5E.toInt() }
-    private val thumb = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glass = Glass()
+    private val box = RectF()
+    private val knob = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = WHITE }
     private val pad get() = context.dpf(20f)
 
     override fun onDraw(canvas: Canvas) {
         val l = pad
         val r = width - pad
         val cy = height / 2f
-        val th = context.dpf(10f)
-        canvas.drawRoundRect(l, cy - th / 2f, r, cy + th / 2f, th / 2f, th / 2f, track)
-        val tw = context.dpf(2f)
-        for (f in floatArrayOf(0f, 0.5f, 1f)) {
-            val x = l + (r - l) * f
-            canvas.drawRect(x - tw / 2f, cy - th / 2f, x + tw / 2f, cy + th / 2f, tick)
-        }
+        val th = context.dpf(8f)
         val x = l + (r - l) * progress / 100f
-        val w = context.dpf(20f)
-        val h = context.dpf(25f)
-        val top = cy - h / 2f
-        thumb.shader = if (pressed0) {
-            LinearGradient(0f, top, 0f, top + h, WHITE, 0x99FFFFFF.toInt(), Shader.TileMode.CLAMP)
-        } else {
-            LinearGradient(0f, top, 0f, top + h, 0xFFA6A6A6.toInt(), 0xFF828282.toInt(), Shader.TileMode.CLAMP)
-        }
-        canvas.drawRoundRect(RectF(x - w / 2f, top, x + w / 2f, top + h), context.dpf(4f), context.dpf(4f), thumb)
+        box.set(l, cy - th / 2f, r, cy + th / 2f)
+        glass.fill(canvas, box, th / 2f, 0x1FFFFFFF)
+        // The middle, the setting it starts at.
+        knob.color = 0x4DFFFFFF
+        canvas.drawCircle((l + r) / 2f, cy, context.dpf(1.5f), knob)
+        glass.level(canvas, box, th / 2f, x)
+        if (pressed0) glass.glow(canvas, x, cy, context.dpf(24f), Look.ACCENT, 0.7f)
+        knob.color = WHITE
+        canvas.drawCircle(x, cy, context.dpf(if (pressed0) 12f else 10f), knob)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -503,28 +516,28 @@ internal class SpeedSlider(context: Context, private val onLift: (Int) -> Unit) 
 internal class IntroCover(context: Context, private val art: com.hayeco.flipspaces.core.pointer.IntroArt) : View(context) {
     // 0.5.78 (Mike: "update the trackpad usage design and color ... flip spaces is dark themed but that usage page is white"):
     // the tokens' glass pad with its rim on the page's dark, white fingers with a soft glow, the accent's arrows.
-    private val padPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = com.hayeco.flipspaces.core.Look.GLASS_RAISED or 0xFF000000.toInt() }
+    private val padPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Look.GLASS_RAISED or 0xFF000000.toInt() }
     private val padRim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = context.dpf(1f)
-        color = com.hayeco.flipspaces.core.Look.RIM_FOCUS
+        color = Look.RIM_FOCUS
     }
-    private val finger = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = com.hayeco.flipspaces.core.Look.INK }
-    private val fingerGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = com.hayeco.flipspaces.core.Look.alpha(com.hayeco.flipspaces.core.Look.ACCENT, 0.28f) }
+    private val finger = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Look.INK }
+    private val fingerGlow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Look.alpha(Look.ACCENT, 0.28f) }
     private val arrow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = com.hayeco.flipspaces.core.Look.ACCENT
+        color = Look.ACCENT
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
 
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = com.hayeco.flipspaces.core.Look.INK
+        color = Look.INK
         textSize = context.dpf(13f)
     }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(com.hayeco.flipspaces.core.Look.PAD)
+        canvas.drawColor(Look.PAD)
         val cx = width / 2f
         val cy = height / 2f
         arrow.strokeWidth = context.dpf(3f)
@@ -603,7 +616,7 @@ internal class IntroCover(context: Context, private val art: com.hayeco.flipspac
         val lh = d(36f)
         val gap = d(16f)
         val gy = top + 2 * rowH + d(34f)
-        val rim = Paint(padRim).apply { strokeWidth = d(3f); color = com.hayeco.flipspaces.core.Look.INK }
+        val rim = Paint(padRim).apply { strokeWidth = d(3f); color = Look.INK }
         canvas.drawRoundRect(cx - gap / 2f - lw, gy, cx - gap / 2f, gy + lh, d(12f), d(12f), rim)
         canvas.drawRoundRect(cx + gap / 2f, gy, cx + gap / 2f + lw, gy + lh, d(12f), d(12f), rim)
         canvas.drawLine(cx - gap / 2f, gy + d(10f), cx + gap / 2f, gy + d(10f), rim)
@@ -671,7 +684,7 @@ internal class IntroCover(context: Context, private val art: com.hayeco.flipspac
         val lh = d(36f)
         val gap = d(16f)
         val gy = top - d(40f) - lh
-        val rim = Paint(padRim).apply { strokeWidth = d(3f); color = com.hayeco.flipspaces.core.Look.INK }
+        val rim = Paint(padRim).apply { strokeWidth = d(3f); color = Look.INK }
         canvas.drawRoundRect(cx - gap / 2f - lw, gy, cx - gap / 2f, gy + lh, d(12f), d(12f), rim)
         canvas.drawRoundRect(cx + gap / 2f, gy, cx + gap / 2f + lw, gy + lh, d(12f), d(12f), rim)
         canvas.drawLine(cx - gap / 2f, gy + d(10f), cx + gap / 2f, gy + d(10f), rim)
@@ -1033,6 +1046,7 @@ internal class CoverKey(
      */
     private val onSlide: ((Float, com.hayeco.flipspaces.core.pointer.Phase) -> Unit)? = null,
 ) : LinearLayout(context) {
+    private var look = GlassDrawable(context, Fill.RAISED, CoverLayoutMath.BUTTON_RADIUS, haloDp = 8f)
     private val label = TextView(context).apply {
         text = button.text
         setTextColor(TEXT_B3)
@@ -1047,7 +1061,8 @@ internal class CoverKey(
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER
-        setBackgroundResource(R.drawable.bg_cover_button)
+        background = look
+        pressMotion(this)
         val p = context.dp(CoverLayoutMath.LABEL_PAD)
         setPadding(p, 0, p, 0)
         addView(ImageView(context).apply { setImageResource(iconRes) }, LayoutParams(context.dp(24f), context.dp(24f)))
@@ -1065,9 +1080,17 @@ internal class CoverKey(
         set(value) {
             if (field == value) return
             field = value
-            setBackgroundResource(if (value) R.drawable.bg_cover_button_on else R.drawable.bg_cover_button)
+            look.lit = value
             label.setTextColor(if (value) WHITE else TEXT_B3)
         }
+
+    /** Unreleased (panel redesign): in the tools' dock, with no surface of its own; or alone as a round button, no label. */
+    fun wear(docked: Boolean, round: Boolean = false) {
+        look = GlassDrawable(context, if (docked) Fill.CLEAR else Fill.RAISED, if (round) null else CoverLayoutMath.BUTTON_RADIUS + if (docked) 4f else 0f, rim = !docked, haloDp = 8f)
+        look.lit = lit
+        background = look
+        label.visibility = if (round) View.GONE else View.VISIBLE
+    }
 
     private var downY = 0f
     private var lastY = 0f
@@ -1113,6 +1136,7 @@ internal class CoverKey(
  */
 @SuppressLint("ViewConstructor")
 internal class LockKey(context: Context, private val onToggle: () -> Unit) : LinearLayout(context) {
+    private val look = GlassDrawable(context, Fill.CLEAR, CoverLayoutMath.BUTTON_RADIUS + 4f, rim = false, haloDp = 8f)
     private val icon = ImageView(context).apply { setImageResource(R.drawable.ic_cover_lock_open) }
     private val label = TextView(context).apply {
         text = com.hayeco.flipspaces.core.spatial.WindowLock.SHORT_LABEL
@@ -1127,7 +1151,8 @@ internal class LockKey(context: Context, private val onToggle: () -> Unit) : Lin
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER
-        setBackgroundResource(R.drawable.bg_cover_button)
+        background = look
+        pressMotion(this)
         val p = context.dp(CoverLayoutMath.LABEL_PAD)
         setPadding(p, 0, p, 0)
         minimumWidth = context.dp(MIN_DP)
@@ -1155,7 +1180,7 @@ internal class LockKey(context: Context, private val onToggle: () -> Unit) : Lin
         set(value) {
             if (field == value) return
             field = value
-            setBackgroundResource(if (value) R.drawable.bg_cover_button_on else R.drawable.bg_cover_button)
+            look.lit = value
             icon.setImageResource(if (value) R.drawable.ic_cover_lock else R.drawable.ic_cover_lock_open)
             label.text = if (value) com.hayeco.flipspaces.core.spatial.WindowLock.SHORT_LABEL_ON else com.hayeco.flipspaces.core.spatial.WindowLock.SHORT_LABEL
             label.setTextColor(if (value) WHITE else TEXT_B3)
@@ -1241,17 +1266,21 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         scaleType = ImageView.ScaleType.FIT_CENTER
         val p = context.dp(13f)
         setPadding(p, p, p, p)
+        background = GlassDrawable(context, Fill.RAISED)
+        pressMotion(this)
         setOnClickListener { openDrawer() }
         contentDescription = context.getString(R.string.pad_menu)
     }
     private val selectorIcon = context.icon(R.drawable.ic_touchpad_portrait, 20f)
-    private val selectorLabel = context.padText(context.getString(R.string.pad_vertical_trackpad), 16f, WHITE)
+    private val selectorLabel = context.padText(context.getString(R.string.pad_vertical_trackpad), SELECTOR_SP, WHITE, bold = true).apply { maxLines = 1 }
     private val selectorTriangle = context.icon(R.drawable.ic_down_triangle, 20f)
     private val selector = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        val p = context.dp(10f)
-        setPadding(p, p, p, p)
+        setPadding(context.dp(16f), 0, context.dp(12f), 0)
+        minimumHeight = context.dp(46f)
+        background = GlassDrawable(context, Fill.RAISED)
+        pressMotion(this, 0.97f)
         addView(selectorIcon)
         addView(selectorLabel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = context.dp(7f) })
         addView(selectorTriangle, LinearLayout.LayoutParams(context.dp(20f), context.dp(20f)).apply { marginStart = context.dp(3f) })
@@ -1275,10 +1304,8 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
         setPadding(context.dp(14f), 0, context.dp(14f), 0)
-        background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = context.dpf(18f)
-            setColor(0x33FFFFFF)
-        }
+        background = GlassDrawable(context, Fill.RAISED)
+        pressMotion(this, 0.97f)
         addView(coverMouseIcon, LinearLayout.LayoutParams(context.dp(18f), context.dp(18f)))
         addView(coverMouseLabel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = context.dp(6f) })
         visibility = View.GONE
@@ -1292,7 +1319,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
     private fun refreshCoverMouse() {
         val on = host.coverSpatialMouseOn()
         coverMouseLabel.text = context.getString(if (on) R.string.pad_spatial_mouse_on else R.string.pad_spatial_mouse_off)
-        (coverMouseChip.background as? android.graphics.drawable.GradientDrawable)?.setColor(if (on) com.hayeco.flipspaces.core.Look.ACCENT_DEEP else 0x33FFFFFF)
+        (coverMouseChip.background as? GlassDrawable)?.lit = on
         coverMouseChip.visibility = if (cover && !textOpen && host.coverSpatialMouseAvailable()) View.VISIBLE else View.GONE
     }
 
@@ -1319,11 +1346,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(context.dp(16f), context.dp(8f), context.dp(8f), context.dp(8f))
-        background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = context.dpf(16f)
-            setColor(com.hayeco.flipspaces.core.Look.GLASS_RAISED or 0xFF000000.toInt())
-            setStroke(context.dp(1f), com.hayeco.flipspaces.core.Look.ACCENT)
-        }
+        background = GlassDrawable(context, Fill.RAISED, 22f).apply { asks = true }
         addView(updateText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(updateLater, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
         addView(updateNow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT).apply { marginStart = context.dp(4f) })
@@ -1355,10 +1378,8 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
     private val spaceOpen = context.padText(context.getString(R.string.home_open_space), 14f, WHITE, bold = true).apply {
         gravity = Gravity.CENTER
         maxLines = 1
-        background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = context.dpf(20f)
-            setColor(com.hayeco.flipspaces.core.Look.ACCENT_DEEP)
-        }
+        background = GlassDrawable(context, Fill.RAISED, haloDp = 6f).apply { lit = true }
+        pressMotion(this)
         setPadding(context.dp(16f), 0, context.dp(16f), 0)
         tag = SPACE_PROMPT_OPEN
         setOnClickListener { host.openSpace() }
@@ -1367,11 +1388,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(context.dp(14f), context.dp(8f), context.dp(8f), context.dp(8f))
-        background = android.graphics.drawable.GradientDrawable().apply {
-            cornerRadius = context.dpf(16f)
-            setColor(com.hayeco.flipspaces.core.Look.GLASS_RAISED or 0xFF000000.toInt())
-            setStroke(context.dp(1f), com.hayeco.flipspaces.core.Look.RIM)
-        }
+        background = GlassDrawable(context, Fill.RAISED, 24f)
         addView(spaceIcon, LinearLayout.LayoutParams(context.dp(22f), context.dp(22f)))
         addView(spaceText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(10f) })
         addView(spaceOpen, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT).apply { marginStart = context.dp(8f) })
@@ -1391,8 +1408,8 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE -> ""
         }
         spaceOpen.visibility = if (open) View.VISIBLE else View.GONE
-        // The accent rim only when there is something to tap, so the button is what the eye lands on.
-        (spaceBanner.background as? android.graphics.drawable.GradientDrawable)?.setStroke(context.dp(1f), if (open) com.hayeco.flipspaces.core.Look.ACCENT else com.hayeco.flipspaces.core.Look.RIM)
+        // The accent's light only when there is something to tap, so the button is what the eye lands on.
+        (spaceBanner.background as? GlassDrawable)?.asks = open
         spaceIcon.alpha = if (open) 1f else 0.7f
         spaceBanner.visibility = if (p != com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE) View.VISIBLE else View.GONE
         if (drawer.visibility == View.VISIBLE) buildDrawer()
@@ -1423,55 +1440,59 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
     // rather than one shown once in the intro and forgotten.
     private val laserTip = context.padText(context.laserTipText(), 12f, TEXT_80).apply { visibility = View.GONE }
 
-    // The portrait Back and Home bar.
-    private val barBackIcon = ImageView(context).apply { setImageResource(R.drawable.ic_back) }
-    private val barHomeIcon = ImageView(context).apply { setImageResource(R.drawable.ic_home_new) }
-    private val barBack = FrameLayout(context).apply { addView(barBackIcon, FrameLayout.LayoutParams(context.dp(30f), context.dp(30f), Gravity.CENTER)) }
-    private val barHome = FrameLayout(context).apply { addView(barHomeIcon, FrameLayout.LayoutParams(context.dp(30f), context.dp(30f), Gravity.CENTER)) }
+    /**
+     * A round key of the bar: its [icon] on a [DISC_DP] disc in the middle of the key, which takes touches across its
+     * whole share of the bar.
+     */
+    private fun barKey(icon: ImageView, iconDp: Float, look: GlassDrawable) = FrameLayout(context).apply {
+        addView(FrameLayout(context).apply {
+            background = look
+            isDuplicateParentStateEnabled = true
+            pressMotion(this)
+            addView(icon, FrameLayout.LayoutParams(context.dp(iconDp), context.dp(iconDp), Gravity.CENTER))
+        }, FrameLayout.LayoutParams(context.dp(DISC_DP), context.dp(DISC_DP), Gravity.CENTER))
+    }
 
-    /** 0.5.106 (Mike: the open phone's trackpad needs "more needed buttons like how the cover screen has"): Recentre in the bar. */
-    private val barRecentreIcon = ImageView(context).apply { setImageResource(R.drawable.ic_cover_recentre) }
-    private val barRecentre = FrameLayout(context).apply {
-        addView(barRecentreIcon, FrameLayout.LayoutParams(context.dp(28f), context.dp(28f), Gravity.CENTER))
+    // The portrait bar: Back, Recentre, Steady mode on glasses that have it, and Home.
+    private val barBack = barKey(ImageView(context).apply { setImageResource(R.drawable.ic_back) }, 30f, GlassDrawable(context, Fill.CLEAR, rim = false)).apply {
+        contentDescription = context.getString(R.string.core_cover_back)
+    }
+    private val barHome = barKey(ImageView(context).apply { setImageResource(R.drawable.ic_home_new) }, 30f, GlassDrawable(context, Fill.CLEAR, rim = false)).apply {
+        contentDescription = context.getString(R.string.core_cover_home)
+    }
+
+    /**
+     * 0.5.106 (Mike: the open phone's trackpad needs "more needed buttons like how the cover screen has"): Recentre in the
+     * bar. Unreleased (panel redesign): the one control with a light of its own, as it is what a lost view needs.
+     */
+    private val barRecentre = barKey(ImageView(context).apply { setImageResource(R.drawable.ic_cover_recentre) }, 30f, GlassDrawable(context, Fill.RAISED).apply { asks = true }).apply {
         contentDescription = context.getString(R.string.pad_recentre)
     }
+
     /** Steady mode in the portrait bar, beside Recentre, as in the launcher. Landscape has a key, the cover its own. */
-    private val barSteadyIcon = ImageView(context).apply { setImageResource(R.drawable.ic_cover_steady) }
-    private val barSteady = FrameLayout(context).apply {
-        addView(barSteadyIcon, FrameLayout.LayoutParams(context.dp(28f), context.dp(28f), Gravity.CENTER))
+    private val barSteadyLook = GlassDrawable(context, Fill.CLEAR, rim = false, haloDp = 8f)
+    private val barSteady = barKey(ImageView(context).apply { setImageResource(R.drawable.ic_cover_steady) }, 28f, barSteadyLook).apply {
         contentDescription = context.getString(R.string.pad_steady_mode)
     }
-    private val barSteadyDivider = View(context).apply { setBackgroundColor(DIVIDER_1A) }
     private val bar = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
-        setBackgroundResource(R.drawable.black_gradient_rounded_rect)
-        fun divider() = addView(View(context).apply { setBackgroundColor(DIVIDER_1A) }, LinearLayout.LayoutParams(context.dp(1f), ViewGroup.LayoutParams.MATCH_PARENT).apply {
-            topMargin = context.dp(22f)
-            bottomMargin = context.dp(22f)
-        })
-        addView(barBack, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-        divider()
-        addView(barRecentre, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-        addView(barSteadyDivider, LinearLayout.LayoutParams(context.dp(1f), ViewGroup.LayoutParams.MATCH_PARENT).apply {
-            topMargin = context.dp(22f)
-            bottomMargin = context.dp(22f)
-        })
-        addView(barSteady, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-        divider()
-        addView(barHome, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        clipChildren = false
+        background = GlassDrawable(context, Fill.RAISED)
+        for (k in listOf(barBack, barRecentre, barSteady, barHome)) addView(k.apply { clipChildren = false }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
     }
 
-    // The landscape (and cover screen) Back and Home buttons, 70 x 54.
-    private val sideBackIcon = ImageView(context).apply { setImageResource(R.drawable.ic_back) }
-    private val sideHomeIcon = ImageView(context).apply { setImageResource(R.drawable.ic_home_new) }
-    private val sideBack = FrameLayout(context).apply {
-        setBackgroundResource(R.drawable.black_gradient_rounded_rect)
-        addView(sideBackIcon, FrameLayout.LayoutParams(context.dp(24f), context.dp(24f), Gravity.CENTER))
+    // The landscape Back and Home buttons, 70 x 54.
+    private fun sideKey(icon: Int, name: Int) = FrameLayout(context).apply {
+        background = GlassDrawable(context, Fill.RAISED, 20f)
+        pressMotion(this)
+        addView(ImageView(context).apply { setImageResource(icon) }, FrameLayout.LayoutParams(context.dp(24f), context.dp(24f), Gravity.CENTER))
+        contentDescription = context.getString(name)
     }
-    private val sideHome = FrameLayout(context).apply {
-        setBackgroundResource(R.drawable.black_gradient_rounded_rect)
-        addView(sideHomeIcon, FrameLayout.LayoutParams(context.dp(24f), context.dp(24f), Gravity.CENTER))
-    }
+    private val sideBack = sideKey(R.drawable.ic_back, R.string.core_cover_back)
+    private val sideHome = sideKey(R.drawable.ic_home_new, R.string.core_cover_home)
+
+    /** Unreleased (panel redesign): the one glass surface the window keys share, behind them. */
+    private val dock = View(context).apply { background = GlassDrawable(context, Fill.RAISED, 24f) }
 
     // Overlays.
     private val mask = View(context).apply {
@@ -1482,7 +1503,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
     }
     private val popup = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundResource(R.drawable.ic_control_mode_bg)
+        background = GlassDrawable(context, Fill.CARD, 26f)
         val p = context.dp(20f)
         setPadding(p, 0, p, 0)
         visibility = View.GONE
@@ -1497,11 +1518,22 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
     }
     private val drawerBody = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        val p = context.dp(30f)
+        val p = context.dp(18f)
         setPadding(p, 0, p, p)
+        // A lit button's light falls outside it.
+        clipChildren = false
     }
     private val drawer = ScrollView(context).apply {
-        setBackgroundColor(BACKGROUND)
+        background = AmbientDrawable(0.8f)
+        // Unreleased (panel redesign): a sheet of glass from the left, its two right corners round.
+        outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: android.graphics.Outline) {
+                val r = view.context.dp(DRAWER_RADIUS_DP)
+                outline.setRoundRect(-r, 0, view.width, view.height, r.toFloat())
+                outline.alpha = 0f
+            }
+        }
+        clipToOutline = true
         isVerticalScrollBarEnabled = false
         addView(drawerBody, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         visibility = View.GONE
@@ -1589,7 +1621,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         setSingleLine(true)
         background = GradientDrawable().apply {
             cornerRadius = context.dpf(12f)
-            setColor(com.hayeco.flipspaces.core.Look.GLASS_RAISED or 0xFF000000.toInt())
+            setColor(Look.GLASS_RAISED or 0xFF000000.toInt())
             setStroke(context.dp(1f), DIVIDER_33)
         }
         setPadding(context.dp(12f), 0, context.dp(12f), 0)
@@ -1643,7 +1675,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
     }
     private fun chipLook(lit: Boolean) = GradientDrawable().apply {
         cornerRadius = context.dpf(10f)
-        setColor(if (lit) com.hayeco.flipspaces.core.Look.ACCENT else com.hayeco.flipspaces.core.Look.GLASS_RAISED or 0xFF000000.toInt())
+        setColor(if (lit) Look.ACCENT else Look.GLASS_RAISED or 0xFF000000.toInt())
         setStroke(context.dp(1f), DIVIDER_33)
     }
     private val shortcutRow = android.widget.HorizontalScrollView(context).apply {
@@ -1687,8 +1719,10 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
     fun controllerState(): com.hayeco.flipspaces.core.pointer.ControllerState = com.hayeco.flipspaces.core.pointer.GameControllerPresses.merge(padLeft.state(), padRight.state())
 
     init {
-        setBackgroundColor(BACKGROUND)
-        listOf(pad, drawerButton, selector, hint, laserTip, bar, sideBack, sideHome, curveKey, coverMouseChip, updateBanner, spaceBanner).forEach { addView(it) }
+        background = AmbientDrawable()
+        // A lit key's light falls outside it.
+        clipChildren = false
+        listOf(pad, dock, drawerButton, selector, hint, laserTip, bar, sideBack, sideHome, curveKey, coverMouseChip, updateBanner, spaceBanner).forEach { addView(it) }
         mainKeys.values.forEach { addView(it) }
         coverKeys.values.forEach { addView(it) }
         addView(lockKey)
@@ -1697,10 +1731,8 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         addView(padLeft)
         addView(padRight)
         listOf(textBar, shortcutRow, mask, popup, intro, dialog, drawerScrim, drawer, guide, toast, lock).forEach { addView(it) }
-        pressable(barBack, barBackIcon, R.drawable.ic_back, R.drawable.ic_back_pressed, R.drawable.left_black_gradient_bg_pressed, isHome = false)
-        pressable(barHome, barHomeIcon, R.drawable.ic_home_new, R.drawable.ic_home_new_pressed, R.drawable.right_black_gradient_bg_pressed, isHome = true)
-        pressable(sideBack, sideBackIcon, R.drawable.ic_back, R.drawable.ic_back_pressed, R.drawable.black_gradient_rounded_rect_pressed, isHome = false, restore = R.drawable.black_gradient_rounded_rect)
-        pressable(sideHome, sideHomeIcon, R.drawable.ic_home_new, R.drawable.ic_home_new_pressed, R.drawable.black_gradient_rounded_rect_pressed, isHome = true, restore = R.drawable.black_gradient_rounded_rect)
+        for (v in listOf(barBack, sideBack)) pressable(v, isHome = false)
+        for (v in listOf(barHome, sideHome)) pressable(v, isHome = true)
         barSteady.setOnClickListener {
             host.coverButton(CoverButton.STEADY, true)
             host.coverButton(CoverButton.STEADY, false)
@@ -1708,11 +1740,11 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         barRecentre.setOnTouchListener { v, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    barRecentreIcon.alpha = 0.5f
+                    v.isPressed = true
                     host.coverButton(CoverButton.RECENTRE, true)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    barRecentreIcon.alpha = 1f
+                    v.isPressed = false
                     if (e.actionMasked == MotionEvent.ACTION_UP && e.x in 0f..v.width.toFloat() && e.y in 0f..v.height.toFloat()) host.coverButton(CoverButton.RECENTRE, false)
                 }
             }
@@ -1722,17 +1754,15 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
 
     /** Back clicks on its release inside; Home sends its press and its release, so a long press can be timed. */
     @SuppressLint("ClickableViewAccessibility")
-    private fun pressable(v: View, icon: ImageView, normal: Int, pressed: Int, pressedBg: Int, isHome: Boolean, restore: Int? = null) {
+    private fun pressable(v: View, isHome: Boolean) {
         v.setOnTouchListener { _, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    v.setBackgroundResource(pressedBg)
-                    icon.setImageResource(pressed)
+                    v.isPressed = true
                     if (isHome) host.homeDown()
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (restore != null) v.setBackgroundResource(restore) else v.background = null
-                    icon.setImageResource(normal)
+                    v.isPressed = false
                     if (isHome) {
                         host.homeUp()
                     } else if (e.actionMasked == MotionEvent.ACTION_UP && e.x in 0f..v.width.toFloat() && e.y in 0f..v.height.toFloat()) {
@@ -1757,7 +1787,6 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         pad.cover = cover
         // 0.5.21: the thin scroll strip on every page and on the cover takes the place of the old
         // wide strip (and its art): opposite the cover's rail, on the Scroll strip side on the main screen.
-        pad.strip = null
         pad.thin = if (cover) com.hayeco.flipspaces.core.pointer.ScrollStrip.coverSide(s.coverControls) else com.hayeco.flipspaces.core.pointer.ScrollStrip.mainSide(s.stripSide)
         selectorIcon.setImageResource(modeIcon(s.mode))
         selectorLabel.text = s.mode.label
@@ -1780,9 +1809,11 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             val shown = !cover && if (b == CoverButton.STEADY) landscape && host.steadyOffered() else !landscape || b == CoverButton.KEYBOARD || b == CoverButton.RECENTRE
             k.visibility = if (shown) View.VISIBLE else View.GONE
         }
-        val barStill = if (host.steadyOffered()) View.VISIBLE else View.GONE
-        barSteady.visibility = barStill
-        barSteadyDivider.visibility = barStill
+        // Unreleased (panel redesign): the window keys share a dock; portrait's Keyboard stands alone, across from the Menu.
+        dock.visibility = if (cover) View.GONE else View.VISIBLE
+        for ((b, k) in mainKeys) (b == CoverButton.KEYBOARD && !landscape).let { alone -> k.wear(docked = !alone, round = alone) }
+        curveKey.wear(docked = true)
+        barSteady.visibility = if (host.steadyOffered()) View.VISIBLE else View.GONE
         for ((b, k) in coverKeys) k.visibility = if (cover && !textOpen && coverShown(b)) View.VISIBLE else View.GONE
         // 1.1.15: Lock screens' toggle on the open phone; the cover reaches it from its Menu.
         lockKey.visibility = if (cover) View.GONE else View.VISIBLE
@@ -1804,7 +1835,8 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             padRight.releaseAll()
         }
         if (game) {
-            for (v in listOf(bar, sideBack, sideHome, curveKey, lockKey, laserTip)) v.visibility = View.GONE
+            for (v in listOf(bar, sideBack, sideHome, curveKey, lockKey, laserTip, dock)) v.visibility = View.GONE
+            mainKeys[CoverButton.KEYBOARD]?.wear(docked = false, round = true)
             for ((b, k) in mainKeys) if (b != CoverButton.KEYBOARD) k.visibility = View.GONE
         }
         if (!cover && textOpen) showText(false)
@@ -1828,7 +1860,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         val stillOn = host.steadyOn()
         mainKeys[CoverButton.STEADY]?.lit = stillOn
         coverKeys[CoverButton.STEADY]?.lit = stillOn
-        barSteady.setBackgroundResource(if (stillOn) R.drawable.bg_cover_button_on else 0)
+        barSteadyLook.lit = stillOn
         curveKey.lit = hold == WindowAction.CURVE
         mainKeys[CoverButton.MOVE]?.lit = hold == WindowAction.MOVE
         mainKeys[CoverButton.RESIZE]?.lit = hold == WindowAction.RESIZE
@@ -1923,6 +1955,15 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
 
     // ---- placement ----
 
+    /** The selector's words at [SELECTOR_SP], or as much smaller (to 11) as fits the capsule in [maxW]. */
+    private fun fitSelector(maxW: Int) {
+        val room = maxW - context.dp(16f + 12f + 20f + 20f + 7f + 3f)
+        val full = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, SELECTOR_SP, resources.displayMetrics)
+        val wide = android.text.TextPaint(selectorLabel.paint).apply { textSize = full }.measureText(selectorLabel.text.toString())
+        val size = if (wide <= room) full else (full * room / wide).coerceAtLeast(full * 11f / SELECTOR_SP)
+        if (kotlin.math.abs(size - selectorLabel.textSize) > 0.5f) selectorLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
         val h = MeasureSpec.getSize(heightMeasureSpec)
@@ -1977,6 +2018,8 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         val w = (fullW - nav.left - nav.right).coerceAtLeast(0)
         val h = (fullH - nav.bottom).coerceAtLeast(0)
         val landscape = landscapeLayout
+        // The selector between the Menu and Keyboard buttons in portrait, its words smaller where a language needs it.
+        if (!cover && !landscape) fitSelector(w - 2 * dp(SIDE_DP + ROUND_DP + 8f)) else fitSelector(w / 2)
         val (sw, sh) = wrap(selector, w)
         var selectorBottom: Int
         if (cover) {
@@ -2008,8 +2051,14 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 if (coverMouseChip.visibility == View.VISIBLE) {
                     val py = Math.round(context.dpf(l.pad.top) * sy)
                     val chipH = minOf(dp(36f), (py - dp(4f)).coerceAtLeast(dp(28f)))
-                    val (cw, _) = wrap(coverMouseChip, w)
-                    put(coverMouseChip, (w - cw) / 2, ((py - chipH) / 2).coerceAtLeast(0), cw, chipH)
+                    // Unreleased (panel redesign): between Menu and Keyboard, whose wide key it lay over.
+                    val row = listOfNotNull(l.buttons[CoverButton.MENU], l.buttons[CoverButton.KEYBOARD], l.buttons[CoverButton.STEADY].takeIf { host.steadyOffered() })
+                        .filter { it.top < l.pad.top }.sortedBy { it.left }
+                    val gap = row.zipWithNext { a, b -> a.right to b.left }.maxByOrNull { it.second - it.first } ?: (0f to l.widthDp)
+                    val from = Math.round(context.dpf(gap.first) * sx) + dp(4f)
+                    val room = Math.round(context.dpf(gap.second) * sx) - dp(4f) - from
+                    val (cw, _) = wrap(coverMouseChip, room)
+                    put(coverMouseChip, from + (room - cw) / 2, ((py - chipH) / 2).coerceAtLeast(0), cw, chipH)
                 }
             }
             selectorBottom = dp(64f)
@@ -2035,11 +2084,13 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             }
             // 1.6.75: the Space prompt in the same place, or under the update banner when both show.
             if (spaceBanner.visibility == View.VISIBLE) put(spaceBanner, bx, by, bw, dp(56f))
-            put(sideBack, pl + dp(6f), h - pt - dp(6f) - dp(54f), dp(70f), dp(54f))
-            put(sideHome, w - pl - dp(6f) - dp(70f), h - pt - dp(6f) - dp(54f), dp(70f), dp(54f))
+            // Unreleased (panel redesign): 14 in, clear of the pad's rounder corners.
+            val inset = dp(14f)
+            val ky = h - pt - inset - dp(54f)
+            put(sideBack, pl + inset, ky, dp(70f), dp(54f))
+            put(sideHome, w - pl - inset - dp(70f), ky, dp(70f), dp(54f))
             // 0.5.19: Curve between Back and Home, the same size, so a thumb finds it from either. 0.5.106: Keyboard on its left
             // and Recentre on its right.
-            val ky = h - pt - dp(6f) - dp(54f)
             val kx = (w - dp(70f)) / 2
             put(curveKey, kx, ky, dp(70f), dp(54f))
             mainKeys[CoverButton.KEYBOARD]?.let { put(it, kx - dp(8f) - dp(70f), ky, dp(70f), dp(54f)) }
@@ -2048,6 +2099,10 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             mainKeys[CoverButton.STEADY]?.let { put(it, kx + 2 * (dp(8f) + dp(70f)), ky, dp(70f), dp(54f)) }
             // 1.1.15: Lock screens left of Keyboard.
             put(lockKey, kx - 2 * (dp(8f) + dp(70f)), ky, dp(70f), dp(54f))
+            // The dock behind them, from Lock screens to the last key showing.
+            val last = if (host.steadyOffered()) 2 else 1
+            val dockLeft = kx - 2 * dp(78f) - dp(5f)
+            put(dock, dockLeft, ky - dp(5f), kx + last * dp(78f) + dp(70f) + dp(5f) - dockLeft, dp(64f))
             // 1.1.8 (issue 33): Spatial Mouse's recentre tip over the keys, on a landscape handheld.
             if (laserTip.visibility == View.VISIBLE) wrap(laserTip, w).let { (tw, th) -> put(laserTip, (w - tw) / 2, ky - dp(8f) - th, tw, th) }
         } else {
@@ -2064,27 +2119,29 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 put(spaceBanner, dp(12f), dp(44f) + down, w - dp(24f), dp(64f))
                 down += dp(64f) + dp(8f)
             }
-            put(drawerButton, dp(7f), dp(48f) + down, dp(50f), dp(50f))
+            put(drawerButton, dp(SIDE_DP), dp(48f) + down, dp(ROUND_DP), dp(ROUND_DP))
             // 0.5.19: Curve at the top right, across from the drawer button. 0.5.106: Keyboard there; Curve joins the row of
             // window keys over the bar.
-            mainKeys[CoverButton.KEYBOARD]?.let { put(it, w - dp(7f) - dp(56f), dp(45f) + down, dp(56f), dp(56f)) }
+            mainKeys[CoverButton.KEYBOARD]?.let { put(it, w - dp(SIDE_DP) - dp(ROUND_DP), dp(48f) + down, dp(ROUND_DP), dp(ROUND_DP)) }
             val cy = dp(48f) + dp(25f) + down
             put(selector, (w - sw) / 2, cy - sh / 2, sw, sh)
             selectorBottom = cy + sh / 2
             val barTop = h - dp(20f) - dp(80f)
             put(bar, dp(20f), barTop, w - dp(40f), dp(80f))
-            // 0.5.106: Move, Resize, Further, Closer and Curve in a row over the bar, the bar's width, 8 dp apart.
-            val rowH = dp(60f)
-            val rowTop = barTop - dp(10f) - rowH
-            // 1.1.15: and Lock screens at the row's end; the gaps narrow on a small screen so every key keeps 48 dp.
+            // 0.5.106: Move, Resize, Further, Closer and Curve in a row over the bar, the bar's width. 1.1.15: and Lock
+            // screens at the row's end. Unreleased (panel redesign): in one dock, each key 48 dp or more.
+            val keyIn = dp(5f)
+            val rowH = dp(58f) + 2 * keyIn
+            val rowTop = barTop - dp(12f) - rowH
             val keys = mainRow.mapNotNull { mainKeys[it] } + curveKey + lockKey
-            val kGap = if (w - dp(40f) - dp(8f) * (keys.size - 1) >= dp(LockKey.MIN_DP) * keys.size) dp(8f) else dp(4f)
-            val kw = (w - dp(40f) - kGap * (keys.size - 1)) / keys.size
-            keys.forEachIndexed { i, k -> put(k, dp(20f) + i * (kw + kGap), rowTop, kw, rowH) }
-            val padTop = selectorBottom + dp(34f)
+            val dockW = w - 2 * dp(SIDE_DP)
+            put(dock, dp(SIDE_DP), rowTop, dockW, rowH)
+            val kw = (dockW - 2 * keyIn) / keys.size
+            keys.forEachIndexed { i, k -> put(k, dp(SIDE_DP) + keyIn + i * kw, rowTop + keyIn, kw, rowH - 2 * keyIn) }
+            val padTop = maxOf(selectorBottom, dp(48f) + dp(ROUND_DP) + down) + dp(18f)
             // 0.5.32: the Spatial Mouse's recentre tip sits between the pad and the bar.
             val tipRoom = if (laserTip.visibility == View.VISIBLE) wrap(laserTip, w).let { (tw, th) -> put(laserTip, (w - tw) / 2, rowTop - dp(8f) - th, tw, th); th + dp(14f) } else 0
-            put(pad, 0, padTop, w, (rowTop - dp(10f) - tipRoom - padTop).coerceAtLeast(dp(100f)))
+            put(pad, 0, padTop, w, (rowTop - dp(12f) - tipRoom - padTop).coerceAtLeast(dp(100f)))
             pad.insetPx = dp(20f).toFloat()
         }
         val (hw, hh) = wrap(hint, w)
@@ -2107,7 +2164,8 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         put(mask, -ox, 0, fullW, fullH)
         put(drawerScrim, -ox, 0, fullW, fullH)
         put(guide, -ox, 0, fullW, fullH)
-        val dw = minOf(w, if (landscape) dp(316f) else dp(290f))
+        // Unreleased (panel redesign): wider (it was 290 and 316), always leaving some of the trackpad to tap shut.
+        val dw = minOf(w - dp(28f), dp(DRAWER_DP))
         put(drawer, 0, 0, dw, h)
         if (drawer.visibility != View.VISIBLE) drawer.translationX = -dw.toFloat()
         // Popup: 230 wide, 240 tall with the gesture button, 156 without; 30 below the selector,
@@ -2223,7 +2281,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 gravity = Gravity.CENTER_VERTICAL
                 addView(context.icon(modeIcon(m, enabled), 20f))
                 addView(context.padText(m.label, 14f, if (enabled) WHITE else 0xFF666666.toInt()), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(10f) })
-                if (m == settings.mode) addView(context.icon(R.drawable.ic_scroll_checked, 20f))
+                if (m == settings.mode) addView(context.icon(R.drawable.ic_scroll_checked, 20f).apply { setColorFilter(Look.ACCENT_INK) })
                 isEnabled = enabled
                 if (enabled) pressLight(this, 0f)
                 setOnClickListener {
@@ -2320,11 +2378,22 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         requestLayout()
         drawer.post {
             drawer.translationX = -drawer.width.toFloat()
-            drawer.animate().translationX(0f).setDuration(DRAWER_MS).start()
+            drawer.animate().translationX(0f).setDuration(DRAWER_MS).setInterpolator(DRAWER_EASE).start()
+            arrive()
             drawerScrim.animate().alpha(1f).setDuration(DRAWER_MS).start()
             trackpadHeading?.takeIf { atTrackpad }?.let { h ->
                 drawer.post { drawer.smoothScrollTo(0, (h.top - context.dp(24f)).coerceAtLeast(0)) }
             }
+        }
+    }
+
+    /** Unreleased (panel redesign): the Menu's parts follow the sheet in, each a moment after the one above. */
+    private fun arrive() {
+        for (i in 0 until minOf(drawerBody.childCount, ARRIVE_PARTS)) {
+            val v = drawerBody.getChildAt(i)
+            v.translationX = -context.dpf(28f)
+            v.alpha = 0f
+            v.animate().translationX(0f).alpha(1f).setStartDelay(40L + 28L * i).setDuration(300L).setInterpolator(DRAWER_EASE).start()
         }
     }
 
@@ -2371,18 +2440,15 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         builtFor = focusInputs()
         drawerBody.removeAllViews()
         trackpadHeading = null
-        // The wordmark: the app's own name at the drawer's top (64 x 14).
         // 1.1.6 (issue 26: "there's no Developer settings"): the Developer card has its own switch in Help and more; the
         // wordmark's hidden long press (0.5.30) is gone.
-        drawerBody.addView(c.padText("POCKET XR", 11f, WHITE, bold = true).apply {
-            letterSpacing = 0.12f
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, c.dp(14f)).apply { topMargin = c.dp(61f) })
+        drawerBody.addView(menuHeader(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, c.dp(48f)).apply { topMargin = c.dp(if (cover) 20f else 46f) })
         // 1.1.15 (Mike: the Ko-fi link at the very top of the Menu): one slim pill, then the update row when there is one.
         // Never in the Play build.
         val top = com.hayeco.flipspaces.core.Support.menuTop(BuildConfig.PLAY_BUILD, updateVersion)
         val koFi = com.hayeco.flipspaces.core.Support.MenuTop.KO_FI in top
-        if (koFi) drawerBody.addView(supportPill(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, c.dp(48f)).apply { topMargin = c.dp(20f) })
-        var gap = if (koFi) 12f else 25f
+        if (koFi) drawerBody.addView(supportPill(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, c.dp(48f)).apply { topMargin = c.dp(18f) })
+        var gap = if (koFi) 12f else 18f
         // Unreleased (Mike, 12 Dec 2026): a copy from GitHub is told Pocket XR is on Google Play, under the Ko-fi pill and
         // over the update row. Never in the Play build. It replaces 1.6.68's closed-test card.
         if (com.hayeco.flipspaces.core.PlayMove.shows(BuildConfig.PLAY_BUILD, padPrefs.playMove, System.currentTimeMillis())) {
@@ -2402,7 +2468,14 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         val state = menuState()
         for ((section, items) in TrackpadMenu.sections(state)) {
             when (section) {
-                TrackpadMenu.Section.QUICK -> drawerBody.addView(quickTiles(items), cardParams(gap))
+                TrackpadMenu.Section.QUICK -> {
+                    val (main, rest) = items.partition { it in TrackpadMenu.MAIN }
+                    if (main.isNotEmpty()) {
+                        drawerBody.addView(mainTiles(main), cardParams(gap))
+                        gap = 16f
+                    }
+                    if (rest.isNotEmpty()) drawerBody.addView(quickTiles(rest), cardParams(gap))
+                }
                 TrackpadMenu.Section.END -> {
                     // 1.1.10 (a tester: "an exit app button would be nice, as it stays active in the notification bar"): the
                     // Menu's last row quits Pocket XR. The tutorial's last page says it is here (IntroPages.EXIT_NOTE).
@@ -2411,17 +2484,56 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                         closeDrawer()
                         host.exitApp()
                     })
-                    drawerBody.addView(exit, cardParams(SECTION_GAP).apply { bottomMargin = c.dp(30f) })
+                    drawerBody.addView(exit, cardParams(12f).apply { bottomMargin = c.dp(30f) })
                 }
                 else -> {
                     val open = !section.collapsible || sectionOpen(section)
                     val header = sectionHeader(section, open)
                     if (section == TrackpadMenu.Section.TRACKPAD) trackpadHeading = header
-                    drawerBody.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(SECTION_GAP - 6f) })
+                    drawerBody.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(if (open) SECTION_GAP - 6f else 12f) })
                     if (open) addSection(items, state)
                 }
             }
             gap = SECTION_GAP
+        }
+    }
+
+    /**
+     * Unreleased (panel redesign; it was the wordmark alone): the app's icon and name, and how things stand under it: the
+     * Space open and its windows, the glasses connected and waiting, or the glasses to plug in.
+     */
+    private fun menuHeader(): View {
+        val c = context
+        val active = host.spaceActive()
+        val connected = host.glassesConnected()
+        val open = c.getString(R.string.pad_space_open)
+        val n = host.windowCount()
+        val status = when {
+            active && n > 0 -> resources.getQuantityString(R.plurals.pad_preset_windows_apps, n, n, open)
+            active -> open
+            connected -> c.getString(R.string.find_space_ready)
+            else -> c.getString(R.string.find_plug_in)
+        }
+        return LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(ImageView(c).apply { setImageResource(R.drawable.ic_launcher) }, LinearLayout.LayoutParams(c.dp(44f), c.dp(44f)))
+            addView(LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(c.padText("Pocket XR", 19f, WHITE, bold = true))
+                addView(LinearLayout(c).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(View(c).apply {
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(if (active) Look.PALM else if (connected) Look.ACCENT else Look.INK_3)
+                        }
+                    }, LinearLayout.LayoutParams(c.dp(7f), c.dp(7f)))
+                    addView(c.padText(status, 12f, TEXT_B3).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END },
+                        LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = c.dp(7f) })
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(5f) })
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = c.dp(13f) })
         }
     }
 
@@ -2466,26 +2578,34 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
      */
     private fun sectionHeader(section: TrackpadMenu.Section, open: Boolean): View {
         val c = context
+        // Unreleased (panel redesign): closed, a section is a card of its own; open, a plain heading over its cards.
+        val closed = section.collapsible && !open
         return LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = c.dp(48f)
-            setPadding(c.dp(4f), c.dp(6f), c.dp(8f), c.dp(6f))
+            minimumHeight = c.dp(if (closed) 66f else 48f)
+            if (closed) {
+                background = GlassDrawable(c, Fill.CARD, CARD_RADIUS_DP)
+                setPadding(c.dp(14f), c.dp(11f), c.dp(16f), c.dp(11f))
+                sectionIcon(section)?.let { addView(well(it)) }
+            } else {
+                setPadding(c.dp(6f), c.dp(6f), c.dp(16f), c.dp(6f))
+            }
             val text = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(c.padText(section.title.orEmpty(), 14f, WHITE, bold = true))
-                if (section.collapsible && !open) {
-                    addView(c.padText(section.summary, 12f, TEXT_80), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(3f) })
+                addView(c.padText(section.title.orEmpty(), if (closed) 15f else 16f, WHITE, bold = true))
+                if (closed) {
+                    addView(c.padText(section.summary, 12f, TEXT_99), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(3f) })
                 }
             }
-            addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (closed) marginStart = c.dp(12f) })
             tag = "menu:section:${section.name.lowercase()}"
             if (section.collapsible) {
                 addView(ImageView(c).apply {
                     setImageResource(R.drawable.ic_right_arrow)
                     rotation = if (open) -90f else 90f
                     alpha = 0.7f
-                }, LinearLayout.LayoutParams(c.dp(8f), c.dp(14f)))
+                }, LinearLayout.LayoutParams(c.dp(20f), c.dp(20f)))
                 contentDescription = c.getString(if (open) R.string.pad_section_open else R.string.pad_section_closed, section.title.orEmpty())
                 for (i in 0 until childCount) getChildAt(i).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 accessibilityDelegate = object : View.AccessibilityDelegate() {
@@ -2494,7 +2614,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                         info.className = android.widget.Button::class.java.name
                     }
                 }
-                pressLight(this, 10f)
+                pressLight(this, if (closed) CARD_RADIUS_DP else 14f)
                 setOnClickListener {
                     tick(this)
                     setSectionOpen(section, !open)
@@ -2502,6 +2622,28 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 }
             }
         }
+    }
+
+    private fun sectionIcon(section: TrackpadMenu.Section): Int? = when (section) {
+        TrackpadMenu.Section.SPACE -> R.drawable.ic_open_space
+        TrackpadMenu.Section.TRACKPAD -> R.drawable.ic_cursor_speed
+        TrackpadMenu.Section.WINDOWS_GLASSES -> R.drawable.ic_cover_view
+        TrackpadMenu.Section.HELP -> R.drawable.ic_usage_intro
+        else -> null
+    }
+
+    /** Unreleased (panel redesign): a row's icon in the accent's ink on a faint rounded square of it, 36 dp. */
+    private fun well(iconRes: Int): View = FrameLayout(context).apply {
+        background = GradientDrawable().apply {
+            cornerRadius = context.dpf(11f)
+            setColor(Look.alpha(Look.ACCENT, 0.15f))
+        }
+        addView(ImageView(context).apply {
+            setImageResource(iconRes)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setColorFilter(Look.ACCENT_INK)
+        }, FrameLayout.LayoutParams(context.dp(20f), context.dp(20f), Gravity.CENTER))
+        layoutParams = LinearLayout.LayoutParams(context.dp(36f), context.dp(36f))
     }
 
     /**
@@ -2524,7 +2666,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 drawerBody.addView(card, cardParams(if (sub != null) 8f else 2f))
             }
             for (v in itemViews(item, state)) {
-                if (card.childCount > 0) card.addView(c.divider(20f))
+                if (card.childCount > 0) card.addView(c.divider(CARD_PAD_DP))
                 card.addView(v)
             }
         }
@@ -2557,7 +2699,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             MenuItem.TEXT_SIZE -> host.focusedTextSize()?.let { (label, percent) -> listOf(textSizeRow(label, percent, host.textSizeBusy()).apply { tag = MENU_TEXT_SIZE }) }.orEmpty()
             // 1.2.3 (issue 58): Side by side 3D for the focused window's app.
             MenuItem.SIDE_BY_SIDE -> host.focusedSideBySide()?.let { (label, on) ->
-                listOf(row(R.drawable.ic_cover_view, onOff(c.getString(R.string.pad_side_by_side_in, label), on), tick = on, subtitle = c.getString(R.string.pad_side_by_side_subtitle)) {
+                listOf(row(R.drawable.ic_cover_view, c.getString(R.string.pad_side_by_side_in, label), tick = on, subtitle = c.getString(R.string.pad_side_by_side_subtitle)) {
                     closeDrawer()
                     host.sideBySideChosen(!on)
                 }.apply { tag = MENU_SIDE_BY_SIDE })
@@ -2565,14 +2707,14 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // Unreleased (discussion 303): half or full side by side, while the window shows Side by side 3D.
             MenuItem.SIDE_BY_SIDE_FORMAT -> {
                 val full = host.focusedSideBySideFull()
-                listOf(row(R.drawable.ic_cover_view, onOff(c.getString(R.string.pad_side_by_side_full), full), tick = full, subtitle = c.getString(R.string.pad_side_by_side_full_subtitle)) {
+                listOf(row(R.drawable.ic_cover_view, c.getString(R.string.pad_side_by_side_full), tick = full, subtitle = c.getString(R.string.pad_side_by_side_full_subtitle)) {
                     host.sideBySideFormatChosen(!full)
                     postDelayed({ buildDrawer() }, SHAPE_REFRESH_MS)
                 })
             }
             // 1.6.0 (issue 119): Scroll by swiping for the focused window's app.
             MenuItem.SWIPE_SCROLL -> host.focusedSwipeScroll()?.let { (label, on) ->
-                listOf(row(R.drawable.ic_scroll_right, onOff(c.getString(R.string.pad_swipe_scroll_in, label), on), tick = on, subtitle = c.getString(R.string.pad_swipe_scroll_subtitle)) {
+                listOf(row(R.drawable.ic_scroll_right, c.getString(R.string.pad_swipe_scroll_in, label), tick = on, subtitle = c.getString(R.string.pad_swipe_scroll_subtitle)) {
                     host.swipeScrollChosen(!on)
                     postDelayed({ buildDrawer() }, SHAPE_REFRESH_MS)
                 }.apply { tag = MENU_SWIPE_SCROLL })
@@ -2580,7 +2722,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // 1.2.3 (issue 58): 2D while moving, offered while the window shows Side by side 3D; off by default.
             MenuItem.SIDE_BY_SIDE_FLAT -> {
                 val flat = host.sideBySideFlatOn()
-                listOf(row(R.drawable.ic_cover_view, onOff(com.hayeco.flipspaces.core.spatial.SideBySideMotion.MENU_ROW, flat), tick = flat, subtitle = com.hayeco.flipspaces.core.spatial.SideBySideMotion.MENU_SUBTITLE) {
+                listOf(row(R.drawable.ic_cover_view, com.hayeco.flipspaces.core.spatial.SideBySideMotion.MENU_ROW, tick = flat, subtitle = com.hayeco.flipspaces.core.spatial.SideBySideMotion.MENU_SUBTITLE) {
                     host.sideBySideFlatChosen(!flat)
                     buildDrawer()
                 })
@@ -2598,7 +2740,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // 1.1.15 (John Davis: a "lock screens" option): Lock screens, also the Lock button by the window keys.
             MenuItem.LOCK_SCREENS -> {
                 val lockedOn = host.windowsLockedOn()
-                listOf(row(R.drawable.ic_cover_lock, com.hayeco.flipspaces.core.spatial.WindowLock.rowLabel(lockedOn), tick = lockedOn, subtitle = com.hayeco.flipspaces.core.spatial.WindowLock.SUBTITLE) {
+                listOf(row(R.drawable.ic_cover_lock, com.hayeco.flipspaces.core.spatial.WindowLock.LABEL, tick = lockedOn, subtitle = com.hayeco.flipspaces.core.spatial.WindowLock.SUBTITLE) {
                     host.windowsLockedChosen(!lockedOn)
                     refreshCover()
                     buildDrawer()
@@ -2607,19 +2749,13 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // 1.4.6 (John Davis): Head scroll, with where it works under it.
             MenuItem.HEAD_SCROLL -> {
                 val on = host.headScrollOn()
-                listOf(row(R.drawable.ic_scroll_right, onOff(c.getString(R.string.pad_head_scroll), on), tick = on, subtitle = c.getString(R.string.pad_head_scroll_subtitle)) {
+                listOf(row(R.drawable.ic_scroll_right, c.getString(R.string.pad_head_scroll), tick = on, subtitle = c.getString(R.string.pad_head_scroll_subtitle)) {
                     host.headScrollChosen(!on)
                     buildDrawer()
                 })
             }
             // 0.5.32 (Mike: more premade Arrange Windows layouts, knowing how many windows are open): the layouts that fit.
-            MenuItem.ARRANGE -> com.hayeco.flipspaces.core.spatial.ArrangeLayouts.forCount(state.windowCount).map { choice ->
-                val icon = if (choice.kind == ArrangeKind.CIRCLE || choice.kind == ArrangeKind.WRAPAROUND) R.drawable.ic_circle_layout else R.drawable.ic_arrange
-                row(icon, choice.label) {
-                    closeDrawer()
-                    host.arrange(choice.kind)
-                }
-            }
+            MenuItem.ARRANGE -> listOf(arrangeTiles(com.hayeco.flipspaces.core.spatial.ArrangeLayouts.forCount(state.windowCount)))
             // 0.5.88 (Mike: "a simple way to do this with trackpad and spatial mouse cursor dot"): every window held together.
             MenuItem.ADJUST_ALL -> listOf(row(R.drawable.ic_arrange, c.getString(R.string.pad_adjust_all_windows)) {
                 closeDrawer()
@@ -2673,7 +2809,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // 1.1.10 (issue 35): one finger scrolls on Spatial Mouse, on by default.
             MenuItem.ONE_FINGER_SCROLL -> {
                 val oneFinger = settings.oneFingerScroll
-                listOf(row(R.drawable.ic_scroll_right, onOff(c.getString(R.string.pad_one_finger_scroll), oneFinger), tick = oneFinger) {
+                listOf(row(R.drawable.ic_scroll_right, c.getString(R.string.pad_one_finger_scroll), tick = oneFinger) {
                     host.oneFingerScrollChosen(!oneFinger)
                     buildDrawer()
                 })
@@ -2708,7 +2844,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // 0.5.37 (Mike: the Cursor follows head toggle in the Menu, not on the trackpad).
             MenuItem.CURSOR_FOLLOWS_HEAD -> {
                 val follows = host.cursorFollowsHeadOn()
-                listOf(row(R.drawable.ic_cursor_speed, onOff(c.getString(R.string.pad_cursor_follows_head), follows), tick = follows) {
+                listOf(row(R.drawable.ic_cursor_speed, c.getString(R.string.pad_cursor_follows_head), tick = follows) {
                     host.cursorFollowsHeadChosen(!follows)
                     buildDrawer()
                 })
@@ -2716,7 +2852,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // 0.5.51 (Mike: the cover screen never goes dark): off lets the phone's screen sleep while the glasses are used.
             MenuItem.KEEPS_SCREEN_ON -> {
                 val keeps = host.keepsScreenOnOn()
-                listOf(row(R.drawable.ic_usage_intro, onOff(c.getString(R.string.pad_keeps_screen_on), keeps), tick = keeps) {
+                listOf(row(R.drawable.ic_usage_intro, c.getString(R.string.pad_keeps_screen_on), tick = keeps) {
                     host.keepsScreenOnChosen(!keeps)
                     buildDrawer()
                 })
@@ -2729,7 +2865,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                     com.hayeco.flipspaces.core.pointer.GameControllerMode.GAMEPAD -> com.hayeco.flipspaces.core.pointer.GameControllerMode.GAMEPAD_SUBTITLE
                     com.hayeco.flipspaces.core.pointer.GameControllerMode.TOUCH -> com.hayeco.flipspaces.core.pointer.GameControllerMode.TOUCH_SUBTITLE
                 }
-                listOf(row(R.drawable.ic_cover_keyboard, c.getString(R.string.pad_label_value, com.hayeco.flipspaces.core.pointer.GameControllerMode.MENU_ROW, mode.label), tick = mode != com.hayeco.flipspaces.core.pointer.GameControllerMode.OFF, subtitle = c.getString(R.string.pad_controller_subtitle, sub, mode.next().label)) {
+                listOf(row(R.drawable.ic_cover_keyboard, c.getString(R.string.pad_label_value, com.hayeco.flipspaces.core.pointer.GameControllerMode.MENU_ROW, mode.label), subtitle = c.getString(R.string.pad_controller_subtitle, sub, mode.next().label)) {
                     closeDrawer()
                     host.controllerModeChosen(mode.next())
                 })
@@ -2737,7 +2873,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // 1.2.3 (issue 59): in Touch, its spots.
             MenuItem.TOUCH_SPOTS -> {
                 val setting = host.touchSpotSetting()
-                listOf(row(R.drawable.ic_cover_keyboard, onOff(c.getString(R.string.pad_set_touch_spots), setting), tick = setting, subtitle = c.getString(R.string.pad_set_touch_spots_subtitle)) {
+                listOf(row(R.drawable.ic_cover_keyboard, c.getString(R.string.pad_set_touch_spots), tick = setting, subtitle = c.getString(R.string.pad_set_touch_spots_subtitle)) {
                     closeDrawer()
                     host.touchSpotSettingChosen(!setting)
                 })
@@ -2749,14 +2885,14 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // 0.5.37 (Mike: a setting for window snapping; the "Open a new instance" switch in the Menu).
             MenuItem.SNAP_WINDOWS -> {
                 val snapOn = host.snapWindowsOn()
-                listOf(row(R.drawable.ic_arrange, onOff(c.getString(R.string.pad_snap_windows), snapOn), tick = snapOn) {
+                listOf(row(R.drawable.ic_arrange, c.getString(R.string.pad_snap_windows), tick = snapOn) {
                     host.snapWindowsChosen(!snapOn)
                     buildDrawer()
                 })
             }
             MenuItem.NEW_INSTANCE -> {
                 val newOn = host.newInstanceOn()
-                listOf(row(R.drawable.ic_arrange, onOff(com.hayeco.flipspaces.core.spatial.NewInstanceSwitch.LABEL, newOn), tick = newOn, subtitle = com.hayeco.flipspaces.core.spatial.NewInstanceSwitch.SUBTITLE) {
+                listOf(row(R.drawable.ic_arrange, com.hayeco.flipspaces.core.spatial.NewInstanceSwitch.LABEL, tick = newOn, subtitle = com.hayeco.flipspaces.core.spatial.NewInstanceSwitch.SUBTITLE) {
                     host.newInstanceChosen(!newOn)
                     buildDrawer()
                 })
@@ -2774,7 +2910,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // Pocket XR stays closed when the glasses are plugged in and its ready notification goes.
             MenuItem.OPEN_ON_PLUG_IN -> {
                 val on = host.openOnPlugInOn()
-                listOf(row(R.drawable.ic_cover_view, onOff(com.hayeco.flipspaces.core.OpenOnPlugIn.LABEL, on), tick = on, subtitle = com.hayeco.flipspaces.core.OpenOnPlugIn.SUBTITLE) {
+                listOf(row(R.drawable.ic_cover_view, com.hayeco.flipspaces.core.OpenOnPlugIn.LABEL, tick = on, subtitle = com.hayeco.flipspaces.core.OpenOnPlugIn.SUBTITLE) {
                     host.openOnPlugInChosen(!on)
                     buildDrawer()
                 })
@@ -2782,7 +2918,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // 1.2.3 (issue 54): an Air's display mode, behind a switch that is off by default (untested on Air glasses).
             MenuItem.AIR_DISPLAY -> {
                 val on = host.airDisplayOn()
-                listOf(row(R.drawable.ic_cover_view, onOff(com.hayeco.flipspaces.core.spatial.AirDisplayMode.SWITCH_ROW, on), tick = on, subtitle = com.hayeco.flipspaces.core.spatial.AirDisplayMode.SWITCH_SUBTITLE) {
+                listOf(row(R.drawable.ic_cover_view, com.hayeco.flipspaces.core.spatial.AirDisplayMode.SWITCH_ROW, tick = on, subtitle = com.hayeco.flipspaces.core.spatial.AirDisplayMode.SWITCH_SUBTITLE) {
                     host.airDisplayChosen(!on)
                     buildDrawer()
                 })
@@ -2835,7 +2971,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                     .show()
             })
             // 0.5.30, 1.1.6: the Developer card, shown by its own switch, remembered.
-            MenuItem.DEVELOPER -> listOf(row(R.drawable.ic_follow_mode, onOff(c.getString(R.string.pad_developer_settings), developerShown), tick = developerShown) {
+            MenuItem.DEVELOPER -> listOf(row(R.drawable.ic_follow_mode, c.getString(R.string.pad_developer_settings), tick = developerShown) {
                 developerShown = !developerShown
                 buildDrawer()
             })
@@ -2843,15 +2979,12 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         }
     }
 
-    /** A switch row's label with its state, "Snap windows: ON". */
-    private fun onOff(label: String, on: Boolean): String = context.getString(if (on) R.string.pad_label_on else R.string.pad_label_off, label)
-
     /** 0.5.30 onward: the Developer card's switches, each an A/B or a test. */
     private fun developerRows(): List<View> {
         val c = context
         val out = ArrayList<View>()
         fun switch(label: String, on: Boolean, chosen: (Boolean) -> Unit) {
-            out += row(R.drawable.ic_follow_mode, onOff(label, on), tick = on) {
+            out += row(R.drawable.ic_follow_mode, label, tick = on) {
                 chosen(!on)
                 buildDrawer()
             }
@@ -2875,7 +3008,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         // 0.5.54: the glasses set the Space's frame clock (sfdo force-pacesetter). 0.5.58: OFF gives the phone its clock
         // back and checks it, and the last outcome shows under it.
         val clock = host.frameClockOn()
-        val clockLabel = onOff(c.getString(R.string.pad_dev_frame_clock), clock)
+        val clockLabel = c.getString(R.string.pad_dev_frame_clock)
         out += row(R.drawable.ic_follow_mode, host.frameClockUnavailable()?.let { c.getString(R.string.pad_dev_frame_clock_cannot_run, clockLabel, it) } ?: clockLabel, tick = clock) {
             host.frameClockChosen(!clock)
             buildDrawer()
@@ -2967,15 +3100,9 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
      */
     private fun quickTiles(items: List<TrackpadMenu.Item>): View {
         val c = context
-        val grid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        val grid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; clipChildren = false }
         val tiles = items.map { item ->
             when (item) {
-                // 1.6.75 (a YouTube viewer could not find how to start the Space): first, in the accent, while the glasses
-                // wait for it.
-                MenuItem.OPEN_SPACE -> tile(item, R.drawable.ic_open_space, c.getString(R.string.home_open_space), null, c.getString(R.string.find_open_space_description), highlight = true) {
-                    closeDrawer()
-                    host.openSpace()
-                }
                 MenuItem.STEADY -> {
                     val on = host.steadyOn()
                     tile(item, R.drawable.ic_cover_steady, c.getString(R.string.pad_steady_mode), on, c.getString(R.string.pad_steady_mode)) {
@@ -2984,10 +3111,6 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                         postDelayed({ refreshDrawer() }, QUICK_REFRESH_MS)
                     }
                 }
-                MenuItem.POCKET_MODE -> tile(item, R.drawable.ic_cover_lock, com.hayeco.flipspaces.core.pointer.PocketMode.MENU_ROW, null, "${com.hayeco.flipspaces.core.pointer.PocketMode.MENU_ROW}. ${com.hayeco.flipspaces.core.pointer.PocketMode.MENU_SUBTITLE}") {
-                    closeDrawer()
-                    host.pocketMode()
-                }
                 // 1.2.3 (issue 59): Game keys on the open phone.
                 MenuItem.GAME_KEYS -> {
                     val game = host.gameKeysOn()
@@ -2995,11 +3118,6 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                         closeDrawer()
                         host.gameKeysChosen(!game)
                     }
-                }
-                // 1.2.3 (issue 50): the Control panel without a swipe.
-                MenuItem.CONTROL_CENTER -> tile(item, R.drawable.ic_control_panel, com.hayeco.flipspaces.core.pointer.IntroPages.CONTROL_PANEL_ROW, null, com.hayeco.flipspaces.core.pointer.IntroPages.CONTROL_PANEL_ROW) {
-                    closeDrawer()
-                    host.openControlPanel()
                 }
                 // 0.5.99 (Mike: record the glasses as the Aura's puck does): the Space records what the left eye sees.
                 MenuItem.RECORD -> {
@@ -3025,44 +3143,106 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 else -> null
             }
         }.filterNotNull()
-        val across = TrackpadMenu.TILES_ACROSS
+        // Even rows, rather than one full and one nearly empty.
+        val across = when (tiles.size) {
+            3, 5 -> tiles.size
+            6 -> 3
+            else -> TrackpadMenu.TILES_ACROSS
+        }
         tiles.chunked(across).forEachIndexed { r, rowTiles ->
-            val line = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
+            val line = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false }
             for (i in 0 until across) {
                 val v = rowTiles.getOrNull(i) ?: android.widget.Space(c)
-                line.addView(v, LinearLayout.LayoutParams(0, c.dp(QUICK_TILE_DP), 1f).apply { if (i > 0) marginStart = c.dp(8f) })
+                line.addView(v, LinearLayout.LayoutParams(0, c.dp(QUICK_TILE_DP), 1f).apply { if (i > 0) marginStart = c.dp(4f) })
             }
-            grid.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (r > 0) topMargin = c.dp(8f) })
+            grid.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (r > 0) topMargin = c.dp(6f) })
         }
         return grid
     }
 
     /**
-     * 1.2.6: one quick tile: a 22 icon over an 11 sp label of two lines at most, the cards' fill and rim, or the accent's
-     * faint fill and rim while [on]. TalkBack reads [description] as one button, or a switch with its state.
+     * 1.2.6: one quick tile. Unreleased (panel redesign): a round glass button, 54 dp, lit while [on], over its 11 sp label
+     * of two lines at most.
      */
-    private fun tile(item: TrackpadMenu.Item, iconRes: Int, label: String, on: Boolean?, description: String, highlight: Boolean = false, onClick: () -> Unit): View {
+    private fun tile(item: TrackpadMenu.Item, iconRes: Int, label: String, on: Boolean?, description: String, onClick: () -> Unit): View {
         val c = context
-        // 1.6.75: [highlight] lights a button tile the same way, for the one thing to do next (Open the Space).
-        val lit = on == true || highlight
         return LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(c.dp(4f), c.dp(8f), c.dp(4f), c.dp(6f))
-            background = GradientDrawable().apply {
-                cornerRadius = c.dpf(14f)
-                setColor(if (lit) com.hayeco.flipspaces.core.Support.FILL else com.hayeco.flipspaces.core.Look.CARD)
-                setStroke(c.dp(1f), if (lit) com.hayeco.flipspaces.core.Look.alpha(com.hayeco.flipspaces.core.Look.ACCENT, 0.6f) else com.hayeco.flipspaces.core.Look.RIM)
-            }
-            addView(c.icon(iconRes, 22f).apply { if (lit) setColorFilter(com.hayeco.flipspaces.core.Look.ACCENT) })
-            addView(c.padText(label, 11f, if (lit) WHITE else TEXT_B3).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            clipChildren = false
+            addView(FrameLayout(c).apply {
+                background = GlassDrawable(c, Fill.RAISED, haloDp = 8f).apply { this.lit = on == true }
+                isDuplicateParentStateEnabled = true
+                pressMotion(this)
+                addView(ImageView(c).apply {
+                    setImageResource(iconRes)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                }, FrameLayout.LayoutParams(c.dp(23f), c.dp(23f), Gravity.CENTER))
+            }, LinearLayout.LayoutParams(c.dp(54f), c.dp(54f)))
+            addView(c.padText(label, 11.5f, if (on == true) WHITE else TEXT_B3).apply {
                 gravity = Gravity.CENTER
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
                 breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
                 fitWords(this)
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(6f) })
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(7f) })
+            asTile(this, item, on, description, onClick)
+        }
+    }
+
+    /**
+     * Unreleased (panel redesign): the session's main actions ([TrackpadMenu.MAIN]) as two large buttons: Open the Space,
+     * lit and across the whole Menu while the glasses wait for it, or the Control Center, lit, and Pocket mode.
+     */
+    private fun mainTiles(items: List<TrackpadMenu.Item>): View {
+        val c = context
+        return LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+            items.forEachIndexed { i, item ->
+                val v = when (item) {
+                    // 1.6.75 (a YouTube viewer could not find how to start the Space): first, in the accent, while the
+                    // glasses wait for it.
+                    MenuItem.OPEN_SPACE -> mainTile(item, R.drawable.ic_open_space, c.getString(R.string.home_open_space), true, c.getString(R.string.find_open_space_description)) {
+                        closeDrawer()
+                        host.openSpace()
+                    }
+                    // 1.2.3 (issue 50): the Control panel without a swipe.
+                    MenuItem.CONTROL_CENTER -> mainTile(item, R.drawable.ic_control_panel, com.hayeco.flipspaces.core.pointer.IntroPages.CONTROL_PANEL_ROW, true, com.hayeco.flipspaces.core.pointer.IntroPages.CONTROL_PANEL_ROW) {
+                        closeDrawer()
+                        host.openControlPanel()
+                    }
+                    else -> mainTile(item, R.drawable.ic_cover_lock, com.hayeco.flipspaces.core.pointer.PocketMode.MENU_ROW, false, "${com.hayeco.flipspaces.core.pointer.PocketMode.MENU_ROW}. ${com.hayeco.flipspaces.core.pointer.PocketMode.MENU_SUBTITLE}") {
+                        closeDrawer()
+                        host.pocketMode()
+                    }
+                }
+                addView(v, LinearLayout.LayoutParams(0, c.dp(MAIN_TILE_DP), 1f).apply { if (i > 0) marginStart = c.dp(10f) })
+            }
+        }
+    }
+
+    private fun mainTile(item: TrackpadMenu.Item, iconRes: Int, label: String, accent: Boolean, description: String, onClick: () -> Unit): View {
+        val c = context
+        return LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(c.dp(16f), c.dp(14f), c.dp(12f), c.dp(13f))
+            background = GlassDrawable(c, Fill.RAISED, 24f, haloDp = 9f).apply { lit = accent }
+            pressMotion(this, 0.97f)
+            addView(c.icon(iconRes, 24f))
+            addView(android.widget.Space(c), LinearLayout.LayoutParams(1, 0, 1f))
+            addView(c.padText(label, 15f, WHITE, bold = true).apply {
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                fitWords(this)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            asTile(this, item, null, description, onClick)
+        }
+    }
+
+    /** What every tile shares: its tag, its tap, and TalkBack reading [description] as one button, or a switch while [on] has a state. */
+    private fun asTile(tile: ViewGroup, item: TrackpadMenu.Item, on: Boolean?, description: String, onClick: () -> Unit) = with(tile) {
             contentDescription = description
             for (i in 0 until childCount) getChildAt(i).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             accessibilityDelegate = object : View.AccessibilityDelegate() {
@@ -3079,13 +3259,11 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 }
             }
             tag = "$MENU_TILE${item.name.lowercase()}"
-            pressLight(this, 14f)
             setOnClickListener {
                 tick(this)
                 onClick()
             }
         }
-    }
 
     /**
      * Unreleased (Mike's Flip 7 with a large font: "Wallpap / er", "Pocket XR Se..."): a tile's label made smaller, down to
@@ -3145,13 +3323,9 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
                     setPadding(c.dp(6f), c.dp(8f), c.dp(6f), c.dp(8f))
-                    background = GradientDrawable().apply {
-                        cornerRadius = c.dpf(10f)
-                        setColor(if (chosen) com.hayeco.flipspaces.core.Support.FILL else 0x0DFFFFFF)
-                        if (chosen) setStroke(c.dp(1f), com.hayeco.flipspaces.core.Look.alpha(com.hayeco.flipspaces.core.Look.ACCENT, 0.6f))
-                    }
+                    background = GlassDrawable(c, Fill.WASH, 14f, rim = false).apply { lit = chosen }
                     addView(c.padText(label, 13f, if (chosen) WHITE else TEXT_B3).apply { gravity = Gravity.CENTER })
-                    addView(c.padText(small, 11f, if (chosen) com.hayeco.flipspaces.core.Look.ACCENT else TEXT_80).apply { gravity = Gravity.CENTER },
+                    addView(c.padText(small, 11f, if (chosen) 0xD9FFFFFF.toInt() else TEXT_80).apply { gravity = Gravity.CENTER },
                         LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(2f) })
                     contentDescription = "$label ($small)"
                     for (k in 0 until childCount) getChildAt(k).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -3234,7 +3408,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         val c = context
         fun button(text: String, onClick: () -> Unit) = c.padText(text, 13f, WHITE).apply {
             gravity = Gravity.CENTER
-            setBackgroundResource(R.drawable.bg_drawer_tile)
+            background = GlassDrawable(c, Fill.WASH, rim = false)
             setPadding(c.dp(10f), c.dp(8f), c.dp(10f), c.dp(8f))
             minWidth = c.dp(64f)
             contentDescription = c.getString(R.string.pad_label_value, label, text)
@@ -3276,7 +3450,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
 
     private fun card(): LinearLayout = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundResource(R.drawable.bg_drawer_card)
+        background = GlassDrawable(context, Fill.CARD, CARD_RADIUS_DP)
     }
 
     /**
@@ -3387,32 +3561,97 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
 
     private fun cardParams(topDp: Float) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(topDp) }
 
+    /** The switches as last drawn, by their labels, so one just changed slides over ([SwitchView]). */
+    private val switchShown = HashMap<String, Boolean>()
+
     /**
-     * A 60 tall row: a 20 icon, a 14 sp label, then the right chevron (or a tick). 1.1.10: a [subtitle] is a quieter
-     * 12 sp line under the label, and the row grows to fit it.
+     * A 60 tall row: its icon in a well, a 15 sp label, then the right chevron. 1.1.10: a [subtitle] is a quieter 12 sp
+     * line under the label, and the row grows to fit it. Unreleased (panel redesign): with [tick], a switch at its end (it
+     * was ": ON" in the label and a tick), and TalkBack reads the row as that switch.
      */
     private fun row(iconRes: Int, label: String, tick: Boolean? = null, enabled: Boolean = true, subtitle: String? = null, onClick: () -> Unit): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(context.dp(20f), if (subtitle != null) context.dp(10f) else 0, context.dp(20f), if (subtitle != null) context.dp(10f) else 0)
+        setPadding(context.dp(CARD_PAD_DP), context.dp(11f), context.dp(CARD_PAD_DP), context.dp(11f))
         minimumHeight = context.dp(60f)
         alpha = if (enabled) 1f else 0.4f
-        addView(context.icon(iconRes, 20f))
-        val text: View = if (subtitle == null) context.padText(label, 14f, TEXT_B3) else LinearLayout(context).apply {
+        addView(well(iconRes))
+        addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(context.padText(label, 14f, TEXT_B3))
-            addView(context.padText(subtitle, 12f, TEXT_80), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(2f) })
+            addView(context.padText(label, 15f, Look.INK))
+            if (subtitle != null) {
+                addView(context.padText(subtitle, 12f, TEXT_99), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = context.dp(3f) })
+            }
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(12f) })
+        if (tick == null) {
+            addView(ImageView(context).apply { setImageResource(R.drawable.ic_right_arrow); alpha = 0.6f }, LinearLayout.LayoutParams(context.dp(20f), context.dp(20f)).apply { marginStart = context.dp(8f) })
+        } else {
+            val was = switchShown.put(label, tick) ?: tick
+            addView(SwitchView(context, tick, was), LinearLayout.LayoutParams(context.dp(46f), context.dp(28f)).apply { marginStart = context.dp(12f) })
+            accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = android.widget.Switch::class.java.name
+                    info.isCheckable = true
+                    @Suppress("DEPRECATION")
+                    info.isChecked = tick
+                }
+            }
         }
-        addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(10f) })
-        when (tick) {
-            null -> addView(ImageView(context).apply { setImageResource(R.drawable.ic_right_arrow) }, LinearLayout.LayoutParams(context.dp(8f), context.dp(14f)))
-            true -> addView(context.icon(R.drawable.ic_scroll_checked, 20f))
-            false -> addView(context.icon(R.drawable.ic_scroll_unchecked, 20f))
-        }
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, if (subtitle != null) ViewGroup.LayoutParams.WRAP_CONTENT else context.dp(60f))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         if (enabled) {
-            pressLight(this, 0f)
+            pressLight(this, CARD_RADIUS_DP)
             setOnClickListener { tick(this); onClick() }
+        }
+    }
+
+    /** Unreleased (panel redesign): the Arrange layouts as pictures of where the windows go, three across. */
+    private fun arrangeTiles(choices: List<com.hayeco.flipspaces.core.spatial.ArrangeLayouts.Choice>): View {
+        val c = context
+        return LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(c.dp(10f), c.dp(10f), c.dp(10f), c.dp(10f))
+            choices.chunked(3).forEachIndexed { r, line ->
+                addView(LinearLayout(c).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    for (i in 0 until 3) {
+                        val v = line.getOrNull(i)?.let { arrangeTile(it) } ?: android.widget.Space(c)
+                        addView(v, LinearLayout.LayoutParams(0, c.dp(94f), 1f).apply { if (i > 0) marginStart = c.dp(8f) })
+                    }
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (r > 0) topMargin = c.dp(8f) })
+            }
+        }
+    }
+
+    private fun arrangeTile(choice: com.hayeco.flipspaces.core.spatial.ArrangeLayouts.Choice): View {
+        val c = context
+        return LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(c.dp(6f), c.dp(12f), c.dp(6f), c.dp(4f))
+            background = GlassDrawable(c, Fill.WASH, 16f, rim = false)
+            pressMotion(this)
+            addView(object : View(c) {
+                private val glyph = com.hayeco.flipspaces.ui.LayoutGlyph()
+                private val box = RectF()
+                override fun onDraw(canvas: Canvas) {
+                    box.set(0f, 0f, width.toFloat(), height.toFloat())
+                    glyph.draw(canvas, choice.kind, box, 0x52FFFFFF, Look.HELD)
+                }
+            }, LinearLayout.LayoutParams(c.dp(64f), c.dp(36f)))
+            addView(c.padText(choice.label, 11.5f, TEXT_B3).apply {
+                gravity = Gravity.CENTER
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                fitWords(this)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = c.dp(4f) })
+            contentDescription = choice.label
+            for (i in 0 until childCount) getChildAt(i).importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            setOnClickListener {
+                tick(this)
+                closeDrawer()
+                host.arrange(choice.kind)
+            }
         }
     }
 
@@ -3451,9 +3690,9 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                 fun key(text: String, usable: Boolean, steps: Int) = (usable && !busy).let { enabled ->
                     c.padText(text, 16f, if (usable) WHITE else 0xFF666666.toInt(), bold = true).apply {
                         gravity = Gravity.CENTER
-                        setBackgroundResource(R.drawable.bg_drawer_tile)
+                        background = GlassDrawable(c, Fill.WASH, rim = false)
                         isEnabled = enabled
-                        if (enabled) pressLight(this, 14f)
+                        if (enabled) pressMotion(this)
                         contentDescription = when {
                             steps < 0 -> c.getString(R.string.pad_text_smaller)
                             steps > 0 -> c.getString(R.string.pad_text_larger)
@@ -3485,36 +3724,44 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
     }
 
-    /** Two 85 x 80 tiles with pictures, labels (12 sp, 60% white) and 20 dp radios under a 14 sp title. */
+    /** Two tiles with pictures over their labels, under a title; the chosen one lit. */
     private fun choice(title: String, options: List<Triple<Int, String, Boolean>>, picW: Float, picH: Float, onPick: (Int) -> Unit): View {
         val c = context
         return LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(c.dp(20f), c.dp(20f), c.dp(20f), c.dp(16f))
-            addView(c.padText(title, 14f, TEXT_B3))
+            addView(c.padText(title, 15f, Look.INK))
             val tiles = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
             options.forEachIndexed { i, (res, label, checked) ->
                 val column = LinearLayout(c).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
                     val tile = FrameLayout(c).apply {
-                        setBackgroundResource(R.drawable.bg_drawer_tile)
-                        addView(ImageView(c).apply { setImageResource(res); scaleType = ImageView.ScaleType.FIT_CENTER }, FrameLayout.LayoutParams(c.dp(picW), c.dp(picH), Gravity.CENTER))
+                        // Unreleased (panel redesign): the chosen one in the accent, in place of a radio button under each.
+                        background = GlassDrawable(c, Fill.WASH, 18f, rim = false).apply { lit = checked }
+                        addView(ImageView(c).apply { setImageResource(res); scaleType = ImageView.ScaleType.FIT_CENTER; if (checked) setColorFilter(WHITE) }, FrameLayout.LayoutParams(c.dp(picW), c.dp(picH), Gravity.CENTER))
                     }
-                    addView(tile, LinearLayout.LayoutParams(c.dp(85f), c.dp(80f)))
-                    addView(c.padText(label, 12f, TEXT_99), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(10f) })
-                    addView(c.icon(if (checked) R.drawable.ic_scroll_checked else R.drawable.ic_scroll_unchecked, 20f).also {
-                        (it.layoutParams as LinearLayout.LayoutParams).topMargin = c.dp(8f)
-                    })
+                    addView(tile, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, c.dp(78f)))
+                    addView(c.padText(label, 12f, if (checked) WHITE else TEXT_99), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(8f) })
                     tile.isDuplicateParentStateEnabled = true
-                    pressLight(tile, 14f)
+                    pressMotion(tile)
+                    contentDescription = label
+                    accessibilityDelegate = object : View.AccessibilityDelegate() {
+                        override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                            super.onInitializeAccessibilityNodeInfo(host, info)
+                            info.className = android.widget.RadioButton::class.java.name
+                            info.isCheckable = true
+                            @Suppress("DEPRECATION")
+                            info.isChecked = checked
+                        }
+                    }
                     setOnClickListener {
                         tick(this)
                         onPick(i)
                         buildDrawer()
                     }
                 }
-                tiles.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                tiles.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (i > 0) marginStart = c.dp(10f) })
             }
             addView(tiles, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(12f) })
         }
@@ -3649,10 +3896,10 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             if (picture) addView(IntroCover(c, shown.art), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             val text = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundColor(com.hayeco.flipspaces.core.Look.CARD)
+                setBackgroundColor(Look.CARD)
                 setPadding(c.dp(20f), c.dp(16f), c.dp(20f), c.dp(10f))
                 // The title clears the close mark at the card's top right when there is no picture above it.
-                addView(c.padText(shown.title, 20f, com.hayeco.flipspaces.core.Look.INK, bold = true), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                addView(c.padText(shown.title, 20f, Look.INK, bold = true), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     if (!picture) marginEnd = c.dp(24f)
                 })
                 shown.items.forEachIndexed { i, item ->
@@ -3662,7 +3909,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                             setBackgroundResource(R.drawable.bg_intro_number)
                             gravity = Gravity.CENTER
                         }, LinearLayout.LayoutParams(c.dp(15f), c.dp(15f)).apply { topMargin = c.dp(2f) })
-                        addView(c.padText(item, 14f, com.hayeco.flipspaces.core.Look.INK_2), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = c.dp(8f) })
+                        addView(c.padText(item, 14f, Look.INK_2), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = c.dp(8f) })
                     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = c.dp(10f) })
                 }
                 // 1.2.1: the add-on's page has its Install button (or its setup, once installed) under the lines.
@@ -3684,7 +3931,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                             addView(View(c).apply {
                                 background = GradientDrawable().apply {
                                     shape = GradientDrawable.OVAL
-                                    setColor(if (k == introPage) com.hayeco.flipspaces.core.Look.ACCENT else 0x33FFFFFF)
+                                    setColor(if (k == introPage) Look.ACCENT else 0x33FFFFFF)
                                 }
                             }, LinearLayout.LayoutParams(c.dp(6f), c.dp(6f)).apply {
                                 marginStart = c.dp(4f)
@@ -3693,7 +3940,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                         }
                     }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER))
                     val last = introPage == n - 1
-                    addView(c.padText(c.getString(if (last) R.string.pad_done else R.string.pad_next), 14f, com.hayeco.flipspaces.core.Look.ACCENT, bold = true).apply {
+                    addView(c.padText(c.getString(if (last) R.string.pad_done else R.string.pad_next), 14f, Look.ACCENT, bold = true).apply {
                         gravity = Gravity.CENTER
                         setPadding(c.dp(12f), 0, c.dp(4f), 0)
                         setOnClickListener { if (last) closeIntro() else turn(1) }
@@ -3720,7 +3967,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         intro.addView(ImageView(c).apply {
             setImageResource(R.drawable.ic_close)
             // 0.5.78: light on the dark card (its art is a dark grey for the old white page).
-            setColorFilter(com.hayeco.flipspaces.core.Look.INK_2)
+            setColorFilter(Look.INK_2)
             contentDescription = c.getString(R.string.pad_close)
             setOnClickListener { closeIntro() }
         }, FrameLayout.LayoutParams(c.dp(30f), c.dp(30f), Gravity.TOP or Gravity.END).apply {
@@ -3842,7 +4089,13 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
     }
 
     companion object {
-        const val DRAWER_MS = 250L
+        const val DRAWER_MS = 320L
+
+        /** Unreleased (panel redesign): the selector's words, sp; the page's side margin, its round buttons and the bar's discs, dp. */
+        private const val SELECTOR_SP = 16f
+        private const val SIDE_DP = 20f
+        private const val ROUND_DP = 50f
+        private const val DISC_DP = 60f
         const val TOAST_MS = 2000L
 
         /** 1.1.15: the Menu's Ko-fi pill and update row ([menuRowTags]). */
@@ -3862,7 +4115,16 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
 
         /** 1.2.6: the room above a section's heading, a quick tile's height, and the wait before a Steady tile shows its state. */
         private const val SECTION_GAP = 24f
-        private const val QUICK_TILE_DP = 76f
+        private const val QUICK_TILE_DP = 92f
+        private const val MAIN_TILE_DP = 92f
+
+        /** Unreleased (panel redesign): the Menu's width, its right corners, its cards' corners and side padding, dp. */
+        private const val DRAWER_DP = 372f
+        private const val DRAWER_RADIUS_DP = 32f
+        private const val CARD_RADIUS_DP = 22f
+        private const val CARD_PAD_DP = 14f
+        private const val ARRIVE_PARTS = 9
+        private val DRAWER_EASE = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
 
         /** The smallest a quick tile's label goes to keep its words whole ([fitWords]). */
         private const val MIN_TILE_LABEL_SP = 8f

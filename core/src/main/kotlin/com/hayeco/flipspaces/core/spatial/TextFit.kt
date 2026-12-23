@@ -33,6 +33,31 @@ object TextFit {
         return Fit(ellipsize(text, s, maxWidth, measure), s)
     }
 
+    /** One or two lines to draw at [size]. */
+    data class Lines(val lines: List<String>, val size: Float) {
+        val cut: Boolean get() = lines.any { it.endsWith(ELLIPSIS) }
+    }
+
+    /**
+     * Unreleased (panel redesign): [text] fitted into [maxWidth] on one line, or on two when that keeps it clearly larger
+     * ([TWO_LINE_GAIN]); broken at the space that leaves the lines most even. Still never past [maxWidth].
+     */
+    fun lines(text: String, size: Float, maxWidth: Float, measure: (String, Float) -> Float): Lines {
+        val one = fit(text, size, maxWidth, measure)
+        if (!one.cut && one.size == size) return Lines(listOf(one.text), one.size)
+        val breaks = text.indices.filter { text[it] == ' ' }
+        val at = breaks.minByOrNull { maxOf(measure(text.take(it), size), measure(text.drop(it + 1), size)) } ?: return Lines(listOf(one.text), one.size)
+        val first = text.take(at)
+        val second = text.drop(at + 1)
+        val wider = if (measure(first, size) >= measure(second, size)) first else second
+        val two = fit(wider, size, maxWidth, measure)
+        if (!one.cut && (two.cut || two.size < one.size * TWO_LINE_GAIN)) return Lines(listOf(one.text), one.size)
+        return Lines(listOf(ellipsize(first, two.size, maxWidth, measure), ellipsize(second, two.size, maxWidth, measure)), two.size)
+    }
+
+    /** Two lines are used only when they let the text be this much larger than one. */
+    const val TWO_LINE_GAIN = 1.12f
+
     /** [text] cut at its end, with an ellipsis, to fit [maxWidth] at [size]; just the ellipsis when nothing else fits. */
     fun ellipsize(text: String, size: Float, maxWidth: Float, measure: (String, Float) -> Float): String {
         if (measure(text, size) <= maxWidth) return text

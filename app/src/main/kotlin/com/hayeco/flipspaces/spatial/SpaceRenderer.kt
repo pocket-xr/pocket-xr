@@ -442,8 +442,6 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     /** Text from the app's string resources, in the phone's language. */
     private fun str(id: Int, vararg args: Any): String = context.getString(id, *args)
-    private val onText by lazy { str(R.string.space_on) }
-    private val offText by lazy { str(R.string.space_off) }
     private val appsText by lazy { str(R.string.space_home_apps) }
     private val closeText by lazy { str(R.string.space_home_close) }
     private val store = SpaceStore(context)
@@ -3027,6 +3025,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         minute = System.currentTimeMillis() / 60_000L,
         // 1.1.15: a newer Pocket XR not put off with Later, as a line under the title.
         update = com.hayeco.flipspaces.UpdateChecker.banner.value?.version,
+        clock = launcherGl.clock(),
+        date = launcherGl.date(),
+        batteryPct = launcherGl.phoneStatus().batteryPct,
     )
 
     /** 0.5.46: whether notification access is on, read at most every 2 s (the card asks every frame). */
@@ -5895,7 +5896,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 1.6.29 (Crr66: "the 3D button states On when I am not in 3D"): On only while two eyes are drawn, not the wish.
         val drawing3d = viewPlan?.let { it.draws == com.hayeco.flipspaces.core.spatial.StereoMode.SIDE_BY_SIDE && !it.sameForBothEyes && !it.canvas }
             ?: (store.view == com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D)
-        launcherGl.draw(xr, viewProj, frameClockMs, rowFix, if (drawing3d) onText else offText)
+        launcherGl.draw(xr, viewProj, frameClockMs, rowFix, drawing3d)
     }
 
     /**
@@ -5930,12 +5931,13 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     /**
      * 0.5.37: the Control Center card, painted again only when what it shows or the control under a pointer changes. It
-     * opens with a fade and a rise from 96 % over [com.hayeco.flipspaces.core.spatial.ControlCenter.OPEN_MS], ease out.
+     * opens with a fade and a rise over [com.hayeco.flipspaces.core.spatial.ControlCenter.OPEN_MS], ease out.
      */
     private fun drawControls(viewProj: Mat4, rays: List<com.hayeco.flipspaces.core.spatial.Ray>) {
         val state = controlState()
         val l = com.hayeco.flipspaces.core.spatial.ControlCenterLayout.layout(state)
-        val hotZone = rays.firstNotNullOfOrNull { controls.zoneAt(it, l) }?.takeIf { it.enabled }
+        // The speed bar's middle is part of a larger surface, so it is not lifted out of it.
+        val hotZone = rays.firstNotNullOfOrNull { controls.zoneAt(it, l) }?.takeIf { it.enabled && it.item !is com.hayeco.flipspaces.core.spatial.ControlItem.SpeedBar }
         val w = com.hayeco.flipspaces.core.spatial.ControlCenterLayout.WIDTH_PX.toInt()
         val h = l.heightPx.toInt()
         val tex = controlTexture?.takeIf { it.width == w && it.height == h } ?: CanvasTexture(w, h).also {
@@ -5945,10 +5947,21 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 0.5.71: painted with no control lit, so moving the pointer across the card paints and uploads nothing.
         tex.draw("$state/${com.hayeco.flipspaces.phone.PhoneNotifications.version}") { c -> ControlCenterPainter.paint(c, l, state, null) }
         val t = ((SystemClock.uptimeMillis() - controls.openedAtMs).toFloat() / com.hayeco.flipspaces.core.spatial.ControlCenter.OPEN_MS).coerceIn(0f, 1f)
-        val eased = 1f - (1f - t) * (1f - t) * (1f - t)
-        val scale = 0.96f + 0.04f * eased
+        val eased = Look.EASE_ENTER.at(t)
+        // Unreleased (panel redesign): it comes forward from a little further away as it grows, real depth in side by side
+        // 3D; a page turned settles the same way, only slightly.
+        if (controls.turned) {
+            controls.turned = false
+            controlTurnMs = SystemClock.uptimeMillis()
+        }
+        val turn = Look.EASE_ENTER.at(((SystemClock.uptimeMillis() - controlTurnMs).toFloat() / com.hayeco.flipspaces.core.spatial.ControlCenter.TURN_MS).coerceIn(0f, 1f))
+        val from = com.hayeco.flipspaces.core.spatial.ControlCenter.OPEN_SCALE
+        val scale = (from + (1f - from) * eased) * (0.985f + 0.015f * turn)
         val p = controls.panel(l)
-        val shown = p.copy(widthDeg = p.widthDeg * scale, heightDeg = p.heightDeg * scale)
+        val shown = p.copy(
+            widthDeg = p.widthDeg * scale, heightDeg = p.heightDeg * scale,
+            distanceM = p.distanceM * (1f + com.hayeco.flipspaces.core.spatial.ControlCenter.OPEN_DEPTH * (1f - eased)),
+        )
         drawLabel(tex.id, viewProj * shown.model(), eased)
         // 0.5.71 ("Light on glass"; Mike: "more amazing depth effects"): the control under the pointer rises out of the card
         // toward the eyes, its own pixels drawn again from the card's texture on a lit glass plate, easing in over
@@ -5971,20 +5984,15 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val mPerPx = shown.widthM / wPx
         val zw = (zone.right - zone.left + 2f * pad)
         val zh = (zone.bottom - zone.top + 2f * pad)
-        val radiusPx = when (zone.item) {
-            com.hayeco.flipspaces.core.spatial.ControlItem.Close, com.hayeco.flipspaces.core.spatial.ControlItem.SpeedDown,
-            com.hayeco.flipspaces.core.spatial.ControlItem.SpeedUp, com.hayeco.flipspaces.core.spatial.ControlItem.PageBack -> minOf(zw, zh) / 2f
-            com.hayeco.flipspaces.core.spatial.ControlItem.Recentre, com.hayeco.flipspaces.core.spatial.ControlItem.Power,
-            com.hayeco.flipspaces.core.spatial.ControlItem.NotesGrant, com.hayeco.flipspaces.core.spatial.ControlItem.BtGrant,
-            com.hayeco.flipspaces.core.spatial.ControlItem.WifiAdd, com.hayeco.flipspaces.core.spatial.ControlItem.BtPair,
-            com.hayeco.flipspaces.core.spatial.ControlItem.NotesClearAll -> zh / 2f
-            else -> 30f
-        }
+        val radiusPx = com.hayeco.flipspaces.core.spatial.ControlCenterLayout.radius(zone) + pad
         val r = lift(PanelCurve.rect(shown, u0, v0, u1, v1), CONTROL_LIFT * hotV)
         val round = Rounding(radiusPx * mPerPx, zw * mPerPx, zh * mPerPx)
         drawTexture(tex.id, viewProj * r.model, eased, subTexture(u0, v0, u1, v1), shape = r, round = round)
         colorOn(r, viewProj, look(Look.INK, 0.10f * hotV * eased), round.copy(rimArgb = Look.alpha(Look.RIM_FOCUS, hotV * eased), rimM = rimWidthM(shown)))
     }
+
+    /** When the Control Center's page last turned, for the new page's motion. */
+    private var controlTurnMs = 0L
 
     private val controlDim = LookTween(Look.ENTER_MS, Look.EXIT_MS)
 

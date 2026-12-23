@@ -5,11 +5,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
@@ -77,7 +75,7 @@ internal class LauncherGl(private val context: Context) {
     private var clockText = ""
 
     /** Draws the launcher for this eye; [rowFix] is the renderer's per-row pose fix (null: one pose). */
-    fun draw(l: XrLauncher, viewProj: Mat4, nowMs: Long, rowFix: FloatArray?, viewLabel: String) {
+    fun draw(l: XrLauncher, viewProj: Mat4, nowMs: Long, rowFix: FloatArray?, viewOn: Boolean) {
         if (!l.visible(nowMs)) return
         checkContext()
         // Both eyes of a frame share one budget, so they draw the same set.
@@ -90,24 +88,38 @@ internal class LauncherGl(private val context: Context) {
         val s = l.scale(nowMs)
         val at = l.placement
         fun mvp(r: DpRect) = viewProj * at.model(r, s)
+        // Unreleased (launcher redesign): as it opens, each thing arrives a moment after the one above it, coming forward
+        // from a little further away ([XrLauncher.arrival]).
+        fun away(r: DpRect) = 1f - l.arrival(r, nowMs)
+        fun arriving(r: DpRect, gone: Float) = lifted(viewProj, at.model(if (gone > 0f) r.scaled(1f - ARRIVE_SHRINK * gone) else r, s), -ARRIVE_DEPTH * gone)
 
         // The home tray's date and clock go with page 0's look.
         val tray = l.trayLook()
         if (tray.alpha > 0.01f) {
-            updateClock(nowMs)
+            updateClock()
             // 0.5.100: the date line also carries the phone's status: Wi-Fi, cell bars, battery percent and bar.
-            val dateRect = tray.apply(DpRect(LauncherGrid.PANEL_W / 2f - STATUS_W / 2f, LauncherGrid.DATE_Y - 16f, STATUS_W, 32f))
-            val clockRect = tray.apply(DpRect(LauncherGrid.PANEL_W / 2f - 300f, LauncherGrid.CLOCK_Y - 60f, 600f, 120f))
+            val dateRect = tray.apply(DpRect(LauncherGrid.PANEL_W / 2f - STATUS_W / 2f, LauncherGrid.DATE_Y - STATUS_H / 2f, STATUS_W, STATUS_H))
+            val clockRect = tray.apply(DpRect(LauncherGrid.PANEL_W / 2f - CLOCK_W / 2f, LauncherGrid.CLOCK_Y - CLOCK_H / 2f, CLOCK_W, CLOCK_H))
             if (dateRect.cx <= tray.clipRight) {
-                texture(mvp(dateRect), dateStatusTexture(dateText, status.current()), panelAlpha * tray.alpha, rowFix)
-                texture(mvp(clockRect), text("clock", clockText, 600f, 120f, LauncherGrid.CLOCK_SP, LauncherGrid.TRAY_TEXT_COLOR, regular), panelAlpha * tray.alpha, rowFix)
+                val gone = away(dateRect)
+                val trayAlpha = panelAlpha * tray.alpha
+                texture(arriving(dateRect, gone), dateStatusTexture(dateText, status.current()), trayAlpha * (1f - gone), rowFix)
+                val clockGone = away(clockRect)
+                glow(arriving(clockRect.scaled(1.15f), clockGone), Look.ACCENT, trayAlpha * 0.10f * (1f - clockGone), rowFix)
+                texture(arriving(clockRect, clockGone), baked("clock:$clockText", CLOCK_W, CLOCK_H) { c, px -> art.clock(c, px, CLOCK_W, CLOCK_H, clockText) }, trayAlpha * (1f - clockGone), rowFix)
+                if (l.buttons.isNotEmpty()) {
+                    val dockRect = tray.apply(LauncherGrid.dock(l.buttons.size))
+                    val dockGone = away(dockRect)
+                    texture(arriving(dockRect, dockGone), dockTexture(l.buttons.map { nameOf(it, viewOn) }), trayAlpha * (1f - dockGone), rowFix)
+                }
             }
         }
 
         val focus = l.focusKey
         val pressedKey = l.hovered
         for (p in l.placed()) {
-            val a = panelAlpha * p.alpha
+            val gone = away(p.rect)
+            val a = panelAlpha * p.alpha * (1f - gone)
             if (a <= 0.002f) continue
             when (val item = p.item) {
                 is LauncherItem.App -> {
@@ -117,31 +129,35 @@ internal class LauncherGl(private val context: Context) {
                     if (keyed) color(mvp(p.rect), LauncherGrid.FOCUS_COLOR, a, LauncherGrid.FOCUS_RADIUS * p.scale, p.rect, rowFix, rim = LauncherGrid.FOCUS_RIM)
                     // Hover scales the icon alone to 1.1.
                     val iconScale = l.iconScale(item.key, nowMs)
-                    val icon = p.icon.scaled(iconScale)
+                    val icon = p.icon.scaled(iconScale * (1f - ARRIVE_SHRINK * gone))
                     // 0.5.72 (Mike: "more amazing depth effects", and the same look for the menu the palm and pinch open): the
                     // hovered icon also rises toward the eyes, real depth in side by side 3D, with a soft bloom of light behind it;
                     // its label rises half as far. The layout and the transparent background stay as in 0.5.25.
                     // 1.6.78: the keyboard's focus rises and glows as a hover does.
                     val hov = if (keyed) 1f else ((iconScale - 1f) / ICON_HOVER_GROWTH).coerceIn(0f, 1f)
-                    if (hov > 0.01f) glow(lifted(viewProj, at.model(icon.scaled(ICON_GLOW), s), Look.DEPTH_CONTROLS * hov), Look.INK, a * ICON_GLOW_ALPHA * hov, rowFix)
-                    iconTexture(item.app)?.let { texture(lifted(viewProj, at.model(icon, s), Look.DEPTH_CONTROLS * hov), it, a, rowFix) }
+                    if (hov > 0.01f) glow(lifted(viewProj, at.model(icon.scaled(ICON_GLOW), s), Look.DEPTH_CONTROLS * hov), Look.HELD, a * ICON_GLOW_ALPHA * hov, rowFix)
+                    iconTexture(item.app)?.let { texture(lifted(viewProj, at.model(icon, s), Look.DEPTH_CONTROLS * hov - ARRIVE_DEPTH * gone), it, a, rowFix) }
                     val label = XrLauncher.labelOf(item.app)
-                    texture(lifted(viewProj, at.model(p.label, s), Look.DEPTH_CONTROLS * hov / 2f), labelTexture(label), a, rowFix)
+                    texture(lifted(viewProj, at.model(p.label, s), Look.DEPTH_CONTROLS * hov / 2f - ARRIVE_DEPTH * gone), labelTexture(label), a, rowFix)
                 }
                 is LauncherItem.Button -> {
                     // The ripple's hover and focus layer (white). 0.5.72: eased, and the button rises and glows.
                     val lit = item.key in pressedKey || item.key == focus
                     // Asked by both eyes with the frame's time, it steps once ([LookTween]).
                     val hov = buttonLooks.getOrPut(item.key) { LookTween() }.at(lit, nowMs)
-                    val lift = Look.DEPTH_HOVER * 2f * hov
+                    val lift = Look.DEPTH_HOVER * 2f * hov - ARRIVE_DEPTH * gone
+                    val face = p.rect.scaled((1f + BUTTON_HOVER_GROWTH * hov) * (1f - ARRIVE_SHRINK * gone))
                     if (hov > 0.01f) glow(lifted(viewProj, at.model(p.rect.scaled(ICON_GLOW), s), lift), Look.INK, a * ICON_GLOW_ALPHA * hov, rowFix)
                     // PC VR: a soft blue glow that slowly breathes behind it, so it reads as Pocket XR's own doorway.
                     if (item.button == LauncherButton.PC_VR) {
                         val breath = 0.5f + 0.5f * kotlin.math.sin(nowMs * (2.0 * Math.PI / PcVrButtonLook.PC_VR_BREATH_MS)).toFloat()
                         glow(lifted(viewProj, at.model(p.rect.scaled(PcVrButtonLook.PC_VR_GLOW_SCALE), s), lift), PcVrButtonLook.PC_VR_GLOW, a * (PcVrButtonLook.PC_VR_GLOW_MIN + PcVrButtonLook.PC_VR_GLOW_RANGE * breath), rowFix)
                     }
-                    texture(lifted(viewProj, at.model(p.rect, s), lift), buttonTexture(item.button, viewLabel), a, rowFix)
-                    if (hov > 0.01f) color(lifted(viewProj, at.model(p.rect, s), lift), Color.WHITE, a * BUTTON_HOVER_ALPHA * hov, p.rect.w / 2f, p.rect, rowFix)
+                    texture(lifted(viewProj, at.model(face, s), lift), buttonTexture(item.button, stateOf(item.button, viewOn) == true), a, rowFix)
+                    if (hov > 0.01f) {
+                        val disc = face.scaled(1f - 2f * LauncherArt.BUTTON_INSET / LauncherGrid.BUTTON)
+                        color(lifted(viewProj, at.model(disc, s), lift), Color.WHITE, a * BUTTON_HOVER_ALPHA * hov, disc.w / 2f, disc, rowFix, rim = Look.alpha(Look.RIM_FOCUS, a * hov))
+                    }
                 }
             }
         }
@@ -174,8 +190,29 @@ internal class LauncherGl(private val context: Context) {
         // The page indicator.
         val dots = LauncherGrid.dots(l.pageCount())
         dots.forEachIndexed { i, r ->
-            val a = panelAlpha * l.dotAlpha(i)
-            if (i == 0) texture(mvp(r), pinTexture(), a, rowFix) else color(mvp(r), INDICATOR_COLOR, a, r.w / 2f, r, rowFix)
+            // Unreleased (launcher redesign): the page shown is a lit pill, which grows out of its dot as the pages move.
+            val at01 = l.dotShare(i)
+            val rest = panelAlpha * LauncherGrid.DOT_INACTIVE_ALPHA * (1f - at01)
+            if (rest > 0.01f) if (i == 0) texture(mvp(r), pinTexture(), rest, rowFix) else color(mvp(r), INDICATOR_COLOR, rest, r.w / 2f, r, rowFix)
+            if (at01 > 0.01f) {
+                val w = LauncherGrid.DOT + (LauncherGrid.DOT_ACTIVE_W - LauncherGrid.DOT) * at01
+                val pill = DpRect(r.cx - w / 2f, r.cy - LauncherGrid.DOT / 2f, w, LauncherGrid.DOT)
+                glow(mvp(DpRect(pill.cx - w, pill.cy - w * 0.6f, 2f * w, 1.2f * w)), Look.ACCENT, panelAlpha * 0.35f * at01, rowFix)
+                texture(mvp(pill), baked("pagepill", LauncherGrid.DOT_ACTIVE_W, LauncherGrid.DOT) { c, px -> art.pagePill(c, px, LauncherGrid.DOT_ACTIVE_W, LauncherGrid.DOT) }, panelAlpha * at01, rowFix)
+            }
+        }
+
+        // The edge buttons that turn a page, for a hand or a pointer that would rather press than swipe.
+        for (next in listOf(false, true)) {
+            val look = (if (next) turnNext else turnBack).at(l.turnOffered(next), nowMs)
+            if (look < 0.01f) continue
+            val hov = (if (next) turnNextHover else turnBackHover).at(l.turnHovered == next, nowMs)
+            val r = LauncherGrid.turn(next)
+            val gone = away(r)
+            val a = panelAlpha * look * (1f - gone) * (TURN_REST_ALPHA + (1f - TURN_REST_ALPHA) * hov)
+            val lift = Look.DEPTH_HOVER * 2f * hov - ARRIVE_DEPTH * gone
+            if (hov > 0.01f) glow(lifted(viewProj, at.model(r.scaled(ICON_GLOW), s), lift), Look.HELD, a * ICON_GLOW_ALPHA * hov, rowFix)
+            texture(lifted(viewProj, at.model(r.scaled(1f + BUTTON_HOVER_GROWTH * hov), s), lift), baked("turn:$next", r.w, r.h) { c, px -> art.turn(c, px, r.w, next) }, a, rowFix)
         }
 
         // The long press menu.
@@ -192,15 +229,22 @@ internal class LauncherGl(private val context: Context) {
             }
         }
 
-        // A round button's tooltip after 700 ms.
-        l.tooltip(nowMs)?.let { b ->
+        // Depth's tooltip after 700 ms, under the dock: what the short name under the button leaves out.
+        l.tooltip(nowMs)?.takeIf { it == LauncherButton.VIEW }?.let { b ->
             val button = l.placed().firstOrNull { (it.item as? LauncherItem.Button)?.button == b } ?: return@let
             val w = tooltipWidthDp(b.label)
-            val r = DpRect(button.rect.cx - w / 2f, button.rect.bottom + 8f, w, 32f)
-            color(mvp(r), LauncherMenuLook.COLOR, panelAlpha * 0.95f, 8f, r, rowFix)
+            val r = DpRect(button.rect.cx - w / 2f, LauncherGrid.DOCK_BOTTOM + 4f, w, 32f)
+            color(mvp(r), LauncherMenuLook.COLOR, panelAlpha * 0.95f, r.h / 2f, r, rowFix, rim = Look.alpha(Look.RIM, panelAlpha))
             texture(mvp(r), text("tip:${b.label}", b.label, w, 32f, LauncherMenuLook.TEXT_SP, Color.WHITE, regular), panelAlpha, rowFix)
         }
         GLES30.glBlendFunc(GlKit.BLEND_SRC, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+    }
+
+    /** The name under a round button, with its state where it has one ("3D", a dot, "On"). */
+    private fun nameOf(b: LauncherButton, viewOn: Boolean): String {
+        val name = if (b == LauncherButton.VIEW) context.getString(R.string.space_launcher_depth) else b.label
+        val on = stateOf(b, viewOn) ?: return name
+        return "$name \u00B7 ${context.getString(if (on) R.string.space_on else R.string.space_off)}"
     }
 
     /** The Space ends (any thread): the icon loader stops; the textures go with the GL context. */
@@ -209,132 +253,13 @@ internal class LauncherGl(private val context: Context) {
         status.stop()
     }
 
+    private val art = LauncherArt()
+
     /** 0.5.100: the phone's battery, cell and Wi-Fi, read off the GL thread. */
     private val status = PhoneStatusReader(context)
 
-    /**
-     * 0.5.100 (Mike: "battery percentage with a battery bar in a well designed way", cell bars, and Wi-Fi when on it):
-     * the date, a soft dot, then Wi-Fi's fan, the cell bars, the percent and the battery, centred as one line in the
-     * tray's text colour. Bars the signal does not reach are faint; the battery's fill is green while charging (with a
-     * bolt) and red when low. Baked again only when the date or something shown changes ([PhoneStatus.key]).
-     */
     private fun dateStatusTexture(date: String, s: PhoneStatus): Int =
-        baked("datestatus:$date:${s.key}", STATUS_W, 32f) { c, px ->
-            val ink = LauncherGrid.TRAY_TEXT_COLOR
-            val faint = Color.argb(77, Color.red(ink), Color.green(ink), Color.blue(ink))
-            val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = regular
-                textSize = LauncherGrid.DATE_SP * px
-                color = ink
-            }
-            val pctText = s.batteryPct?.let { "$it%" }
-            val pctPaint = TextPaint(text).apply { textSize = LauncherGrid.DATE_SP * 0.9f * px }
-            val gap = 10f * px
-            val sep = 30f * px
-            val wifiW = 22f * px
-            val cellW = 21f * px
-            val battW = 29f * px
-            var w = text.measureText(date)
-            val icons = mutableListOf<Float>()
-            if (s.wifiBars != null) icons += wifiW
-            if (s.cellBars != null) icons += cellW
-            if (pctText != null) icons += pctPaint.measureText(pctText)
-            if (s.batteryPct != null) icons += battW
-            if (icons.isNotEmpty()) w += sep + icons.sum() + gap * (icons.size - 1)
-
-            val h = 32f * px
-            val mid = h / 2f
-            val iconH = 15f * px
-            val base = mid + iconH / 2f
-            var x = (STATUS_W * px - w) / 2f
-            val fm = text.fontMetrics
-            c.drawText(date, x, mid - (fm.ascent + fm.descent) / 2f, text)
-            x += text.measureText(date)
-            if (icons.isEmpty()) return@baked
-            c.drawCircle(x + sep / 2f, mid, 2f * px, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = faint })
-            x += sep
-            val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-
-            s.wifiBars?.let { bars ->
-                // A fan of three arcs over a dot, opening upward.
-                val cx = x + wifiW / 2f
-                val cy = base - 0.5f * px
-                val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = 2.4f * px
-                    strokeCap = Paint.Cap.ROUND
-                }
-                fill.color = ink
-                c.drawCircle(cx, cy - 1f * px, 1.9f * px, fill)
-                for (i in 1..PhoneStatus.WIFI_BARS) {
-                    val r = (1.9f + 4.6f * i) * px
-                    arc.color = if (i <= bars) ink else faint
-                    c.drawArc(RectF(cx - r, cy - 1f * px - r, cx + r, cy - 1f * px + r), 225f, 90f, false, arc)
-                }
-                x += wifiW + gap
-            }
-            s.cellBars?.let { bars ->
-                // Four bars rising left to right.
-                val barW = 3.6f * px
-                val step = (cellW - barW) / (PhoneStatus.CELL_BARS - 1)
-                for (i in 0 until PhoneStatus.CELL_BARS) {
-                    val bh = iconH * (i + 1) / PhoneStatus.CELL_BARS
-                    fill.color = if (i < bars) ink else faint
-                    c.drawRoundRect(RectF(x + i * step, base - bh, x + i * step + barW, base), 1.2f * px, 1.2f * px, fill)
-                }
-                x += cellW + gap
-            }
-            pctText?.let {
-                val pm = pctPaint.fontMetrics
-                c.drawText(it, x, mid - (pm.ascent + pm.descent) / 2f, pctPaint)
-                x += pctPaint.measureText(it) + gap
-            }
-            if (s.batteryPct != null) {
-                // The body's outline, its terminal, and the fill inside.
-                val bodyW = battW - 3f * px
-                val bodyH = 14f * px
-                val top = mid - bodyH / 2f
-                val body = RectF(x, top, x + bodyW, top + bodyH)
-                val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = 1.6f * px
-                    color = Color.argb(150, Color.red(ink), Color.green(ink), Color.blue(ink))
-                }
-                c.drawRoundRect(body, 4f * px, 4f * px, outline)
-                fill.color = outline.color
-                c.drawRoundRect(RectF(body.right + 1.2f * px, mid - 3f * px, body.right + 3f * px, mid + 3f * px), 1f * px, 1f * px, fill)
-                val inset = 2.6f * px
-                val inner = RectF(body.left + inset, body.top + inset, body.right - inset, body.bottom - inset)
-                fill.color = when {
-                    s.charging -> Look.PALM
-                    s.batteryLow -> Look.DANGER
-                    else -> ink
-                }
-                val fw = inner.width() * s.batteryFill.coerceAtLeast(0.06f)
-                c.drawRoundRect(RectF(inner.left, inner.top, inner.left + fw, inner.bottom), 1.8f * px, 1.8f * px, fill)
-                if (s.charging) {
-                    // A bolt over the middle, white with a dark edge so it reads on the fill and on the empty part.
-                    val bx = body.centerX()
-                    val bolt = Path().apply {
-                        moveTo(bx + 1.2f * px, top - 1.5f * px)
-                        lineTo(bx - 3.4f * px, mid + 0.8f * px)
-                        lineTo(bx - 0.2f * px, mid + 0.8f * px)
-                        lineTo(bx - 1.2f * px, top + bodyH + 1.5f * px)
-                        lineTo(bx + 3.4f * px, mid - 0.8f * px)
-                        lineTo(bx + 0.2f * px, mid - 0.8f * px)
-                        close()
-                    }
-                    c.drawPath(bolt, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        style = Paint.Style.STROKE
-                        strokeWidth = 1.6f * px
-                        strokeJoin = Paint.Join.ROUND
-                        color = Look.PAGE
-                    })
-                    fill.color = Color.WHITE
-                    c.drawPath(bolt, fill)
-                }
-            }
-        }
+        baked("datestatus:$date:${s.key}", STATUS_W, STATUS_H) { c, px -> art.dateStatus(c, px, STATUS_W, STATUS_H, date, s) }
 
     // ---- drawing ----
 
@@ -389,7 +314,7 @@ internal class LauncherGl(private val context: Context) {
      * as the windows' controls are (SpaceRenderer.lift): the same place and size, only nearer in 3D.
      */
     private fun lifted(viewProj: Mat4, model: Mat4, share: Float): Mat4 {
-        if (share <= 0f) return viewProj * model
+        if (share == 0f) return viewProj * model
         val k = 1f - share
         val m = model.m.copyOf()
         for (col in 0..3) for (row in 0..2) m[col * 4 + row] *= k
@@ -398,6 +323,12 @@ internal class LauncherGl(private val context: Context) {
 
     /** 0.5.83: the search card's hover, eased. */
     private val searchLook = LookTween()
+
+    /** The edge buttons coming and going, and their hover, eased. */
+    private val turnBack = LookTween(Look.ENTER_MS, Look.EXIT_MS)
+    private val turnNext = LookTween(Look.ENTER_MS, Look.EXIT_MS)
+    private val turnBackHover = LookTween()
+    private val turnNextHover = LookTween()
 
     /** 0.5.72: each round button's hover, eased. */
     private val buttonLooks = HashMap<String, LookTween>()
@@ -579,6 +510,8 @@ internal class LauncherGl(private val context: Context) {
             )
             d.draw(c)
         }
+        // Unreleased (launcher redesign): the same light along its edge as every other surface has.
+        art.iconRim(c, shape, size)
         val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
         c.drawPath(shape, mask)
         return bmp
@@ -599,44 +532,23 @@ internal class LauncherGl(private val context: Context) {
         return p
     }
 
-    /** A round button, 94 dp: the dark surface at 0.75, a 2 dp gradient rim, a white glyph in 32 dp padding. */
-    private fun buttonTexture(b: LauncherButton, viewLabel: String): Int {
-        val still = context.getString(if (GlassesDisplayControl.steadyOn) R.string.space_on else R.string.space_off)
+    /** A round button's glass and glyph; [on] when what it switches is on. */
+    private fun buttonTexture(b: LauncherButton, on: Boolean): Int {
         val pcvr = com.hayeco.flipspaces.pcvr.PcVrTileStatus.state
-        return baked("button:${b.name}:$viewLabel:$still:$pcvr", LauncherGrid.BUTTON, LauncherGrid.BUTTON) { c, px ->
-            val sz = LauncherGrid.BUTTON * px
-            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(191, 0x1D, 0x20, 0x24) }
-            c.drawCircle(sz / 2f, sz / 2f, sz / 2f - px, fill)
-            val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 2f * px
-                shader = LinearGradient(0f, 0f, sz, sz, intArrayOf(Color.argb(64, 0xF2, 0xDA, 0xFF), Color.argb(26, 0x5A, 0x3D, 0x58), Color.argb(26, 0xF2, 0xDA, 0xFF)), null, Shader.TileMode.CLAMP)
-            }
-            c.drawCircle(sz / 2f, sz / 2f, sz / 2f - 2f * px, rim)
-            val g = Glyph(c, sz / 2f, sz / 2f, (LauncherGrid.BUTTON - 64f) * px)
-            when (b) {
-                LauncherButton.RECENTRE -> g.crosshair()
-                LauncherButton.STEADY -> g.twoWords("Steady", still, regular)
-                // 0.5.45: "Depth" over its state, On or Off (was "3D" or "2D", what a press switched to).
-                LauncherButton.VIEW -> g.twoWords(context.getString(R.string.space_launcher_depth), viewLabel, regular)
-                LauncherButton.NOTIFICATIONS -> g.bell()
-                LauncherButton.CONTROLS -> g.sliders()
-                LauncherButton.PC_SCREEN -> g.monitor()
-                LauncherButton.PC_VR -> {
-                    g.headset()
-                    // How the PC is: a small dot at the top right, green when SteamVR is ready, amber while it starts.
-                    val dot = when (pcvr) {
-                        com.hayeco.flipspaces.pcvr.PcVrTileStatus.State.READY -> Color.rgb(0x5B, 0xD9, 0x8B)
-                        com.hayeco.flipspaces.pcvr.PcVrTileStatus.State.STARTING -> Color.rgb(0xF2, 0xB8, 0x4B)
-                        else -> null
-                    }
-                    if (dot != null) {
-                        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = dot }
-                        c.drawCircle(sz * 0.74f, sz * 0.26f, 6f * px, p)
-                    }
-                }
-            }
-        }
+        return baked("button:${b.name}:$on:$pcvr", LauncherGrid.BUTTON, LauncherGrid.BUTTON) { c, px -> art.button(c, px, LauncherGrid.BUTTON, b, on, pcvr) }
+    }
+
+    /** What the round button switches is on: Steady mode, or 3D ([viewOn]). Null for a button that only opens something. */
+    private fun stateOf(b: LauncherButton, viewOn: Boolean): Boolean? = when (b) {
+        LauncherButton.STEADY -> GlassesDisplayControl.steadyOn
+        LauncherButton.VIEW -> viewOn
+        else -> null
+    }
+
+    /** The glass behind the round buttons with each one's name under it, in one texture. */
+    private fun dockTexture(names: List<String>): Int {
+        val r = LauncherGrid.dock(names.size)
+        return baked("dock:${names.joinToString("|")}", r.w, r.h) { c, px -> art.dock(c, px, r, names) }
     }
 
     /** Page 0's indicator, a 12 x 16 dp push pin, drawn as a filled outline. */
@@ -724,7 +636,20 @@ internal class LauncherGl(private val context: Context) {
         return p.measureText(label) + 24f
     }
 
-    private fun updateClock(nowMs: Long) {
+    /** The clock, the date and the phone's status, which the Control Center's header shows too. GL thread. */
+    fun clock(): String {
+        updateClock()
+        return clockText
+    }
+
+    fun date(): String {
+        updateClock()
+        return dateText
+    }
+
+    fun phoneStatus(): PhoneStatus = status.current()
+
+    private fun updateClock() {
         val minute = System.currentTimeMillis() / 60_000L
         if (minute == clockKeyMs) return
         clockKeyMs = minute
@@ -735,7 +660,6 @@ internal class LauncherGl(private val context: Context) {
         clockText = java.text.SimpleDateFormat(pattern, locale).format(now)
     }
 
-    /** A white glyph in a [box] px square centred on ([cx], [cy]). */
     private object PcVrButtonLook {
         /** PC VR's breathing glow: one slow breath, a soft blue, low and never gone. */
         const val PC_VR_BREATH_MS = 3_200.0
@@ -745,141 +669,24 @@ internal class LauncherGl(private val context: Context) {
         val PC_VR_GLOW = Color.rgb(0x4C, 0x8D, 0xFF)
     }
 
-    private class Glyph(val c: Canvas, val cx: Float, val cy: Float, val box: Float) {
-        private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = box * 0.09f
-            strokeCap = Paint.Cap.ROUND
-            color = Color.WHITE
-        }
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-
-        /** PC screen: a monitor on its stand. */
-        fun monitor() {
-            val w = box * 0.78f
-            val h = box * 0.5f
-            val top = cy - box * 0.36f
-            c.drawRoundRect(android.graphics.RectF(cx - w / 2f, top, cx + w / 2f, top + h), box * 0.06f, box * 0.06f, stroke)
-            c.drawLine(cx, top + h, cx, top + h + box * 0.16f, stroke)
-            c.drawLine(cx - box * 0.2f, top + h + box * 0.16f, cx + box * 0.2f, top + h + box * 0.16f, stroke)
-        }
-
-        /** Recentre: a ring with four ticks and a centre dot. */
-        fun crosshair() {
-            val r = box * 0.3f
-            c.drawCircle(cx, cy, r, stroke)
-            c.drawLine(cx, cy - box / 2f, cx, cy - r * 0.55f, stroke)
-            c.drawLine(cx, cy + r * 0.55f, cx, cy + box / 2f, stroke)
-            c.drawLine(cx - box / 2f, cy, cx - r * 0.55f, cy, stroke)
-            c.drawLine(cx + r * 0.55f, cy, cx + box / 2f, cy, stroke)
-            c.drawCircle(cx, cy, box * 0.07f, fill)
-        }
-
-        /** Control panel: two sliders, as Quick Settings' glyph. */
-        fun sliders() {
-            val y1 = cy - box * 0.22f
-            val y2 = cy + box * 0.22f
-            c.drawLine(cx - box / 2f, y1, cx + box / 2f, y1, stroke)
-            c.drawLine(cx - box / 2f, y2, cx + box / 2f, y2, stroke)
-            c.drawCircle(cx + box * 0.2f, y1, box * 0.12f, fill)
-            c.drawCircle(cx - box * 0.2f, y2, box * 0.12f, fill)
-        }
-
-        /** The 3D / 2D button: what a press switches to, in words. */
-        /** 0.5.45: [top] in a small regular face over [bottom] in bold, both centred. */
-        fun twoWords(top: String, bottom: String, face: Typeface) {
-            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = face
-                textSize = box * 0.34f
-                color = Color.argb(200, 255, 255, 255)
-                textAlign = Paint.Align.CENTER
-            }
-            c.drawText(top, cx, cy - box * 0.06f, p)
-            p.typeface = Typeface.create(face, Typeface.BOLD)
-            p.textSize = box * 0.42f
-            p.color = Color.WHITE
-            c.drawText(bottom, cx, cy + box * 0.40f, p)
-        }
-
-        /** 0.5.46, Notifications: a bell with its clapper. */
-        /** A headset seen from the front: the visor with two lenses, and the strap at the sides. */
-        fun headset() {
-            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-            val w = box
-            val h = box * 0.5f
-            val r = h * 0.3f
-            c.drawRoundRect(cx - w / 2f + w * 0.1f, cy - h / 2f, cx + w / 2f - w * 0.1f, cy + h / 2f, r, r, fill)
-            val cut = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(0x1D, 0x20, 0x24) }
-            c.drawCircle(cx - w * 0.17f, cy, h * 0.22f, cut)
-            c.drawCircle(cx + w * 0.17f, cy, h * 0.22f, cut)
-            val nose = android.graphics.Path().apply {
-                moveTo(cx - w * 0.07f, cy + h / 2f)
-                lineTo(cx, cy + h * 0.18f)
-                lineTo(cx + w * 0.07f, cy + h / 2f)
-                close()
-            }
-            c.drawPath(nose, cut)
-            val strap = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(180, 255, 255, 255) }
-            c.drawRoundRect(cx - w / 2f, cy - h * 0.2f, cx - w / 2f + w * 0.1f, cy + h * 0.2f, 2f, 2f, strap)
-            c.drawRoundRect(cx + w / 2f - w * 0.1f, cy - h * 0.2f, cx + w / 2f, cy + h * 0.2f, 2f, 2f, strap)
-        }
-
-        fun bell() {
-            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = box * 0.07f
-                color = Color.WHITE
-                strokeJoin = Paint.Join.ROUND
-                strokeCap = Paint.Cap.ROUND
-            }
-            val w = box * 0.36f
-            val top = cy - box * 0.40f
-            val rim = cy + box * 0.22f
-            val path = android.graphics.Path().apply {
-                moveTo(cx - w, rim)
-                quadTo(cx - w * 0.75f, rim - box * 0.08f, cx - w * 0.75f, cy - box * 0.05f)
-                cubicTo(cx - w * 0.75f, top, cx + w * 0.75f, top, cx + w * 0.75f, cy - box * 0.05f)
-                quadTo(cx + w * 0.75f, rim - box * 0.08f, cx + w, rim)
-                close()
-            }
-            c.drawPath(path, p)
-            c.drawLine(cx, top - box * 0.04f, cx, top + box * 0.02f, p)
-            p.style = Paint.Style.FILL
-            c.drawCircle(cx, rim + box * 0.11f, box * 0.07f, p)
-        }
-
-        /** 0.5.45, Window presets: three window outlines, one in front of two. */
-        fun presets() {
-            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = box * 0.07f
-                color = Color.WHITE
-                strokeJoin = Paint.Join.ROUND
-            }
-            val w = box * 0.42f
-            val h = box * 0.30f
-            val rr = box * 0.06f
-            c.drawRoundRect(android.graphics.RectF(cx - box * 0.5f, cy - box * 0.38f, cx - box * 0.5f + w, cy - box * 0.38f + h), rr, rr, p)
-            c.drawRoundRect(android.graphics.RectF(cx + box * 0.5f - w, cy - box * 0.38f, cx + box * 0.5f, cy - box * 0.38f + h), rr, rr, p)
-            p.style = Paint.Style.FILL
-            c.drawRoundRect(android.graphics.RectF(cx - w * 0.6f, cy - box * 0.05f, cx + w * 0.6f, cy - box * 0.05f + h * 1.2f), rr, rr, p)
-        }
-
-        fun word(text: String, face: Typeface) {
-            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                typeface = Typeface.create(face, Typeface.BOLD)
-                textSize = box * 0.62f
-                color = Color.WHITE
-                textAlign = Paint.Align.CENTER
-            }
-            val fm = p.fontMetrics
-            c.drawText(text, cx, cy - (fm.ascent + fm.descent) / 2f, p)
-        }
-    }
-
     companion object {
         /** 0.5.100: the date and status line's box, dp. */
         const val STATUS_W = 760f
+        const val STATUS_H = 46f
+
+        /** The clock's box, dp. */
+        const val CLOCK_W = 600f
+        const val CLOCK_H = 140f
+
+        /** Opening: how much further away (a share of the distance) and smaller a thing starts. */
+        const val ARRIVE_DEPTH = 0.10f
+        const val ARRIVE_SHRINK = 0.12f
+
+        /** A round button grows this much under the pointer. */
+        const val BUTTON_HOVER_GROWTH = 0.08f
+
+        /** An edge button while nothing points at it. */
+        const val TURN_REST_ALPHA = 0.7f
 
         /** Texture pixels a dp: the glasses show about 1.5 px a dp at 1 m, so 2 with mipmaps stays sharp. */
         const val PX_PER_DP = 2f
@@ -905,8 +712,8 @@ internal class LauncherGl(private val context: Context) {
         const val ICON_HOVER_GROWTH = 0.1f
 
         /** 0.5.72: the bloom behind a hovered icon or button, its size against the icon's, and its strength. */
-        const val ICON_GLOW = 1.7f
-        const val ICON_GLOW_ALPHA = 0.22f
+        const val ICON_GLOW = 2f
+        const val ICON_GLOW_ALPHA = 0.42f
 
         /** A 12 x 16 push pin at ([x], [y]), [kx] and [ky] px a unit: a cap, a tapered body, a bar and the needle. */
         fun pinPath(c: Canvas, p: Paint, x: Float, y: Float, kx: Float, ky: Float) {

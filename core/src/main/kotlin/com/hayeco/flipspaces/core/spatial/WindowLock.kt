@@ -26,7 +26,6 @@ object WindowLock {
     /** The saved preference's key (SharedPreferences "space"). */
     const val KEY = "windows_locked_1115"
 
-    fun rowLabel(locked: Boolean): String = if (locked) UiText.get("spatial_lock_row_on", "Lock screens: ON") else UiText.get("spatial_lock_row_off", "Lock screens: OFF")
 
     /** What a screen reader says for the quick toggle. */
     fun description(locked: Boolean): String = if (locked) UiText.get("spatial_lock_description_on", "Lock screens, on. Windows can't be moved or resized. Tap to unlock.") else UiText.get("spatial_lock_description_off", "Lock screens, off. Tap to lock every window in place.")

@@ -144,8 +144,7 @@
     <string name="pad_games">게임</string>
     <string name="pad_glasses">글래스</string>
     <string name="pad_developer">개발자</string>
-    <string name="pad_label_on">%1$s: 켜짐</string>
-    <string name="pad_label_off">%1$s: 꺼짐</string>
+    <string name="pad_space_open">스페이스 열림</string>
     <string name="pad_label_value">%1$s: %2$s</string>
     <string name="pad_shape_of">%1$s 화면 비율</string>
     <string name="pad_side_by_side_in">%1$s에서 SBS 3D</string>
@@ -1110,8 +1109,6 @@
     <string name="spatial_lock_short_on">고정됨</string>
     <string name="spatial_lock_notice">화면이 고정되어 있어요. 고정 버튼이나 메뉴에서 해제하세요.</string>
     <string name="spatial_lock_subtitle">창이 제자리에 고정돼요. 클릭, 스크롤, 입력은 그대로 돼요.</string>
-    <string name="spatial_lock_row_on">화면 고정: 켜짐</string>
-    <string name="spatial_lock_row_off">화면 고정: 꺼짐</string>
     <string name="spatial_lock_description_on">화면 고정 켜짐. 창을 옮기거나 크기를 바꿀 수 없어요. 탭하면 해제돼요.</string>
     <string name="spatial_lock_description_off">화면 고정 꺼짐. 탭하면 모든 창이 제자리에 고정돼요.</string>
     <string name="spatial_level_not_a_number">측정값이 숫자가 아니에요</string>

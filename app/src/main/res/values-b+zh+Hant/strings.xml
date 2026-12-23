@@ -144,8 +144,7 @@
     <string name="pad_games">遊戲</string>
     <string name="pad_glasses">眼鏡</string>
     <string name="pad_developer">開發人員</string>
-    <string name="pad_label_on">%1$s：開啟</string>
-    <string name="pad_label_off">%1$s：關閉</string>
+    <string name="pad_space_open">空間已開啟</string>
     <string name="pad_label_value">%1$s：%2$s</string>
     <string name="pad_shape_of">%1$s 的形狀</string>
     <string name="pad_side_by_side_in">%1$s 中的左右並排 3D</string>
@@ -1110,8 +1109,6 @@
     <string name="spatial_lock_short_on">已鎖定</string>
     <string name="spatial_lock_notice">螢幕已鎖定。可從「鎖定」按鈕或選單解鎖。</string>
     <string name="spatial_lock_subtitle">視窗會固定在原位。點擊、捲動和輸入仍可正常使用。</string>
-    <string name="spatial_lock_row_on">鎖定螢幕：開啟</string>
-    <string name="spatial_lock_row_off">鎖定螢幕：關閉</string>
     <string name="spatial_lock_description_on">鎖定螢幕已開啟。視窗無法移動或調整大小。輕觸即可解鎖。</string>
     <string name="spatial_lock_description_off">鎖定螢幕已關閉。輕觸即可將所有視窗鎖定在原位。</string>
     <string name="spatial_level_not_a_number">讀數不是數字</string>

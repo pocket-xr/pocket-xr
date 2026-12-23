@@ -144,8 +144,7 @@
     <string name="pad_games">游戏</string>
     <string name="pad_glasses">眼镜</string>
     <string name="pad_developer">开发者</string>
-    <string name="pad_label_on">%1$s：开</string>
-    <string name="pad_label_off">%1$s：关</string>
+    <string name="pad_space_open">空间已打开</string>
     <string name="pad_label_value">%1$s：%2$s</string>
     <string name="pad_shape_of">%1$s 的形状</string>
     <string name="pad_side_by_side_in">%1$s 中的 3D 左右并排</string>
@@ -1110,8 +1109,6 @@
     <string name="spatial_lock_short_on">已锁定</string>
     <string name="spatial_lock_notice">屏幕已锁定。可通过“锁定”按钮或“菜单”解锁。</string>
     <string name="spatial_lock_subtitle">窗口保持在原位。点击、滚动和输入仍然可用。</string>
-    <string name="spatial_lock_row_on">锁定屏幕：开</string>
-    <string name="spatial_lock_row_off">锁定屏幕：关</string>
     <string name="spatial_lock_description_on">锁定屏幕，已开启。窗口无法移动或调整大小。点按即可解锁。</string>
     <string name="spatial_lock_description_off">锁定屏幕，已关闭。点按即可将所有窗口锁定在原位。</string>
     <string name="spatial_level_not_a_number">读数不是数字</string>

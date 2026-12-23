@@ -36,6 +36,10 @@ data class ControlCenterState(
     val minute: Long = 0,
     /** 1.1.15: a newer Pocket XR on GitHub Releases the user has not put off with Later; a line under the title. */
     val update: String? = null,
+    /** Unreleased (panel redesign): the time, the date and the phone's battery in the card's header; blank leaves them out. */
+    val clock: String = "",
+    val date: String = "",
+    val batteryPct: Int? = null,
 )
 
 sealed interface ControlItem {
@@ -52,6 +56,9 @@ sealed interface ControlItem {
     data object Snap : ControlItem
     data object SpeedDown : ControlItem
     data object SpeedUp : ControlItem
+
+    /** Unreleased (panel redesign): the cursor speed's bar between them, pressed where the speed should be; [speed] is now's. */
+    data class SpeedBar(val speed: Int) : ControlItem
 
     /** 0.5.45: open the saved preset at [index] (newest first). */
     data class Preset(val index: Int, val name: String) : ControlItem
@@ -124,28 +131,43 @@ sealed interface ControlCenterAction {
  *
  * 0.5.45 (Mike, vc65: "the Control Center panel is still too big and should fit entirely in my view without me having to
  * look up and down"): 0.5.37's single column was 1100 px wide and about 1450 tall, 40 by 53 degrees in a 45 by 26 degree
- * view. Now two columns side by side on a wide card: the title row with Recenter and Close; at the left the tracking
- * mode and the arrange layouts; at the right the quick settings and the cursor speed; across the bottom the window
- * presets. 1600 px over [ControlCenter.WIDTH_DEG] 38 degrees, at most about 17 degrees tall (ControlCenter0545Test).
+ * view. So it is a wide card, 1600 px over [ControlCenter.WIDTH_DEG] 38 degrees, at most about 17 degrees tall
+ * (ControlCenter0545Test).
+ *
+ * Unreleased (Mike, 23 Dec 2026: "give the pocket xr control panel ... a massive UI enhancement"): a header with the time,
+ * the date and the battery beside Record, Recenter and Close; the quick settings as six tiles; beside them the tracking
+ * mode over the cursor speed, now one wide bar pressed where the speed should be; the arrange layouts as a row of
+ * pictures; across the bottom the window presets.
  */
 object ControlCenterLayout {
     const val WIDTH_PX = 1600f
-    const val PAD = 40f
+    const val PAD = 36f
     const val GAP = 14f
-    const val COLUMN_GAP = 36f
-    const val TITLE_H = 64f
+
+    /** The round header buttons (Close, Back), and the pills beside them. */
+    const val TITLE_H = 68f
+
+    /** Unreleased (panel redesign): the main page's header, tall enough for its clock. */
+    const val HEADER_H = 84f
     const val HEADING_H = 46f
-    const val SEGMENT_H = 78f
-    const val CHIP_H = 66f
-    const val TILE_H = 88f
-    const val ROW_H = 66f
-    const val SECTION_GAP = 20f
+    const val TILE_H = 108f
+    const val ROW_H = 70f
+    const val SECTION_GAP = 18f
+
+    /** The quick settings' width, three tiles across; the tracking mode and the cursor speed have the rest. */
+    const val TILES_W = 940f
+    const val TILES_ACROSS = 3
+
+    /** The arrange pictures: the strip they sit on, its edge, its heading and a picture's height. */
+    const val STRIP_PAD = 18f
+    const val STRIP_HEADING_H = 38f
+    const val PICTURE_H = 132f
 
     /** 0.5.45: the Recenter pill's width, in the title row. */
-    const val RECENTRE_W = 280f
+    const val RECENTRE_W = 300f
 
     /** 0.5.99: the Record pill's width. */
-    const val RECORD_W = 230f
+    const val RECORD_W = 220f
 
     /** 0.5.45: how many saved presets the card offers (the newest), beside Save. */
     const val PRESETS_SHOWN = 3
@@ -153,7 +175,40 @@ object ControlCenterLayout {
     /** Speed steps for the [ControlItem.SpeedDown] and [ControlItem.SpeedUp] buttons. */
     const val SPEED_STEP = 10
 
-    data class Layout(val zones: List<ControlZone>, val headings: List<ControlHeading>, val heightPx: Float, val speedBar: FloatArray)
+    /** A press on the cursor speed's bar sets the speed there, to the nearest of these. */
+    const val SPEED_SNAP = 5
+
+    /** The corners, canvas pixels: the card's, a tile's, a picture's. */
+    const val CARD_RADIUS = 60f
+    const val TILE_RADIUS = 34f
+    const val PICTURE_RADIUS = 28f
+
+    /** [strip] is the panel behind the arrange pictures (left, top, right, bottom), null when there are none. */
+    data class Layout(
+        val zones: List<ControlZone>,
+        val headings: List<ControlHeading>,
+        val heightPx: Float,
+        val speedBar: FloatArray,
+        val strip: FloatArray? = null,
+    )
+
+    /** The corner radius a control is drawn with, so the light on a hovered one follows its own edge. */
+    fun radius(z: ControlZone): Float {
+        val half = minOf(z.right - z.left, z.bottom - z.top) / 2f
+        return when (z.item) {
+            is ControlItem.Follow, ControlItem.SpatialMouse, ControlItem.Hands, ControlItem.CursorFollowsHead, ControlItem.Snap,
+            ControlItem.Wifi, ControlItem.Bluetooth -> TILE_RADIUS
+            is ControlItem.Arrange, is ControlItem.NoteOpen, is ControlItem.NoteDismiss, ControlItem.WifiCurrent, is ControlItem.WifiSaved,
+            is ControlItem.BtDeviceRow -> PICTURE_RADIUS
+            else -> half
+        }
+    }
+
+    /** The speed a press at [x] on [bar] (the layout's speed bar) asks for. */
+    fun speedAt(x: Float, bar: FloatArray): Int {
+        val share = ((x - bar[0]) / (bar[2] - bar[0])).coerceIn(0f, 1f)
+        return Math.round(share * 100f / SPEED_SNAP) * SPEED_SNAP
+    }
 
     /**
      * The arrange choices: the layouts for the windows open, Circle always among them from two windows. 0.5.88: and last,
@@ -172,93 +227,80 @@ object ControlCenterLayout {
         val zones = mutableListOf<ControlZone>()
         val headings = mutableListOf<ControlHeading>()
         val inner = WIDTH_PX - 2 * PAD
-        val colW = (inner - COLUMN_GAP) / 2f
-        val leftX = PAD
-        val rightX = PAD + colW + COLUMN_GAP
-        // Title, with Recenter and Close at the right.
+        // The header: the clock and the title (the painter sets the title after the clock), then Record, Recenter and Close.
         var y = PAD
-        headings += ControlHeading(UiText.get("spatial_control_center", "Control Center"), PAD, y + TITLE_H * 0.7f, title = true)
-        zones += ControlZone(ControlItem.Close, WIDTH_PX - PAD - TITLE_H, y, WIDTH_PX - PAD, y + TITLE_H)
-        zones += ControlZone(ControlItem.Recentre, WIDTH_PX - PAD - TITLE_H - GAP - RECENTRE_W, y + 4f, WIDTH_PX - PAD - TITLE_H - GAP, y + TITLE_H - 4f)
-        // 0.5.99: Record, left of Recenter view.
-        val recordRight = WIDTH_PX - PAD - TITLE_H - GAP - RECENTRE_W - GAP
-        zones += ControlZone(ControlItem.Record, recordRight - RECORD_W, y + 4f, recordRight, y + TITLE_H - 4f)
-        y += TITLE_H + GAP
+        headings += ControlHeading(UiText.get("spatial_control_center", "Control Center"), PAD, y + 36f, title = true)
+        val by = y + (HEADER_H - TITLE_H) / 2f
+        var bx = WIDTH_PX - PAD
+        zones += ControlZone(ControlItem.Close, bx - TITLE_H, by, bx, by + TITLE_H)
+        bx -= TITLE_H + GAP
+        zones += ControlZone(ControlItem.Recentre, bx - RECENTRE_W, by, bx, by + TITLE_H)
+        bx -= RECENTRE_W + GAP
+        zones += ControlZone(ControlItem.Record, bx - RECORD_W, by, bx, by + TITLE_H)
+        y += HEADER_H + SECTION_GAP
         // 1.1.15: a newer Pocket XR, one line under the title; it is installed from the phone.
         s.update?.let { v ->
-            headings += ControlHeading(UiText.format("spatial_update_from_phone", "%1\$s. Update from Pocket XR on the phone.", com.hayeco.flipspaces.core.UpdateCheck.bannerLine(v)), PAD, y + HEADING_H * 0.62f, message = true)
+            headings += ControlHeading(UiText.format("spatial_update_from_phone", "%1\$s. Update from Pocket XR on the phone.", com.hayeco.flipspaces.core.UpdateCheck.bannerLine(v)), PAD, y + HEADING_H * 0.5f, message = true)
             y += HEADING_H
         }
-        val top = y
 
-        // Left column: tracking, one segmented control; then the arrange layouts, two a row.
-        var ly = top
-        headings += ControlHeading(UiText.get("spatial_tracking", "Tracking"), leftX, ly + HEADING_H * 0.62f)
-        ly += HEADING_H
+        // The quick settings, two rows of three.
+        val tileW = (TILES_W - (TILES_ACROSS - 1) * GAP) / TILES_ACROSS
+        listOf(
+            ControlItem.Wifi to true,
+            ControlItem.Bluetooth to true,
+            ControlItem.Hands to s.handsAvailable,
+            ControlItem.SpatialMouse to s.spatialMouseAvailable,
+            ControlItem.CursorFollowsHead to !s.spatialMouse,
+            ControlItem.Snap to true,
+        ).forEachIndexed { i, (item, enabled) ->
+            val l = PAD + (i % TILES_ACROSS) * (tileW + GAP)
+            val t = y + (i / TILES_ACROSS) * (TILE_H + GAP)
+            zones += ControlZone(item, l, t, l + tileW, t + TILE_H, enabled)
+        }
+
+        // Beside them the tracking mode, one segmented control, over the cursor speed: a bar with minus and plus at its ends.
+        val sideL = PAD + TILES_W + SECTION_GAP
+        val sideR = WIDTH_PX - PAD
         val modes = FollowMode.entries
-        val segW = colW / modes.size
+        val segW = (sideR - sideL) / modes.size
         modes.forEachIndexed { i, m ->
-            zones += ControlZone(ControlItem.Follow(m), leftX + i * segW, ly, leftX + (i + 1) * segW, ly + SEGMENT_H, enabled = m.available)
+            zones += ControlZone(ControlItem.Follow(m), sideL + i * segW, y, sideL + (i + 1) * segW, y + TILE_H, enabled = m.available)
         }
-        ly += SEGMENT_H + SECTION_GAP
+        val speedY = y + TILE_H + GAP
+        val bar = floatArrayOf(sideL, speedY, sideR, speedY + TILE_H)
+        zones += ControlZone(ControlItem.SpeedDown, sideL, speedY, sideL + TILE_H, speedY + TILE_H, enabled = s.cursorSpeed > 0)
+        zones += ControlZone(ControlItem.SpeedBar(s.cursorSpeed), sideL + TILE_H, speedY, sideR - TILE_H, speedY + TILE_H)
+        zones += ControlZone(ControlItem.SpeedUp, sideR - TILE_H, speedY, sideR, speedY + TILE_H, enabled = s.cursorSpeed < 100)
+        y += 2 * TILE_H + GAP + SECTION_GAP
+
+        // The arrange layouts, one row of pictures on their own strip.
         val choices = arrangeChoices(s.windows)
-        headings += ControlHeading(if (s.windows == 1) UiText.get("spatial_arrange_one_window", "Arrange 1 window") else UiText.format("spatial_arrange_n_windows", "Arrange %1\$d windows", s.windows), leftX, ly + HEADING_H * 0.62f)
-        ly += HEADING_H
-        if (choices.isEmpty()) {
-            ly += CHIP_H * 0.5f
-        } else {
-            val chipW = (colW - GAP) / 2f
+        var strip: FloatArray? = null
+        if (choices.isNotEmpty()) {
+            val top = y
+            headings += ControlHeading(if (s.windows == 1) UiText.get("spatial_arrange_one_window", "Arrange 1 window") else UiText.format("spatial_arrange_n_windows", "Arrange %1\$d windows", s.windows), PAD + STRIP_PAD + 10f, y + STRIP_PAD + 20f)
+            y += STRIP_PAD + STRIP_HEADING_H
+            val pictureW = (inner - 2 * STRIP_PAD - (choices.size - 1) * GAP) / choices.size
             choices.forEachIndexed { i, c ->
-                val t = ly + (i / 2) * (CHIP_H + GAP)
-                val l = leftX + (i % 2) * (chipW + GAP)
-                zones += ControlZone(ControlItem.Arrange(c.kind, c.label), l, t, l + chipW, t + CHIP_H)
+                val l = PAD + STRIP_PAD + i * (pictureW + GAP)
+                zones += ControlZone(ControlItem.Arrange(c.kind, c.label), l, y, l + pictureW, y + PICTURE_H)
             }
-            val rows = (choices.size + 1) / 2
-            ly += rows * CHIP_H + (rows - 1) * GAP
+            y += PICTURE_H + STRIP_PAD
+            strip = floatArrayOf(PAD, top, WIDTH_PX - PAD, y)
+            y += SECTION_GAP
         }
 
-        // Right column: the quick settings, a 2 x 3 grid of toggles (0.5.46: Wi-Fi and Bluetooth last); then the cursor speed.
-        var ry = top
-        headings += ControlHeading(UiText.get("spatial_quick_settings", "Quick settings"), rightX, ry + HEADING_H * 0.62f)
-        ry += HEADING_H
-        val tileW = (colW - GAP) / 2f
-        val toggles = listOf(
-            ControlZone(ControlItem.SpatialMouse, 0f, 0f, 0f, 0f, enabled = s.spatialMouseAvailable),
-            ControlZone(ControlItem.Hands, 0f, 0f, 0f, 0f, enabled = s.handsAvailable),
-            ControlZone(ControlItem.CursorFollowsHead, 0f, 0f, 0f, 0f, enabled = !s.spatialMouse),
-            ControlZone(ControlItem.Snap, 0f, 0f, 0f, 0f),
-            ControlZone(ControlItem.Wifi, 0f, 0f, 0f, 0f),
-            ControlZone(ControlItem.Bluetooth, 0f, 0f, 0f, 0f),
-        )
-        toggles.forEachIndexed { i, z ->
-            val l = rightX + (i % 2) * (tileW + GAP)
-            val t = ry + (i / 2) * (TILE_H + GAP)
-            zones += z.copy(left = l, top = t, right = l + tileW, bottom = t + TILE_H)
-        }
-        val tileRows = (toggles.size + 1) / 2
-        ry += tileRows * TILE_H + (tileRows - 1) * GAP + SECTION_GAP
-        headings += ControlHeading(UiText.get("spatial_cursor_speed", "Cursor speed"), rightX, ry + HEADING_H * 0.62f)
-        ry += HEADING_H
-        val rightEnd = rightX + colW
-        zones += ControlZone(ControlItem.SpeedDown, rightX, ry, rightX + ROW_H, ry + ROW_H, enabled = s.cursorSpeed > 0)
-        zones += ControlZone(ControlItem.SpeedUp, rightEnd - ROW_H, ry, rightEnd, ry + ROW_H, enabled = s.cursorSpeed < 100)
-        val bar = floatArrayOf(rightX + ROW_H + GAP * 1.5f, ry + ROW_H / 2f - 7f, rightEnd - ROW_H - GAP * 1.5f, ry + ROW_H / 2f + 7f)
-        ry += ROW_H
-
-        // Across the bottom: the newest presets and Save.
-        y = maxOf(ly, ry) + SECTION_GAP
-        headings += ControlHeading(UiText.get("spatial_window_presets", "Window presets"), PAD, y + HEADING_H * 0.62f)
-        y += HEADING_H
-        val slots = PRESETS_SHOWN + 1
-        val chipW = (inner - (slots - 1) * GAP) / slots
-        s.presets.take(PRESETS_SHOWN).forEachIndexed { i, name ->
+        // Across the bottom: the newest presets and Save, sharing the row.
+        val shown = s.presets.take(PRESETS_SHOWN)
+        val chipW = (inner - shown.size * GAP) / (shown.size + 1)
+        shown.forEachIndexed { i, name ->
             val l = PAD + i * (chipW + GAP)
             zones += ControlZone(ControlItem.Preset(i, name), l, y, l + chipW, y + ROW_H)
         }
-        val saveL = PAD + PRESETS_SHOWN * (chipW + GAP)
-        zones += ControlZone(ControlItem.SavePreset, saveL, y, saveL + chipW, y + ROW_H, enabled = s.windows > 0)
+        zones += ControlZone(ControlItem.SavePreset, WIDTH_PX - PAD - chipW, y, WIDTH_PX - PAD, y + ROW_H, enabled = s.windows > 0)
         y += ROW_H + PAD
-        return Layout(zones, headings, y, bar)
+        return Layout(zones, headings, y, bar, strip)
     }
 }
 
@@ -282,12 +324,16 @@ class ControlCenter {
     var page = ControlPage.MAIN
         private set
 
+    /** Unreleased (panel redesign): a page turned but not yet drawn, so the renderer can start the turn's motion. */
+    var turned = false
+
     fun open(gazeYaw: Float, gazePitch: Float, nowMs: Long, page: ControlPage = ControlPage.MAIN) {
         isOpen = true
         this.page = page
         yaw = wrapDegrees(gazeYaw)
         pitch = gazePitch.coerceIn(-SpaceLauncher.MAX_ANCHOR_PITCH, SpaceLauncher.MAX_ANCHOR_PITCH)
         openedAtMs = nowMs
+        turned = false
     }
 
     fun close() {
@@ -321,6 +367,7 @@ class ControlCenter {
 
     private fun turn(to: ControlPage): ControlCenterAction {
         page = to
+        turned = true
         return ControlCenterAction.Page(to)
     }
 
@@ -331,6 +378,7 @@ class ControlCenter {
             close()
             return ControlCenterAction.Closed
         }
+        val (x, _) = at(ray, layout) ?: return ControlCenterAction.Nothing
         val z = zoneAt(ray, layout) ?: return ControlCenterAction.Nothing
         if (!z.enabled) return ControlCenterAction.Nothing
         return when (val item = z.item) {
@@ -358,6 +406,10 @@ class ControlCenter {
             ControlItem.Snap -> ControlCenterAction.ToggleSnap
             ControlItem.SpeedDown -> ControlCenterAction.Speed(-ControlCenterLayout.SPEED_STEP)
             ControlItem.SpeedUp -> ControlCenterAction.Speed(ControlCenterLayout.SPEED_STEP)
+            is ControlItem.SpeedBar -> {
+                val delta = ControlCenterLayout.speedAt(x, layout.speedBar) - item.speed
+                if (delta == 0) ControlCenterAction.Nothing else ControlCenterAction.Speed(delta)
+            }
             is ControlItem.Preset -> {
                 close()
                 ControlCenterAction.OpenPreset(item.index)
@@ -395,7 +447,14 @@ class ControlCenter {
         /** 0.5.45: 38 degrees (was 40) of the glasses' 45, on the wider two column card ([ControlCenterLayout]). */
         const val WIDTH_DEG = 38f
 
-        /** The opening motion: a fade and a rise from 96 % over this long, ease out. */
-        const val OPEN_MS = 220L
+        /** The opening motion: a fade and a rise from [OPEN_SCALE] over this long, ease out. */
+        const val OPEN_MS = 320L
+        const val OPEN_SCALE = 0.92f
+
+        /** Unreleased (panel redesign): it opens from this share of its distance further away, and comes forward. */
+        const val OPEN_DEPTH = 0.10f
+
+        /** A page's turn: the new page settles from slightly smaller over this long. */
+        const val TURN_MS = 220L
     }
 }

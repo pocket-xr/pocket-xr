@@ -139,15 +139,50 @@ object LauncherGrid {
 
     /** The home tray's date and clock: their centres. */
     const val DATE_Y = 24f
-    const val CLOCK_Y = 98f
+    const val CLOCK_Y = 129f
     const val DATE_SP = 20f
-    const val CLOCK_SP = 86f
+    const val CLOCK_SP = 112f
     const val TRAY_TEXT_COLOR = 0xFFE3E2E4.toInt()
 
     /** The round system buttons: 94 dp, 20 dp apart, centred 269 dp down. */
     const val BUTTON = 94f
     const val BUTTON_GAP = 20f
     const val BUTTON_Y = 269f
+
+    /**
+     * Unreleased (launcher redesign): the glass behind the round buttons, with each button's name under it. It ends where
+     * the pinned apps' cells begin.
+     */
+    const val DOCK_TOP = 210f
+    const val DOCK_BOTTOM = 350f
+    const val DOCK_PAD = 14f
+    const val DOCK_RADIUS = 46f
+    const val BUTTON_NAME_SP = 15f
+    const val BUTTON_NAME_Y = 329f
+
+    /** The dock behind [n] round buttons. */
+    fun dock(n: Int): DpRect {
+        val w = n * (BUTTON + BUTTON_GAP) + 2f * DOCK_PAD
+        return DpRect(PANEL_W / 2f - w / 2f, DOCK_TOP, w, DOCK_BOTTOM - DOCK_TOP)
+    }
+
+    /** What a press on a round button ([circle], its box) may land on: its column of the dock, its name included. */
+    fun buttonHit(circle: DpRect): DpRect {
+        val k = circle.w / BUTTON
+        return DpRect(circle.cx - (BUTTON + BUTTON_GAP) / 2f * k, circle.y, (BUTTON + BUTTON_GAP) * k, (DOCK_BOTTOM - BUTTON_Y + BUTTON / 2f) * k)
+    }
+
+    /** The buttons at the panel's sides that turn a page: their size and the middle of the grid's side margin. */
+    const val TURN = 72f
+    const val TURN_Y = 482f
+
+    fun turn(next: Boolean): DpRect {
+        val cx = if (next) PANEL_W - MARGIN_X * 0.45f else MARGIN_X * 0.45f
+        return DpRect(cx - TURN / 2f, TURN_Y - TURN / 2f, TURN, TURN)
+    }
+
+    /** The page shown is marked by a pill this wide. */
+    const val DOT_ACTIVE_W = 28f
 
     /** The pinned rows' first cell top: icons centred 422 dp down. */
     const val PINNED_TOP = 350f
@@ -456,6 +491,9 @@ object LauncherMenuLook {
 sealed interface LauncherHit {
     data class Item(val placed: PlacedItem) : LauncherHit
     data class Dot(val page: Int) : LauncherHit
+
+    /** The edge button that turns to the [next] page, or the one before. */
+    data class Turn(val next: Boolean) : LauncherHit
     data class Search(val clear: Boolean) : LauncherHit
     data class MenuRow(val item: LauncherMenuItem) : LauncherHit
 
@@ -677,6 +715,8 @@ class XrLauncher {
     /** Opens in front of a head looking at [headYaw], [headPitch], on the home tray. */
     fun open(headYaw: Float, headPitch: Float, nowMs: Long) {
         resetIfHidden(nowMs)
+        // Caught while still fading out, it only comes back; nothing arrives again.
+        if (alpha(nowMs) <= 0.001f) openedMs = nowMs
         placement = inFront(headYaw, headPitch)
         isOpen = true
         hiddenReset = false
@@ -823,6 +863,30 @@ class XrLauncher {
     /** Each indicator's alpha, 0.4 inactive to 1 active, cross-faded by the scroll. */
     fun dotAlpha(page: Int): Float = LauncherGrid.DOT_INACTIVE_ALPHA + (1f - LauncherGrid.DOT_INACTIVE_ALPHA) * (1f - abs(scroll - page)).coerceIn(0f, 1f)
 
+    /** How far page [page]'s mark is the current one's, 0 to 1. */
+    fun dotShare(page: Int): Float = (1f - abs(scroll - page)).coerceIn(0f, 1f)
+
+    /** The edge button toward the [next] page, or the one before, is offered: there is such a page, and the pager rests there. */
+    fun turnOffered(next: Boolean): Boolean = isOpen && !menuOpen && if (next) scroll < pageCount() - 1.5f else scroll > 0.5f
+
+    /** The edge button a ray is on: true the next page's, false the one before's, null neither. */
+    var turnHovered: Boolean? = null
+        private set
+
+    /**
+     * Unreleased (launcher redesign): how far what is at [r] has arrived as the launcher opens, 0 to 1: from the top down
+     * and the middle out, over [ARRIVE_MS] each.
+     */
+    fun arrival(r: DpRect, nowMs: Long): Float {
+        val since = nowMs - openedMs
+        if (since >= ARRIVE_ALL_MS) return 1f
+        val down = (r.cy / LauncherGrid.PANEL_H).coerceIn(0f, 1f)
+        val out = (abs(r.cx - LauncherGrid.PANEL_W / 2f) / (LauncherGrid.PANEL_W / 2f)).coerceIn(0f, 1f)
+        return CubicBezier.HOVER.at((since - ARRIVE_DOWN_MS * down - ARRIVE_OUT_MS * out) / ARRIVE_MS)
+    }
+
+    private var openedMs = Long.MIN_VALUE / 2
+
     /** An item's icon scale now: 1, or toward 1.1 while hovered. */
     fun iconScale(key: String, nowMs: Long): Float = hoverScale[key]?.at(nowMs, HOVER_MS, CubicBezier.HOVER) ?: 1f
 
@@ -852,14 +916,12 @@ class XrLauncher {
         if (dots.isNotEmpty() && abs(y - LauncherGrid.INDICATOR_Y) <= DOT_HIT_HALF && x >= dots.first().cx - DOT_HIT_HALF && x <= dots.last().cx + DOT_HIT_HALF) {
             return LauncherHit.Dot(dots.indices.minByOrNull { abs(dots[it].cx - x) } ?: 0)
         }
+        for (next in listOf(true, false)) if (turnOffered(next) && LauncherGrid.turn(next).contains(x, y)) return LauncherHit.Turn(next)
         for (p in placed().asReversed()) {
             if (p.alpha < HIT_ALPHA) continue
             val inside = when (p.item) {
-                is LauncherItem.Button -> {
-                    val dx = x - p.rect.cx
-                    val dy = y - p.rect.cy
-                    sqrt(dx * dx + dy * dy) <= p.rect.w / 2f
-                }
+                // Its name under it too: the tap that misses the circle by a little must not close the launcher.
+                is LauncherItem.Button -> LauncherGrid.buttonHit(p.rect).contains(x, y)
                 is LauncherItem.App -> p.rect.contains(x, y)
             }
             if (inside) return LauncherHit.Item(p)
@@ -881,6 +943,7 @@ class XrLauncher {
         var row: Int? = null
         var button: String? = null
         var search = false
+        var turn: Boolean? = null
         if (isOpen && press?.dragging != true && dragStartScroll == null) {
             for (r in rays) {
                 when (val h = hit(r, nowMs)) {
@@ -890,6 +953,7 @@ class XrLauncher {
                     }
                     is LauncherHit.MenuRow -> row = menu?.items?.indexOf(h.item)
                     is LauncherHit.Search -> search = true
+                    is LauncherHit.Turn -> turn = h.next
                     else -> Unit
                 }
             }
@@ -899,6 +963,7 @@ class XrLauncher {
         menu?.takeIf { it.closingMs == null }?.let { keys += it.itemKey }
         hoveredKeys = keys
         searchHovered = search
+        turnHovered = turn
         menuHoverRow = row
         if (button == null) hoverButtonSince = null else if (hoverButtonSince?.first != button) hoverButtonSince = button to nowMs
         for (k in keys) hoverScale.getOrPut(k) { Eased(1f) }.target(HOVER_SCALE, nowMs, HOVER_MS, CubicBezier.HOVER)
@@ -912,7 +977,7 @@ class XrLauncher {
         private set
 
     /** 0.5.83: something that rises toward the eyes on hover is under a ray (an icon, a button, the search card). */
-    val hoverLifts: Boolean get() = hoveredKeys.isNotEmpty() || searchHovered
+    val hoverLifts: Boolean get() = hoveredKeys.isNotEmpty() || searchHovered || turnHovered != null
 
     // ---- presses ----
 
@@ -1007,6 +1072,10 @@ class XrLauncher {
             }
             is LauncherHit.Dot -> {
                 settleTo(hit.page, nowMs)
+                emptyList()
+            }
+            is LauncherHit.Turn -> {
+                settleTo((if (settling) Math.round(settleTo) else Math.round(scroll)) + if (hit.next) 1 else -1, nowMs)
                 emptyList()
             }
             is LauncherHit.Search -> {
@@ -1244,6 +1313,12 @@ class XrLauncher {
         const val OPEN_MS = 500L
         const val OPEN_SCALE_FROM = 0.95f
         const val CLOSE_MS = 180L
+
+        /** The arrival: each thing's own time, and how much later the bottom row and the side columns begin. */
+        const val ARRIVE_MS = 380f
+        const val ARRIVE_DOWN_MS = 170f
+        const val ARRIVE_OUT_MS = 70f
+        const val ARRIVE_ALL_MS = 620L
         const val CLOSE_SCALE_TO = 0.95f
 
         const val HOVER_SCALE = 1.1f

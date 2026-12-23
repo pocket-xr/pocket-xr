@@ -34,6 +34,29 @@ object Look {
     const val ACCENT_DEEP = 0xFF3A6FD8.toInt()
 
     /**
+     * Unreleased (Mike, 23 Dec 2026: a "massive UI enhancement" of the control panel, launcher, trackpad and its Menu):
+     * the accent as light rather than paint. Whatever is on is filled from [ON_LIGHT] at its top left through [ON_MID] to
+     * a violet edge, [ON_EDGE], as if lit from the same corner as every rim.
+     */
+    const val ON_LIGHT = 0xFF6EA2FF.toInt()
+    const val ON_MID = 0xFF3F6FE6.toInt()
+    const val ON_EDGE = 0xFF5A5CF0.toInt()
+
+    /** Text in the accent on dark glass: a state that is on, a link. */
+    const val ACCENT_INK = 0xFFA9C6FF.toInt()
+
+    /**
+     * The rim as light falling from the top left: bright there, nearly gone along the sides, a last trace of the accent at
+     * the bottom right. Stops for one gradient across a surface ([RIM_STOPS]).
+     */
+    val RIM_LIGHT = intArrayOf(0x6BFFFFFF, 0x14FFFFFF, 0x0DFFFFFF, 0x528FB6FF)
+    val RIM_STOPS = floatArrayOf(0f, 0.38f, 0.65f, 1f)
+
+    /** What is on, as gradient colours and stops. */
+    val ON = intArrayOf(ON_LIGHT, ON_MID, ON_EDGE)
+    val ON_STOPS = floatArrayOf(0f, 0.6f, 1f)
+
+    /**
      * Reserved for "you are holding this": the accent, lighter, so a held window reads as the same family as focus but
      * stronger. 0.5.96 (open source audit): our own colour, replacing the magenta another product uses.
      */

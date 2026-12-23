@@ -33,7 +33,7 @@ class TrackpadMenu126Test {
     fun theEverySessionThingsAreTheQuickTilesFirst() {
         val quick = TrackpadMenu.sections(session).first()
         assertEquals(Section.QUICK, quick.first)
-        assertEquals(listOf(Item.STEADY, Item.POCKET_MODE, Item.GAME_KEYS, Item.CONTROL_CENTER, Item.RECORD, Item.WALLPAPER, Item.PHONE_HOME, Item.SETTINGS), quick.second)
+        assertEquals(listOf(Item.CONTROL_CENTER, Item.POCKET_MODE, Item.STEADY, Item.GAME_KEYS, Item.RECORD, Item.WALLPAPER, Item.PHONE_HOME, Item.SETTINGS), quick.second)
         assertEquals(listOf(Item.TEXT_SIZE, Item.SIDE_BY_SIDE), TrackpadMenu.sections(session)[1].second)
     }
 

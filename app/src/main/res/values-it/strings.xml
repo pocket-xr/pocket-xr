@@ -152,8 +152,7 @@
     <string name="pad_games">Giochi</string>
     <string name="pad_glasses">Occhiali</string>
     <string name="pad_developer">Sviluppatore</string>
-    <string name="pad_label_on">%1$s: ON</string>
-    <string name="pad_label_off">%1$s: OFF</string>
+    <string name="pad_space_open">Spazio aperto</string>
     <string name="pad_label_value">%1$s: %2$s</string>
     <string name="pad_shape_of">Forma di %1$s</string>
     <string name="pad_side_by_side_in">3D side by side in %1$s</string>
@@ -1130,8 +1129,6 @@
     <string name="spatial_lock_short_on">Bloccati</string>
     <string name="spatial_lock_notice">Gli schermi sono bloccati. Sbloccali dal pulsante Blocca o dal Menu.</string>
     <string name="spatial_lock_subtitle">Le finestre restano dove sono. Clic, scorrimento e scrittura funzionano ancora.</string>
-    <string name="spatial_lock_row_on">Blocca schermi: ON</string>
-    <string name="spatial_lock_row_off">Blocca schermi: OFF</string>
     <string name="spatial_lock_description_on">Blocca schermi, attivo. Le finestre non si possono spostare né ridimensionare. Tocca per sbloccare.</string>
     <string name="spatial_lock_description_off">Blocca schermi, disattivato. Tocca per bloccare ogni finestra al suo posto.</string>
     <string name="spatial_level_not_a_number">la lettura non è un numero</string>

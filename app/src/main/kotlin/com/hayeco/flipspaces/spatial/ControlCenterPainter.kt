@@ -14,9 +14,11 @@ import com.hayeco.flipspaces.core.spatial.ArrangeKind
 import com.hayeco.flipspaces.core.spatial.ControlCenterLayout
 import com.hayeco.flipspaces.core.spatial.ControlCenterState
 import com.hayeco.flipspaces.core.spatial.ControlItem
+import com.hayeco.flipspaces.core.spatial.ControlPage
 import com.hayeco.flipspaces.core.spatial.ControlZone
 import com.hayeco.flipspaces.core.spatial.FollowMode
 import com.hayeco.flipspaces.core.spatial.TextFit
+import com.hayeco.flipspaces.ui.Glass
 
 /**
  * 0.5.37 (Mike: "the Control Panel design looks ugly, greatly improve it"): the Control Center card, painted with Android's
@@ -29,13 +31,20 @@ import com.hayeco.flipspaces.core.spatial.TextFit
  * glass, rim and one accent ([Look]). The card is painted with no control lit: the renderer lifts the control under the
  * pointer out of the card in 3D ([SpaceRenderer.drawControls]), so a hover no longer repaints and uploads the whole card.
  */
+/*
+ * Unreleased (Mike, 23 Dec 2026: "give the pocket xr control panel ... a massive UI enhancement"): every surface is the
+ * shared lit glass ([Glass]); what is on glows in the accent; the arrange layouts are pictures; the cursor speed fills
+ * its bar; the header carries the time, the date and the battery.
+ */
 internal object ControlCenterPainter {
     private fun t(id: Int, vararg args: Any): String = FlipSpacesApp.text(id, *args)
 
-    private const val ACCENT = Look.ACCENT_DEEP
-    private const val ACCENT_HOT = Look.ACCENT
     private const val WHITE = 0xFFFFFFFF.toInt()
-    private val glass = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glass = Glass()
+    private val layoutGlyph = com.hayeco.flipspaces.ui.LayoutGlyph()
+
+    /** The rim's width on a control, canvas pixels (the card's own is a little wider). */
+    private const val RIM = 1.8f
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -52,18 +61,24 @@ internal object ControlCenterPainter {
         val w = ControlCenterLayout.WIDTH_PX
         val h = l.heightPx
         c.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.SRC)
-        // The glass: a dark, slightly blue body with a soft light falling from the top, and a hairline rim.
-        val card = RectF(2f, 2f, w - 2f, h - 2f)
+        // The glass: a dark, slightly blue body with a soft light falling from the top, and a rim lit from the top left.
         // 0.5.73: nearly opaque, so the windows behind never read through it.
-        glass.shader = LinearGradient(0f, 0f, 0f, h, Look.alpha(Look.GLASS_RAISED or 0xFF000000.toInt(), 0.97f), Look.alpha(Look.GLASS or 0xFF000000.toInt(), 0.97f), Shader.TileMode.CLAMP)
-        c.drawRoundRect(card, 56f, 56f, glass)
-        glass.shader = null
-        stroke.color = Look.RIM_FOCUS
-        stroke.strokeWidth = 2.5f
-        c.drawRoundRect(card, 56f, 56f, stroke)
+        val card = RectF(1f, 1f, w - 1f, h - 1f)
+        val radius = ControlCenterLayout.CARD_RADIUS
+        glass.fill(c, card, radius, 0, LinearGradient(0f, 0f, 0f, h, Color.argb(248, 32, 39, 56), Color.argb(248, 15, 18, 26), Shader.TileMode.CLAMP))
+        glass.rim(c, card, radius, 3f)
+        l.strip?.let { b ->
+            val strip = RectF(b[0], b[1], b[2], b[3])
+            glass.fill(c, strip, STRIP_RADIUS, white(0.035f))
+            glass.rim(c, strip, STRIP_RADIUS, RIM, 0.6f)
+        }
 
         for (hd in l.headings) {
             val title = hd.title
+            if (title && s.page == ControlPage.MAIN) {
+                header(c, hd, s, l)
+                continue
+            }
             text.typeface = if (title) bold else regular
             text.textSize = if (title) 40f else 24f
             text.color = if (title) WHITE else if (hd.message) white(0.78f) else white(0.55f)
@@ -80,11 +95,101 @@ internal object ControlCenterPainter {
         val follows = l.zones.filter { it.item is ControlItem.Follow }
         if (follows.isNotEmpty()) {
             // The segmented control's track, then each segment.
-            val track = RectF(follows.first().left, follows.first().top, follows.last().right, follows.last().bottom)
-            fill.color = white(0.07f)
-            c.drawRoundRect(track, 42f, 42f, fill)
+            surface(c, RectF(follows.first().left, follows.first().top, follows.last().right, follows.last().bottom), ControlCenterLayout.TILE_RADIUS, false)
         }
+        // The bar under minus and plus, before them.
+        if (s.page == ControlPage.MAIN) speedBar(c, l, s)
         for (z in l.zones) paintZone(c, z, s, hot == z.item, l)
+    }
+
+    /** The clock, then the title over the date and the battery; the title alone when there is no clock. */
+    private fun header(c: Canvas, hd: com.hayeco.flipspaces.core.spatial.ControlHeading, s: ControlCenterState, l: ControlCenterLayout.Layout) {
+        val right = (l.zones.firstOrNull { it.item == ControlItem.Record }?.left ?: ControlCenterLayout.WIDTH_PX) - 24f
+        var x = hd.x
+        val top = ControlCenterLayout.PAD
+        if (s.clock.isNotEmpty()) {
+            text.letterSpacing = -0.03f
+            text.typeface = regular
+            text.textSize = 78f
+            text.color = WHITE
+            c.drawText(s.clock, x, top + 70f, text)
+            x += text.measureText(s.clock) + 28f
+            text.letterSpacing = 0f
+        }
+        val under = listOfNotNull(s.date.ifEmpty { null }, s.batteryPct?.let { "$it%" }).joinToString("  \u00B7  ")
+        fitted(c, hd.text, x, if (under.isEmpty()) top + 54f else hd.baseline, 30f, right - x, WHITE, bold)
+        if (under.isNotEmpty()) fitted(c, under, x, hd.baseline + 34f, 23f, right - x, white(0.62f), regular)
+    }
+
+    /** One control's glass: its fill, lit when [hot], and its rim. */
+    private fun surface(c: Canvas, r: RectF, radius: Float, hot: Boolean, alpha: Float = 0.06f) {
+        glass.fill(c, r, radius, white(if (hot) alpha + 0.09f else alpha))
+        glass.rim(c, r, radius, RIM, 0.85f)
+    }
+
+    /** The cursor speed: a wide bar filled to the speed, its name and value over it, between minus and plus. */
+    private fun speedBar(c: Canvas, l: ControlCenterLayout.Layout, s: ControlCenterState) {
+        val b = l.speedBar
+        val r = RectF(b[0], b[1], b[2], b[3])
+        val radius = ControlCenterLayout.TILE_RADIUS
+        glass.fill(c, r, radius, white(0.06f))
+        val x = b[0] + (b[2] - b[0]) * s.cursorSpeed / 100f
+        glass.level(c, r, radius, x)
+        if (s.cursorSpeed in 1..99) {
+            // The level's edge, a bright line, so it reads on the glasses over the gradient.
+            fill.color = white(0.85f)
+            c.drawRoundRect(RectF(x - 5f, r.top + 26f, x - 1f, r.bottom - 26f), 2f, 2f, fill)
+        }
+        glass.rim(c, r, radius, RIM, 0.85f)
+        val left = r.left + ControlCenterLayout.TILE_H
+        val right = r.right - ControlCenterLayout.TILE_H
+        val value = "${s.cursorSpeed}"
+        text.typeface = bold
+        text.textSize = 34f
+        val valueW = text.measureText(value)
+        text.color = WHITE
+        c.drawText(value, right - valueW, r.centerY() + 12f, text)
+        val name = com.hayeco.flipspaces.core.UiText.get("spatial_cursor_speed", "Cursor speed")
+        label(c, name, null, left, r.centerY(), right - valueW - 18f - left, 25f, WHITE, 0)
+    }
+
+    /** [name] on one or two lines with [sub] under it, the block's middle at [cy], from [x] or centred on it. */
+    private fun label(c: Canvas, name: String, sub: String?, x: Float, cy: Float, maxW: Float, size: Float, color: Int, subColor: Int, centre: Boolean = false) {
+        val measure = { line: String, sz: Float ->
+            text.typeface = bold
+            text.textSize = sz
+            text.measureText(line)
+        }
+        val f = TextFit.lines(name, size, maxW, measure)
+        val lineH = f.size * 1.14f
+        // What is under it: one line beside a name on two, else up to two, so a reason is read whole.
+        val under = if (sub == null) null else {
+            val small = { line: String, sz: Float ->
+                text.typeface = regular
+                text.textSize = sz
+                text.measureText(line)
+            }
+            if (f.lines.size > 1) TextFit.fit(sub, 19f, maxW, small).let { TextFit.Lines(listOf(it.text), it.size) } else TextFit.lines(sub, 21f, maxW, small)
+        }
+        val subLineH = if (under == null) 0f else under.size * 1.16f
+        val subH = if (under == null) 0f else subLineH * under.lines.size + 4f
+        var base = cy - (lineH * f.lines.size + subH) / 2f + f.size * 0.92f
+        for (line in f.lines) {
+            text.typeface = bold
+            text.textSize = f.size
+            text.color = color
+            c.drawText(line, if (centre) x - text.measureText(line) / 2f else x, base, text)
+            base += lineH
+        }
+        if (under == null) return
+        base += under.size * 0.92f + 4f - f.size * 0.92f
+        text.typeface = regular
+        text.textSize = under.size
+        text.color = subColor
+        for (line in under.lines) {
+            c.drawText(line, if (centre) x - text.measureText(line) / 2f else x, base, text)
+            base += subLineH
+        }
     }
 
     private fun rect(z: ControlZone, inset: Float = 0f) = RectF(z.left + inset, z.top + inset, z.right - inset, z.bottom - inset)
@@ -116,37 +221,36 @@ internal object ControlCenterPainter {
         val dim = if (z.enabled) 1f else 0.32f
         when (val item = z.item) {
             ControlItem.Close -> {
-                fill.color = if (hot) white(0.22f) else white(0.10f)
-                c.drawCircle(cx, cy, r.width() / 2f - 6f, fill)
+                surface(c, r, r.width() / 2f, hot, 0.08f)
                 stroke.color = WHITE
-                stroke.strokeWidth = 5f
+                stroke.strokeWidth = 4f
                 stroke.strokeCap = Paint.Cap.ROUND
-                val k = r.width() * 0.16f
+                val k = r.width() * 0.135f
                 c.drawLine(cx - k, cy - k, cx + k, cy + k, stroke)
                 c.drawLine(cx + k, cy - k, cx - k, cy + k, stroke)
             }
             is ControlItem.Follow -> {
                 val selected = s.follow == item.mode
-                val pill = rect(z, 6f)
+                val pill = rect(z, 9f)
                 if (selected) {
-                    fill.color = white(0.92f)
-                    c.drawRoundRect(pill, 36f, 36f, fill)
+                    glass.halo(c, pill, 26f, 20f, Look.HELD, 0.16f)
+                    glass.fill(c, pill, 26f, Color.rgb(243, 246, 255))
                 } else if (hot && z.enabled) {
-                    fill.color = white(0.14f)
-                    c.drawRoundRect(pill, 36f, 36f, fill)
+                    glass.fill(c, pill, 26f, white(0.14f))
                 }
-                val fg = if (selected) Color.rgb(18, 20, 28) else white(0.9f * dim)
-                val segW = pill.width() - 16f
-                centred(c, item.mode.label, cx, cy - 2f, 26f, fg, maxW = segW)
-                centred(c, if (item.mode == FollowMode.SPACE_LOCKED && !item.mode.available) t(R.string.space_cc_6dof_unavailable) else item.mode.dof, cx, cy + 26f, 19f, if (selected) Color.argb(160, 18, 20, 28) else white(0.5f * dim), regular, maxW = segW)
+                val sub = if (item.mode == FollowMode.SPACE_LOCKED && !item.mode.available) t(R.string.space_cc_6dof_unavailable) else item.mode.dof
+                label(
+                    c, item.mode.label, sub, cx, cy, pill.width() - SEGMENT_TEXT_PAD, 23f,
+                    if (selected) Color.rgb(16, 19, 27) else white(0.92f * dim), if (selected) Look.ACCENT_DEEP else white(0.56f * dim), centre = true,
+                )
             }
             is ControlItem.Arrange -> {
-                fill.color = if (hot) ACCENT else white(0.08f)
-                c.drawRoundRect(r, 26f, 26f, fill)
-                // A small drawing of the layout at the left, the name beside it.
-                val icon = RectF(r.left + 20f, r.top + 16f, r.left + 20f + 56f, r.bottom - 16f)
-                drawLayoutGlyph(c, item.kind, icon, if (hot) WHITE else white(0.75f))
-                fitted(c, item.label, icon.right + 20f, cy + 9f, 25f, r.right - 16f - (icon.right + 20f), WHITE, bold)
+                // A picture of the layout, the main window in the accent, over its name.
+                surface(c, r, ControlCenterLayout.PICTURE_RADIUS, hot, 0.055f)
+                val pw = minOf(r.width() * 0.62f, 148f)
+                val picture = RectF(cx - pw / 2f, r.top + 16f, cx + pw / 2f, r.top + 16f + 62f)
+                layoutGlyph.draw(c, item.kind, picture, white(0.32f), Look.HELD)
+                label(c, item.label, null, cx, r.bottom - 27f, r.width() - 24f, 21f, white(0.94f), 0, centre = true)
             }
             ControlItem.SpatialMouse, ControlItem.Hands, ControlItem.CursorFollowsHead, ControlItem.Snap, ControlItem.Wifi, ControlItem.Bluetooth -> {
                 val on = when (item) {
@@ -157,17 +261,22 @@ internal object ControlCenterPainter {
                     ControlItem.Bluetooth -> s.bt.enabled
                     else -> s.snap
                 }
-                fill.color = when {
-                    on && hot -> ACCENT_HOT
-                    on -> Color.argb((255 * dim).toInt(), Color.red(ACCENT), Color.green(ACCENT), Color.blue(ACCENT))
-                    hot && z.enabled -> white(0.16f)
-                    else -> white(0.08f)
+                if (on && z.enabled) {
+                    glass.fill(c, r, ControlCenterLayout.TILE_RADIUS, 0, Glass.across(r, TILE_ON, TILE_ON_STOPS))
+                    glass.rim(c, r, ControlCenterLayout.TILE_RADIUS, RIM)
+                } else {
+                    surface(c, r, ControlCenterLayout.TILE_RADIUS, hot && z.enabled)
                 }
-                c.drawRoundRect(r, 30f, 30f, fill)
-                // A round badge with the toggle's mark at the left.
-                val bx = r.left + 46f
-                fill.color = if (on) white(0.25f) else white(0.10f)
-                c.drawCircle(bx, cy, 26f, fill)
+                // A round well with the toggle's mark at the left, lit while on.
+                val wr = 32f
+                val bx = r.left + 18f + wr
+                val well = RectF(bx - wr, cy - wr, bx + wr, cy + wr)
+                if (on && z.enabled) {
+                    glass.glow(c, bx, cy, wr * 1.6f, Look.ACCENT, 0.55f)
+                    glass.on(c, well, wr)
+                } else {
+                    glass.fill(c, well, wr, white(0.11f * (0.4f + 0.6f * dim)))
+                }
                 drawToggleGlyph(c, item, bx, cy, white(0.95f * dim))
                 val name = when (item) {
                     ControlItem.SpatialMouse -> t(R.string.space_cc_spatial_mouse)
@@ -177,11 +286,6 @@ internal object ControlCenterPainter {
                     ControlItem.Bluetooth -> t(R.string.space_bluetooth)
                     else -> t(R.string.space_cc_snap_windows)
                 }
-                val nameRight = if (item == ControlItem.Wifi || item == ControlItem.Bluetooth) r.right - 48f else r.right - 16f
-                fitted(c, name, bx + 42f, cy - 3f, 25f, nameRight - (bx + 42f), white(dim), bold)
-                text.typeface = regular
-                text.textSize = 21f
-                text.color = white(0.65f * dim)
                 val status = when (item) {
                     // 0.5.46: what each is connected to, and a chevron: a press opens its page.
                     ControlItem.Wifi -> if (!s.wifi.available) t(R.string.space_cc_tap_for_details) else s.wifi.connected ?: if (s.wifi.enabled) t(R.string.space_cc_not_connected) else t(R.string.space_off)
@@ -190,60 +294,50 @@ internal object ControlCenterPainter {
                     ControlItem.Hands -> if (!z.enabled) t(R.string.space_cc_no_camera) else if (on) t(R.string.space_on) else t(R.string.space_off)
                     else -> if (!z.enabled) t(R.string.space_cc_not_with_spatial_mouse) else if (on) t(R.string.space_on) else t(R.string.space_off)
                 }
-                c.drawText(ellipsized(status, r.right - bx - 90f), bx + 42f, cy + 25f, text)
-                if (item == ControlItem.Wifi || item == ControlItem.Bluetooth) chevron(c, r.right - 30f, cy, white(0.7f))
+                val opens = item == ControlItem.Wifi || item == ControlItem.Bluetooth
+                val tx = bx + wr + 16f
+                label(c, name, status, tx, cy, r.right - (if (opens) 42f else 16f) - tx, 24f, white(dim), if (on && z.enabled) Look.ACCENT_INK else white(0.6f * dim))
+                if (opens) chevron(c, r.right - 26f, cy, white(0.55f))
             }
             ControlItem.SpeedDown, ControlItem.SpeedUp -> {
-                fill.color = if (hot && z.enabled) white(0.22f) else white(0.10f)
-                c.drawCircle(cx, cy, r.width() / 2f - 6f, fill)
+                // On the bar's ends, over its fill.
+                val k = 13f
+                fill.color = white(if (hot && z.enabled) 0.26f else 0.14f * dim)
+                c.drawCircle(cx, cy, 34f, fill)
                 stroke.color = white(dim)
-                stroke.strokeWidth = 5f
+                stroke.strokeWidth = 4.5f
                 stroke.strokeCap = Paint.Cap.ROUND
-                val k = r.width() * 0.17f
                 c.drawLine(cx - k, cy, cx + k, cy, stroke)
                 if (item == ControlItem.SpeedUp) c.drawLine(cx, cy - k, cx, cy + k, stroke)
-                if (item == ControlItem.SpeedUp) {
-                    // The bar between the two buttons, filled to the speed, and the value over its end.
-                    val b = l.speedBar
-                    fill.color = white(0.14f)
-                    c.drawRoundRect(RectF(b[0], b[1], b[2], b[3]), 7f, 7f, fill)
-                    val x = b[0] + (b[2] - b[0]) * s.cursorSpeed / 100f
-                    fill.color = ACCENT
-                    c.drawRoundRect(RectF(b[0], b[1], x.coerceAtLeast(b[0] + 14f), b[3]), 7f, 7f, fill)
-                    fill.color = WHITE
-                    c.drawCircle(x, (b[1] + b[3]) / 2f, 15f, fill)
-                    centred(c, "${s.cursorSpeed}", (b[0] + b[2]) / 2f, b[1] - 18f, 24f, white(0.7f), regular)
-                }
             }
+            // Painted first, under minus and plus ([speedBar]).
+            is ControlItem.SpeedBar -> Unit
             ControlItem.Recentre -> {
-                fill.color = if (hot) white(0.20f) else white(0.10f)
-                c.drawRoundRect(r, r.height() / 2f, r.height() / 2f, fill)
-                centred(c, t(R.string.space_cc_recenter_view), cx, cy + 9f, 25f, WHITE, maxW = r.width() - 32f)
+                surface(c, r, r.height() / 2f, hot, 0.08f)
+                iconLabel(c, r, t(R.string.space_cc_recenter_view), 25f, WHITE) { x -> crosshair(c, x, cy, 15f, WHITE) }
             }
             // 0.5.99: a red dot and Record; while recording, a red pill with a white square and Stop.
             ControlItem.Record -> {
                 val rec = s.recording
-                fill.color = when {
-                    rec -> Color.rgb(214, 48, 48)
-                    hot -> white(0.20f)
-                    else -> white(0.10f)
-                }
-                c.drawRoundRect(r, r.height() / 2f, r.height() / 2f, fill)
-                val mx = r.left + r.height() * 0.62f
                 if (rec) {
-                    fill.color = WHITE
-                    c.drawRoundRect(RectF(mx - 10f, cy - 10f, mx + 10f, cy + 10f), 3f, 3f, fill)
+                    glass.fill(c, r, r.height() / 2f, Color.rgb(214, 48, 48))
+                    glass.rim(c, r, r.height() / 2f, RIM)
                 } else {
-                    fill.color = Color.rgb(235, 64, 64)
-                    c.drawCircle(mx, cy, 11f, fill)
+                    surface(c, r, r.height() / 2f, hot, 0.08f)
                 }
-                // 1.6.80: between the mark and the pill's right end, centred where it always was.
-                val tx = cx + r.height() * 0.22f
-                centred(c, if (rec) t(R.string.space_cc_stop) else t(R.string.space_cc_record), tx, cy + 9f, 25f, WHITE, maxW = 2f * minOf(tx - (mx + 22f), r.right - 18f - tx))
+                iconLabel(c, r, if (rec) t(R.string.space_cc_stop) else t(R.string.space_cc_record), 25f, WHITE) { x ->
+                    if (rec) {
+                        fill.color = WHITE
+                        c.drawRoundRect(RectF(x - 10f, cy - 10f, x + 10f, cy + 10f), 4f, 4f, fill)
+                    } else {
+                        glass.glow(c, x, cy, 24f, Look.DANGER, 0.7f)
+                        fill.color = Color.rgb(255, 77, 77)
+                        c.drawCircle(x, cy, 10f, fill)
+                    }
+                }
             }
             ControlItem.PageBack -> {
-                fill.color = if (hot) white(0.22f) else white(0.10f)
-                c.drawCircle(cx, cy, r.width() / 2f - 6f, fill)
+                surface(c, r, r.width() / 2f, hot, 0.08f)
                 stroke.color = WHITE
                 stroke.strokeWidth = 5f
                 stroke.strokeCap = Paint.Cap.ROUND
@@ -254,8 +348,12 @@ internal object ControlCenterPainter {
             ControlItem.Power -> {
                 // 0.5.46: the page's switch, a pill with its knob at the right while on.
                 val on = if (s.page == com.hayeco.flipspaces.core.spatial.ControlPage.WIFI) s.wifi.enabled else s.bt.enabled
-                fill.color = if (on) (if (hot) ACCENT_HOT else ACCENT) else if (hot) white(0.22f) else white(0.12f)
-                c.drawRoundRect(r, r.height() / 2f, r.height() / 2f, fill)
+                if (on) {
+                    glass.on(c, r, r.height() / 2f)
+                    glass.rim(c, r, r.height() / 2f, RIM)
+                } else {
+                    surface(c, r, r.height() / 2f, hot, 0.10f)
+                }
                 fill.color = WHITE
                 val knobR = r.height() / 2f - 8f
                 c.drawCircle(if (on) r.right - r.height() / 2f else r.left + r.height() / 2f, cy, knobR, fill)
@@ -263,8 +361,7 @@ internal object ControlCenterPainter {
             }
             is ControlItem.NoteOpen -> {
                 val n = s.notes.getOrNull(item.index) ?: return
-                fill.color = if (hot) white(0.14f) else white(0.07f)
-                c.drawRoundRect(r, 26f, 26f, fill)
+                surface(c, r, ControlCenterLayout.PICTURE_RADIUS, hot)
                 // The app's icon in a circle at the left.
                 val ix = r.left + 18f + 30f
                 drawIcon(c, n.packageName, n.app, ix, cy, 30f)
@@ -287,8 +384,7 @@ internal object ControlCenterPainter {
                 c.drawText(ellipsized(n.text.replace('\n', ' '), right - tx), tx, r.top + 89f, text)
             }
             is ControlItem.NoteDismiss -> {
-                fill.color = if (hot) white(0.20f) else white(0.07f)
-                c.drawRoundRect(r, 26f, 26f, fill)
+                surface(c, r, ControlCenterLayout.PICTURE_RADIUS, hot)
                 stroke.color = white(0.85f)
                 stroke.strokeWidth = 4f
                 stroke.strokeCap = Paint.Cap.ROUND
@@ -303,10 +399,11 @@ internal object ControlCenterPainter {
             ControlItem.BtPair -> filledButton(c, z, hot, t(R.string.space_cc_pair_device))
             is ControlItem.WifiForget -> outlineButton(c, z, hot, if (r.width() > 300f) t(R.string.space_cc_forget_named, item.ssid) else t(R.string.space_cc_forget))
             ControlItem.WifiCurrent -> {
-                fill.color = white(0.07f)
-                c.drawRoundRect(r, 26f, 26f, fill)
+                val linked = s.wifi.connected != null
+                if (linked) glass.fill(c, r, ControlCenterLayout.PICTURE_RADIUS, 0, Glass.across(r, TILE_ON, TILE_ON_STOPS)) else glass.fill(c, r, ControlCenterLayout.PICTURE_RADIUS, white(0.06f))
+                glass.rim(c, r, ControlCenterLayout.PICTURE_RADIUS, RIM)
                 val gx = r.left + 52f
-                drawWifiGlyph(c, gx, cy + 12f, if (s.wifi.connected != null) s.wifi.bars else 0, if (s.wifi.connected != null) ACCENT else white(0.4f))
+                drawWifiGlyph(c, gx, cy + 12f, if (s.wifi.connected != null) s.wifi.bars else 0, if (linked) Look.HELD else white(0.4f))
                 text.typeface = bold
                 text.textSize = 28f
                 text.color = WHITE
@@ -317,8 +414,7 @@ internal object ControlCenterPainter {
                 c.drawText(ellipsized(if (s.wifi.connected != null) s.wifi.detail else t(R.string.space_cc_pick_network), r.right - gx - 70f), gx + 46f, cy + 28f, text)
             }
             is ControlItem.WifiSaved -> {
-                fill.color = white(0.05f)
-                c.drawRoundRect(r, 22f, 22f, fill)
+                surface(c, r, ControlCenterLayout.PICTURE_RADIUS, false, 0.04f)
                 val gx = r.left + 46f
                 drawWifiGlyph(c, gx, cy + 10f, 4, white(0.45f))
                 text.typeface = bold
@@ -329,11 +425,15 @@ internal object ControlCenterPainter {
             is ControlItem.BtDeviceRow -> {
                 val d = s.bt.devices.firstOrNull { it.address == item.address }
                 val on = d?.connected == true
-                fill.color = if (hot) white(0.14f) else white(0.07f)
-                c.drawRoundRect(r, 22f, 22f, fill)
+                surface(c, r, ControlCenterLayout.PICTURE_RADIUS, hot)
                 val gx = r.left + 44f
-                fill.color = if (on) ACCENT else white(0.12f)
-                c.drawCircle(gx, cy, 24f, fill)
+                val well = RectF(gx - 24f, cy - 24f, gx + 24f, cy + 24f)
+                if (on) {
+                    glass.glow(c, gx, cy, 36f, Look.ACCENT, 0.5f)
+                    glass.on(c, well, 24f)
+                } else {
+                    glass.fill(c, well, 24f, white(0.12f))
+                }
                 drawBtGlyph(c, gx, cy, WHITE)
                 text.typeface = bold
                 text.textSize = 25f
@@ -343,24 +443,15 @@ internal object ControlCenterPainter {
             }
             is ControlItem.Preset -> {
                 // 0.5.45: a saved preset, its name; a press opens its windows.
-                fill.color = if (hot) ACCENT else white(0.08f)
-                c.drawRoundRect(r, 26f, 26f, fill)
-                drawLayoutGlyph(c, ArrangeKind.GRID, RectF(r.left + 20f, r.top + 18f, r.left + 62f, r.bottom - 18f), if (hot) WHITE else white(0.75f))
-                text.typeface = bold
-                text.textSize = 25f
-                text.color = WHITE
-                c.drawText(ellipsized(item.name, r.width() - 100f), r.left + 82f, cy + 9f, text)
+                surface(c, r, r.height() / 2f, hot)
+                iconLabel(c, r, item.name, 24f, WHITE) { x -> layoutGlyph.draw(c, ArrangeKind.GRID, RectF(x - 16f, cy - 13f, x + 16f, cy + 13f), white(0.5f), Look.HELD) }
             }
             ControlItem.SavePreset -> {
-                // 0.5.45: save the windows open now; an outline, so it reads apart from the presets.
-                if (hot && z.enabled) {
-                    fill.color = white(0.14f)
-                    c.drawRoundRect(r, 26f, 26f, fill)
-                }
-                stroke.color = white(0.35f * dim)
-                stroke.strokeWidth = 2.5f
-                c.drawRoundRect(rect(z, 1.5f), 26f, 26f, stroke)
-                centred(c, if (s.presets.isEmpty()) t(R.string.space_cc_save_windows) else t(R.string.space_cc_save_current), cx, cy + 9f, 25f, white(dim), maxW = r.width() - 32f)
+                // 0.5.45: save the windows open now, in the accent, so it reads apart from the presets.
+                val pill = r.height() / 2f
+                glass.fill(c, r, pill, Look.alpha(Look.ACCENT, (if (hot && z.enabled) 0.28f else 0.13f) * dim))
+                glass.rim(c, r, pill, RIM, dim)
+                centred(c, if (s.presets.isEmpty()) t(R.string.space_cc_save_windows) else t(R.string.space_cc_save_current), cx, cy + 9f, 24f, Look.alpha(Look.ACCENT_INK, dim), maxW = r.width() - PILL_TEXT_PAD)
             }
         }
     }
@@ -368,23 +459,61 @@ internal object ControlCenterPainter {
     /** 0.5.46: a pill filled in the accent with [label]. */
     private fun filledButton(c: Canvas, z: ControlZone, hot: Boolean, label: String) {
         val r = rect(z)
-        fill.color = if (hot && z.enabled) ACCENT_HOT else ACCENT
-        c.drawRoundRect(r, r.height() / 2f, r.height() / 2f, fill)
+        glass.halo(c, r, r.height() / 2f, 16f, Look.ACCENT, 0.18f)
+        glass.on(c, r, r.height() / 2f)
+        glass.rim(c, r, r.height() / 2f, RIM)
         centred(c, label, r.centerX(), r.centerY() + 9f, 25f, WHITE, maxW = r.width() - 40f)
     }
 
     /** 0.5.46: an outlined pill with [label]. */
     private fun outlineButton(c: Canvas, z: ControlZone, hot: Boolean, label: String) {
         val r = rect(z)
-        if (hot) {
-            fill.color = white(0.14f)
-            c.drawRoundRect(r, r.height() / 2f, r.height() / 2f, fill)
-        }
-        stroke.color = white(0.35f)
-        stroke.strokeWidth = 2.5f
-        c.drawRoundRect(rect(z, 1.5f), r.height() / 2f, r.height() / 2f, stroke)
+        surface(c, r, r.height() / 2f, hot, 0.05f)
         centred(c, label, r.centerX(), r.centerY() + 9f, 24f, WHITE, maxW = r.width() - 40f)
     }
+
+    /** A mark and [name] centred together in the pill [r]; [mark] is drawn at the x given to it. */
+    private fun iconLabel(c: Canvas, r: RectF, name: String, size: Float, color: Int, mark: (Float) -> Unit) {
+        val room = r.width() - ICON_TEXT_PAD
+        val f = TextFit.fit(name, size, room) { line, sz ->
+            text.typeface = bold
+            text.textSize = sz
+            text.measureText(line)
+        }
+        text.typeface = bold
+        text.textSize = f.size
+        val w = text.measureText(f.text)
+        val left = r.centerX() - (w + ICON_STEP) / 2f
+        mark(left + 13f)
+        fitted(c, name, left + ICON_STEP, r.centerY() + 9f, size, room, color, bold)
+    }
+
+    /** Recenter's mark: a ring, four ticks and a dot. */
+    private fun crosshair(c: Canvas, x: Float, y: Float, k: Float, color: Int) {
+        stroke.color = color
+        stroke.strokeWidth = 3.2f
+        stroke.strokeCap = Paint.Cap.ROUND
+        val ring = k * 0.66f
+        c.drawCircle(x, y, ring, stroke)
+        c.drawLine(x, y - k, x, y - ring, stroke)
+        c.drawLine(x, y + ring, x, y + k, stroke)
+        c.drawLine(x - k, y, x - ring, y, stroke)
+        c.drawLine(x + ring, y, x + k, y, stroke)
+        fill.color = color
+        c.drawCircle(x, y, 2.6f, fill)
+    }
+
+    private const val STRIP_RADIUS = 40f
+
+    /** A tile that is on: the accent's light across dark glass, its well carrying the full colour. */
+    private val TILE_ON = intArrayOf(0x4D5A93FF, 0x265A93FF, 0x175A5CF0)
+    private val TILE_ON_STOPS = floatArrayOf(0f, 0.6f, 1f)
+
+    /** What the controls' marks and ends take from their width; the rest is text's (TextFitLocalesTest measures with these). */
+    private const val SEGMENT_TEXT_PAD = 14f
+    private const val PILL_TEXT_PAD = 40f
+    private const val ICON_STEP = 40f
+    private const val ICON_TEXT_PAD = 84f
 
     private fun chevron(c: Canvas, x: Float, y: Float, color: Int) {
         stroke.color = color
@@ -447,40 +576,6 @@ internal object ControlCenterPainter {
         return s.take(n) + "\u2026"
     }
 
-    /** A small drawing of [kind]'s layout in [box]: rounded rectangles where its windows go. */
-    private fun drawLayoutGlyph(c: Canvas, kind: ArrangeKind, box: RectF, color: Int) {
-        fill.color = color
-        val w = box.width()
-        val h = box.height()
-        fun r(x0: Float, y0: Float, x1: Float, y1: Float) =
-            c.drawRoundRect(RectF(box.left + x0 * w, box.top + y0 * h, box.left + x1 * w, box.top + y1 * h), 4f, 4f, fill)
-        when (kind) {
-            ArrangeKind.CENTER -> r(0.15f, 0.2f, 0.85f, 0.8f)
-            ArrangeKind.THEATER -> r(0f, 0.15f, 1f, 0.85f)
-            ArrangeKind.SIDE_BY_SIDE -> { r(0f, 0.25f, 0.46f, 0.75f); r(0.54f, 0.25f, 1f, 0.75f) }
-            ArrangeKind.ACROSS -> { r(0f, 0.3f, 0.3f, 0.7f); r(0.35f, 0.3f, 0.65f, 0.7f); r(0.7f, 0.3f, 1f, 0.7f) }
-            ArrangeKind.STACKED -> { r(0.2f, 0f, 0.8f, 0.46f); r(0.2f, 0.54f, 0.8f, 1f) }
-            ArrangeKind.MAIN_SIDE -> { r(0f, 0.15f, 0.62f, 0.85f); r(0.7f, 0.15f, 1f, 0.46f); r(0.7f, 0.54f, 1f, 0.85f) }
-            ArrangeKind.GRID, ArrangeKind.COLLECT -> { r(0f, 0f, 0.46f, 0.46f); r(0.54f, 0f, 1f, 0.46f); r(0f, 0.54f, 0.46f, 1f); r(0.54f, 0.54f, 1f, 1f) }
-            ArrangeKind.MAIN_STRIP -> { r(0.1f, 0f, 0.9f, 0.6f); r(0f, 0.7f, 0.3f, 1f); r(0.35f, 0.7f, 0.65f, 1f); r(0.7f, 0.7f, 1f, 1f) }
-            ArrangeKind.CIRCLE -> { r(0.3f, 0.15f, 0.7f, 0.85f); r(0f, 0.3f, 0.24f, 0.7f); r(0.76f, 0.3f, 1f, 0.7f) }
-            ArrangeKind.WRAPAROUND -> {
-                stroke.color = color
-                stroke.strokeWidth = 4f
-                c.drawOval(RectF(box.left + 4f, box.top + 6f, box.right - 4f, box.bottom - 6f), stroke)
-                r(0.38f, 0f, 0.62f, 0.3f)
-            }
-            // 0.5.88: two windows inside one outline, held together.
-            ArrangeKind.ADJUST_ALL -> {
-                stroke.color = color
-                stroke.strokeWidth = 3f
-                c.drawRoundRect(RectF(box.left + 2f, box.top + 2f, box.right - 2f, box.bottom - 2f), 8f, 8f, stroke)
-                r(0.14f, 0.28f, 0.46f, 0.72f)
-                r(0.54f, 0.28f, 0.86f, 0.72f)
-            }
-        }
-    }
-
     /** The toggle tiles' marks: a phone for Spatial Mouse, an open hand, a head with a dot, a magnet like snap. */
     private fun drawToggleGlyph(c: Canvas, item: ControlItem, x: Float, y: Float, color: Int) {
         stroke.color = color
@@ -489,7 +584,12 @@ internal object ControlCenterPainter {
         fill.color = color
         when (item) {
             // 0.5.46: Wi-Fi's fan and the Bluetooth rune.
-            ControlItem.Wifi -> drawWifiGlyph(c, x, y + 10f, 4, color)
+            ControlItem.Wifi -> {
+                c.save()
+                c.scale(0.74f, 0.74f, x, y)
+                drawWifiGlyph(c, x, y + 15f, 4, color)
+                c.restore()
+            }
             ControlItem.Bluetooth -> drawBtGlyph(c, x, y, color)
             ControlItem.SpatialMouse -> {
                 c.drawRoundRect(RectF(x - 9f, y - 15f, x + 9f, y + 15f), 5f, 5f, stroke)
@@ -497,9 +597,10 @@ internal object ControlCenterPainter {
                 c.drawLine(x + 13f, y - 18f, x + 19f, y - 24f, stroke)
             }
             ControlItem.Hands -> {
-                for (i in -2..1) c.drawLine(x + i * 7f + 3f, y + 2f, x + i * 7f + 3f, y - 14f + kotlin.math.abs(i + 0.5f) * 3f, stroke)
-                c.drawLine(x - 14f, y + 6f, x - 6f, y - 2f, stroke)
-                c.drawRoundRect(RectF(x - 12f, y, x + 14f, y + 16f), 6f, 6f, stroke)
+                val hand = FlipSpacesApp.app.getDrawable(R.drawable.ic_gesture_on)?.mutate() ?: return
+                hand.setTint(color)
+                hand.setBounds((x - 19f).toInt(), (y - 19f).toInt(), (x + 19f).toInt(), (y + 19f).toInt())
+                hand.draw(c)
             }
             ControlItem.CursorFollowsHead -> {
                 c.drawCircle(x, y, 13f, stroke)

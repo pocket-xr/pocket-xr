@@ -44,10 +44,11 @@ object TrackpadMenu {
         // 1.6.75 (a YouTube viewer set everything up, saw only the trackpad and could not find how to start the Space):
         // first of all while the glasses are in and the Space is not up, so the one thing missing is the first thing seen.
         OPEN_SPACE(Section.QUICK),
-        STEADY(Section.QUICK),
-        POCKET_MODE(Section.QUICK),
-        GAME_KEYS(Section.QUICK),
+        // Unreleased (panel redesign, Mike, 23 Dec 2026): the Control Center and Pocket mode next, as large buttons ([MAIN]).
         CONTROL_CENTER(Section.QUICK),
+        POCKET_MODE(Section.QUICK),
+        STEADY(Section.QUICK),
+        GAME_KEYS(Section.QUICK),
         RECORD(Section.QUICK),
         UNLOCK(Section.QUICK),
         // 1.6.75 (Mike: wallpapers should be far easier to find): the picker one tap away, not under Spatial windows.
@@ -202,6 +203,9 @@ object TrackpadMenu {
     /** The sections with something to show in [s], each with its items, top down. */
     fun sections(s: State): List<Pair<Section, List<Item>>> =
         items(s).groupBy { it.section }.toList().sortedBy { it.first.ordinal }
+
+    /** Unreleased (panel redesign): the quick tiles drawn as large buttons over the others. */
+    val MAIN = setOf(Item.OPEN_SPACE, Item.CONTROL_CENTER, Item.POCKET_MODE)
 
     /** How many quick tiles go across. */
     const val TILES_ACROSS = 4
