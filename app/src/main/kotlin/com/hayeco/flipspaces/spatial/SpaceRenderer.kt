@@ -3881,7 +3881,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      * that untested switch on ([com.hayeco.flipspaces.core.spatial.AirDisplayMode]); otherwise the glasses' own button.
      */
     private fun airTo3d() {
-        if (!store.airDisplayMode || AirImuLink.find(context) == null) return
+        // The XBX glasses are asked by the Space itself ([XbxStereo]).
+        if (!store.airDisplayMode || AirImuLink.find(context) == null || XbxStereo.connected(context)) return
         Thread({
             val r = runCatching { AirDisplayLink.set(context, com.hayeco.flipspaces.core.spatial.AirDisplayMode.MODE_3D_SBS) }
             Log.i(PANEL_TAG, "Side by side 3D: the Air asked for 3D side by side: ${r.exceptionOrNull()?.message ?: "taken"}")

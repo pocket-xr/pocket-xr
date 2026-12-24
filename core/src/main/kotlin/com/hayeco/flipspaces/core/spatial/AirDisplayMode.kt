@@ -83,16 +83,21 @@ object AirDisplayMode {
     fun setTaken(payload: ByteArray): Boolean = payload.isNotEmpty() && payload[0].toInt() == 0
 
     /** Whether reported [mode] is side by side (a picture for each eye). */
-    fun isSideBySide(mode: Int): Boolean = mode in SIDE_BY_SIDE
+    fun isSideBySide(mode: Int): Boolean = mode in SIDE_BY_SIDE || mode == XbxDisplayMode.MODE_HALF_SBS
 
     /** What the glasses report as words, for the Menu. Unknown values say so. */
     fun label(mode: Int): String {
+        if (mode == XbxDisplayMode.MODE_2D) return GlassesView.FLAT_2D.short
         val (key, english) = LABELS[mode] ?: return UiText.format("spatial_air_mode_unknown", "mode %1\$d (not known)", mode)
         return UiText.get(key, english)
     }
 
     /** The mode a tap switches to from [mode]: 2D from side by side, side by side from anything else. */
-    fun toggled(mode: Int): Int = if (isSideBySide(mode)) MODE_2D else MODE_3D_SBS
+    fun toggled(mode: Int): Int = when {
+        mode == XbxDisplayMode.MODE_2D || mode == XbxDisplayMode.MODE_HALF_SBS -> XbxDisplayMode.of(!isSideBySide(mode))
+        isSideBySide(mode) -> MODE_2D
+        else -> MODE_3D_SBS
+    }
 
     private val SIDE_BY_SIDE = setOf(3, 4, 8, 9)
     private val LABELS = mapOf(
@@ -101,6 +106,7 @@ object AirDisplayMode {
         4 to ("spatial_air_mode_sbs_72" to "3D side by side, 72 Hz"),
         5 to ("spatial_air_mode_2d_72" to "2D, 72 Hz"),
         8 to ("spatial_air_mode_half_sbs_60" to "3D half side by side, 60 Hz"),
+        XbxDisplayMode.MODE_HALF_SBS to ("spatial_air_mode_half_sbs_60" to "3D half side by side, 60 Hz"),
         9 to ("spatial_air_mode_sbs_90" to "3D side by side, 90 Hz"),
         10 to ("spatial_air_mode_2d_90" to "2D, 90 Hz"),
         11 to ("spatial_air_mode_2d_120" to "2D, 120 Hz"),

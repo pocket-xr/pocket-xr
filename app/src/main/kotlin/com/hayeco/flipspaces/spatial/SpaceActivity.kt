@@ -293,11 +293,50 @@ class SpaceActivity : Activity() {
             override fun surfaceChanged(h: android.view.SurfaceHolder, format: Int, width: Int, height: Int) {
                 voteFrameRate(h.surface, "surface ${width}x$height")
                 windowSurfaceChanged(width, height)
+                // The surface twice as wide has come or gone, so the display's size as the Space counts it changes with it.
+                if (width != surfaceWidth) {
+                    surfaceWidth = width
+                    reportDisplaySize()
+                }
             }
             override fun surfaceDestroyed(h: android.view.SurfaceHolder) = Unit
         })
         // A Bluetooth or USB mouse moves the Space's own pointer, captured while this window has focus (MouseRoute).
         com.hayeco.flipspaces.pointer.MouseRoute.attach(this)
+    }
+
+    /** Unreleased: the Space's surface as last reported, and the view whose surface is twice as wide ([fitHalf]). */
+    private var surfaceWidth = 0
+    private var wideView: GLSurfaceView? = null
+    private var wideSize: Pair<Int, Int>? = null
+
+    /**
+     * Unreleased (XBX A01+, [com.hayeco.flipspaces.core.spatial.XbxDisplayMode]): in their 3D the display stays 1920 x 1080
+     * and each half of it is one eye. The Space then draws on a surface twice that width, as on the other glasses' 3840 x
+     * 1080, and Android squeezes it into the display. [width] by [height] is the display. Returns the width the Space
+     * counts with, which follows once the wide surface is there.
+     */
+    private fun fitHalf(width: Int, height: Int): Int {
+        if (!::view.isInitialized) return width
+        val half = renderer.currentViewPlan?.half == true
+        val wide = width * 2 to height
+        if (half && (wideView !== view || wideSize != wide)) {
+            wideView = view
+            wideSize = wide
+            view.holder.setFixedSize(wide.first, wide.second)
+            Log.i(MODE_TAG, "half side by side: the Space draws on a ${wide.first}x${wide.second} surface, shown on the ${width}x$height display")
+        } else if (!half && wideView != null) {
+            if (wideView === view) view.holder.setSizeFromLayout()
+            wideView = null
+            wideSize = null
+            Log.i(MODE_TAG, "half side by side ended: the Space's surface is the display's size again")
+        }
+        return if (half && surfaceWidth == wide.first) wide.first else width
+    }
+
+    /** Unreleased: the XBX glasses went into or out of their 3D ([XbxStereo]). UI thread. */
+    fun glassesStereoChanged() {
+        if (!isFinishing && !isDestroyed) askForStereoMode()
     }
 
     private var lastVote: String? = null
@@ -667,6 +706,7 @@ class SpaceActivity : Activity() {
         Log.i(MODE_TAG, "${app.label} protects its video and the glasses show 3D side by side, which would put a different half of it in each eye: the glasses are asked for 2D first, and it opens once they show it ($why)")
         GlassesDisplayControl.userWantsStereo("${app.label} opens in 2D")
         GlassesBridgeStereo.userAsked()
+        XbxStereo.userAsked()
         askForStereoMode()
         // If the glasses never switch, it opens anyway after the wait, on whichever Space is up then.
         main.postDelayed({ alive()?.recheckFlat() }, com.hayeco.flipspaces.core.spatial.ProtectedFlat.WAIT_MS + 200)
@@ -683,6 +723,7 @@ class SpaceActivity : Activity() {
             Log.i(MODE_TAG, "${p.app.label} is no longer over the Space: the 2D held for it is let go")
             GlassesDisplayControl.userWantsStereo("${p.app.label} is gone: back to the view")
             GlassesBridgeStereo.userAsked()
+            XbxStereo.userAsked()
             return null
         }
         return p
@@ -695,6 +736,7 @@ class SpaceActivity : Activity() {
         Log.i(MODE_TAG, "$why: the 2D held for ${p.app.label} is let go, and the view's ${SpaceStore(this).view.label} is asked for again")
         GlassesDisplayControl.userWantsStereo("$why: back to the view")
         GlassesBridgeStereo.userAsked()
+        XbxStereo.userAsked()
         askForStereoMode()
     }
 
@@ -1239,7 +1281,7 @@ class SpaceActivity : Activity() {
         // Unreleased: in Presentation mode the glasses' size, not the phone window's.
         val shown = presentation?.takeIf { presented }
         val bounds = shown?.window?.windowManager?.maximumWindowMetrics?.bounds ?: windowManager.maximumWindowMetrics.bounds
-        renderer.setDisplaySize(bounds.width(), bounds.height())
+        renderer.setDisplaySize(fitHalf(bounds.width(), bounds.height()), bounds.height())
         spaceDisplay()?.let { renderer.setDisplayId(it.displayId) }
     }
 
@@ -1641,9 +1683,11 @@ class SpaceActivity : Activity() {
         // 1.2.8 (Discussion #24): what these glasses' wide mode is, and whether only their own menu switches them to 3D.
         val plan = com.hayeco.flipspaces.core.spatial.ViewModeChoice.plan(
             com.hayeco.flipspaces.core.spatial.ProtectedFlat.view(store.view, flat != null), triples, fastestAllowed = store.fastestRefresh && !thermalHot,
-            wide = wideKind(store), glassesMenuOnly = glassesMenuOnly(store),
+            wide = wideKind(store), glassesMenuOnly = glassesMenuOnly(store), halfSideBySide = XbxStereo.half,
         )
+        val wasHalf = renderer.currentViewPlan?.half == true
         renderer.setViewPlan(plan)
+        if (plan.half != wasHalf) reportDisplaySize()
         // 1.6.42: the waiting protected app opens once the glasses show 2D (or the wait is over).
         flat?.takeIf { it.launchedMs == null }?.let { p ->
             val now = SystemClock.elapsedRealtime()
@@ -1663,6 +1707,11 @@ class SpaceActivity : Activity() {
             val ask = com.hayeco.flipspaces.core.spatial.ViewModeChoice.bridgeAsk(plan.wanted, triples)
             if (ask != null && store.autoGlassesView) {
                 GlassesBridgeStereo.request(this, ask, "the Space's view is ${plan.wanted.label}, the glasses show ${if (ask) "2D" else "3D"}") { why -> renderer.say(why, DEPTH_NOTICE_MS) }
+            }
+        } else if (store.model.isXreal && XbxStereo.connected(this)) {
+            // Unreleased: the XBX glasses have no control link; they are switched over USB, on the user's own press only.
+            if (plan.needsGlasses != null && store.autoGlassesView) {
+                XbxStereo.request(this, plan.wanted == com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D) { why -> renderer.say(getString(com.hayeco.flipspaces.R.string.pad_air_switch_failed, why), DEPTH_NOTICE_MS) }
             }
         } else if (plan.needsGlasses != null && store.autoGlassesView) {
             // XREAL's over their control link.
@@ -1703,7 +1752,7 @@ class SpaceActivity : Activity() {
         val modes = display?.supportedModes.orEmpty().map { Triple(it.physicalWidth, it.physicalHeight, it.refreshRate) }
         val press = com.hayeco.flipspaces.core.spatial.DepthPress.decide(
             store.view, com.hayeco.flipspaces.core.spatial.StereoLayout.pickSbsMode(modes) != null, wideKind(store),
-            GlassesDisplayControl.linkOpen || bridgeStereo(store),
+            GlassesDisplayControl.linkOpen || bridgeStereo(store) || XbxStereo.connected(this),
             glassesMenuOnly = glassesMenuOnly(store),
             // 1.6.73: VITURE glasses are switched from here only through the Pocket XR Glasses Bridge, so the notice says so.
             bridgeWouldSwitch = store.model == com.hayeco.flipspaces.core.spatial.GlassesModel.VITURE,
@@ -1729,6 +1778,7 @@ class SpaceActivity : Activity() {
         // sent): the press is the user's own ask, so the once-a-plug-in guard, meant for the automatic ask, must not hold it.
         if (next == com.hayeco.flipspaces.core.spatial.GlassesView.SBS_3D) GlassesDisplayControl.userWantsStereo()
         GlassesBridgeStereo.userAsked()
+        XbxStereo.userAsked()
         askForStereoMode()
     }
 
@@ -1744,6 +1794,7 @@ class SpaceActivity : Activity() {
         }
         GlassesDisplayControl.userWantsStereo()
         GlassesBridgeStereo.userAsked()
+        XbxStereo.userAsked()
         askForStereoMode()
     }
 
@@ -1859,6 +1910,7 @@ class SpaceActivity : Activity() {
         if (isFinishing) {
             // Closed with the glasses still there: no empty root task is left on them.
             val stillThere = getSystemService(DisplayManager::class.java)?.getDisplay(openedOn) != null
+            if (stillThere) XbxStereo.spaceClosed()
             if (SpaceUnplug.releaseOnClose(taskOn, stillThere)) {
                 PanelHost.holdSpace(openedOn, false, "the Space closed")
             } else if (SpaceUnplug.sweepPhoneOnClose(taskOn, stillThere)) {
