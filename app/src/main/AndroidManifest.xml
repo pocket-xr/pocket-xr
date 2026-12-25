@@ -312,12 +312,13 @@
                 android:value="0" />
         </activity>
         <!-- This phone's own screen as a window of the Space (phonescreen.PhoneScreenActivity): opened on a Space panel like
-             an app (exported, so the panel host can start it), where it shows a mirror of the phone's screen made by the
+             an app (exported for the panel host only: see SpaceActivity's permission), where it shows a mirror of the phone's screen made by the
              panel service. In the main process, where that service is bound. Its own task affinity and singleTask, as the
              PC screens have. -->
         <activity
             android:name=".phonescreen.PhoneScreenActivity"
             android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
             android:label="@string/phone_screen_tile"
             android:icon="@drawable/ic_phone_screen_tile"
             android:taskAffinity="com.hayeco.flipspaces.phonescreen"
@@ -327,12 +328,13 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
             android:theme="@android:style/Theme.Black.NoTitleBar" />
         <!-- PC screens, first proof: a PC's screen streamed from Sunshine or Apollo, opened on a Space panel like an app
-             (exported, so the panel host can start it). Its own process: moonlight-common-c holds one connection per
+             (exported for the panel host only: see SpaceActivity's permission). Its own process: moonlight-common-c holds one connection per
              process. Its own task affinity: with the app's default one, a start of the app on the phone (the ready
              notification's tap) brought the PC screen's task off its panel (18 Nov 2026). -->
         <activity
             android:name=".pcscreen.PcScreenActivity"
             android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
             android:label="@string/pc_screen_tile"
             android:icon="@drawable/ic_pcvr_tile"
             android:process=":pcscreen"
@@ -350,6 +352,7 @@
         <activity
             android:name=".pcscreen.PcScreen2Activity"
             android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
             android:label="@string/pc_screen_tile_2"
             android:icon="@drawable/ic_pcvr_tile"
             android:process=":pcscreen2"
@@ -366,6 +369,7 @@
         <activity
             android:name=".pcscreen.PcScreen3Activity"
             android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
             android:label="@string/pc_screen_tile_3"
             android:icon="@drawable/ic_pcvr_tile"
             android:process=":pcscreen3"
@@ -382,6 +386,7 @@
         <activity
             android:name=".pcscreen.PcScreen4Activity"
             android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
             android:label="@string/pc_screen_tile_4"
             android:icon="@drawable/ic_pcvr_tile"
             android:process=":pcscreen4"
@@ -398,6 +403,7 @@
         <activity
             android:name=".pcscreen.PcScreen5Activity"
             android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
             android:label="@string/pc_screen_tile_5"
             android:icon="@drawable/ic_pcvr_tile"
             android:process=":pcscreen5"
@@ -414,6 +420,7 @@
         <activity
             android:name=".pcscreen.PcScreen6Activity"
             android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
             android:label="@string/pc_screen_tile_6"
             android:icon="@drawable/ic_pcvr_tile"
             android:process=":pcscreen6"
