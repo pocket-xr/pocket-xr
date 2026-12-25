@@ -2,6 +2,12 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+- **Hand tracking should no longer close the app on Android 11.** Starting hand tracking there closed Pocket XR, because it
+  asked the phone for its chip's name in a way Android 11 doesn't have. Reported by John Davis on a Galaxy S20 FE 5G. Not
+  tried on a phone yet.
+
 ## 1.9.1: A keyboard under any window, and Send logs opens your email app again
 
 - **Send logs opens your email app again.** It now goes straight to your email app with the logs attached and Mike's
