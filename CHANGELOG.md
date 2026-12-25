@@ -2,7 +2,7 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 1.9.2: Hold to right click a PC screen, and hand tracking on Android 11
 
 - **Pinch and hold for a right click on a PC screen.** Hold a pinch or a finger still on a PC screen for 0.8 seconds. A
   ring fills up and letting go right clicks. A quick tap still clicks and moving still drags. A real mouse works as before.

@@ -26,9 +26,9 @@ android {
         // 1.6.90: 308 (307 was the 6doftest4 test build).
         // 1.6.91: 314 (309 to 313 were test builds).
         // 1.6.92: 315. 1.6.93: 316. 1.6.94: 319 (317 and 318 were test builds). 1.6.95: 321 (320 was mirrortest3). 1.6.96: 323 (322 was cursortest1). 1.6.97: 324. 1.6.98: 325. 1.6.99: 326.
-        // 1.7.5: 339. 1.7.6: 344 (340-343 were gpuprobe1, fencetest1, nettest2, fencetest2). 1.7.7: 345. 1.7.8: 348 (346-347 were sfrate1, vres1). 1.8.0: 350 (349 was fliptest1). 1.9.0: 357 (351 to 354 were ai3dtest1 to 3 and kbtest1, 355 and 356 were 1.9.0 builds that were never published). 1.9.1: 360 (358 was never signed, 359 is xbx3dtest1).
-        versionCode = 360
-        versionName = "1.9.1"
+        // 1.7.5: 339. 1.7.6: 344 (340-343 were gpuprobe1, fencetest1, nettest2, fencetest2). 1.7.7: 345. 1.7.8: 348 (346-347 were sfrate1, vres1). 1.8.0: 350 (349 was fliptest1). 1.9.0: 357 (351 to 354 were ai3dtest1 to 3 and kbtest1, 355 and 356 were 1.9.0 builds that were never published). 1.9.1: 360 (358 was never signed, 359 is xbx3dtest1). 1.9.2: 361.
+        versionCode = 361
+        versionName = "1.9.2"
         // The Flip 7 is arm64; MediaPipe's native code for other ABIs only adds size.
         ndk { abiFilters += "arm64-v8a" }
         // 1.5.2: Google Play requires every native library to load on 16 KB memory pages. NDK r27 still links with 4 KB

@@ -96,6 +96,10 @@ internal class NoteWords(val title: String, val body: String, val tried: String)
 @Composable
 internal fun words(topic: WhatsNew.Topic): NoteWords {
     val (t, b, r) = when (topic) {
+        WhatsNew.Topic.HOLD_RIGHT_CLICK -> Triple(R.string.whats_new_hold_right_click_title, R.string.whats_new_hold_right_click_body, R.string.whats_new_hold_right_click_tried)
+        WhatsNew.Topic.ANDROID_11_HANDS -> Triple(R.string.whats_new_android_11_hands_title, R.string.whats_new_android_11_hands_body, R.string.whats_new_android_11_hands_tried)
+        WhatsNew.Topic.CONTROLLER_WAKE -> Triple(R.string.whats_new_controller_wake_title, R.string.whats_new_controller_wake_body, R.string.whats_new_controller_wake_tried)
+        WhatsNew.Topic.AURA_HELPER_CODE -> Triple(R.string.whats_new_aura_helper_code_title, R.string.whats_new_aura_helper_code_body, R.string.whats_new_aura_helper_code_tried)
         WhatsNew.Topic.KEYBOARD_UNDER_WINDOW -> Triple(R.string.whats_new_keyboard_under_window_title, R.string.whats_new_keyboard_under_window_body, R.string.whats_new_keyboard_under_window_tried)
         WhatsNew.Topic.SEND_LOGS_EMAIL -> Triple(R.string.whats_new_send_logs_email_title, R.string.whats_new_send_logs_email_body, R.string.whats_new_send_logs_email_tried)
         WhatsNew.Topic.SPATIAL_KEYBOARD -> Triple(R.string.whats_new_spatial_keyboard_title, R.string.whats_new_spatial_keyboard_body, R.string.whats_new_spatial_keyboard_tried)
