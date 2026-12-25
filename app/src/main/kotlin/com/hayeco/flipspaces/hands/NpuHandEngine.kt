@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
+import android.os.Build
 import android.os.SystemClock
 import com.hayeco.flipspaces.Log
 import com.google.ai.edge.litert.Accelerator
@@ -205,13 +206,19 @@ class NpuHandEngine private constructor(
         /** 0.5.55: n / 255f for every channel value n, the very quotients [toFloats] divided out before. */
         private val UNIT = FloatArray(256) { it / 255f }
 
+        /**
+         * The phone's chip, or null on Android 11, which cannot name it: Build.SOC_MODEL came with Android 12, and reading
+         * it before that ends the app as hands start (NoSuchFieldError; a Galaxy S20 FE 5G on 1.9.0, 25 December 2026). No phone with the Exynos 2500 runs Android 11, so null is never the NPU's phone.
+         */
+        private val socModel: String? get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL else null
+
         /** Whether this phone's chip is the one the NPU models are compiled for (the Exynos 2500). */
-        val phoneHasNpu: Boolean get() = android.os.Build.SOC_MODEL == "s5e9955"
+        val phoneHasNpu: Boolean get() = socModel == "s5e9955"
 
         /** The engine, or null (logged) when this phone or build cannot run it: then MediaPipe runs as before. */
         fun create(context: Context): NpuHandEngine? {
             if (!phoneHasNpu) {
-                Log.i(TAG, "Hands on the NPU: not this phone (SoC ${android.os.Build.SOC_MODEL}; the models are compiled for the Exynos 2500), MediaPipe runs")
+                Log.i(TAG, "Hands on the NPU: not this phone (SoC ${socModel ?: "not named by Android ${Build.VERSION.RELEASE}"}; the models are compiled for the Exynos 2500), MediaPipe runs")
                 return null
             }
             val t0 = SystemClock.uptimeMillis()
