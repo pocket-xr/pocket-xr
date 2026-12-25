@@ -18,6 +18,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   Settings opens beside Pocket XR and you type the pairing code straight into Pocket XR instead of into a notification.
   Once it is paired the helper starts by itself when Pocket XR opens. Suggested by Jinx-IV, who also made the row and the
   automatic start. Typing the code in Pocket XR has not been tried on the puck yet.
+- **Hand tracking should no longer close the app on Android 11.** Starting hand tracking there closed Pocket XR, because it
+  asked the phone for its chip's name in a way Android 11 doesn't have. Reported by John Davis on a Galaxy S20 FE 5G. Not
+  tried on a phone yet.
 
 ## 1.9.1: A keyboard under any window, and Send logs opens your email app again
 
