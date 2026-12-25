@@ -2,7 +2,7 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 1.9.2: Hold to right click a PC screen, and hand tracking on Android 11
 
 - **Pinch and hold for a right click on a PC screen.** Hold a pinch or a finger still on a PC screen for 0.8 seconds. A
   ring fills up and letting go right clicks. A quick tap still clicks and moving still drags. A real mouse works as before.
@@ -21,6 +21,7 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 - **Hand tracking should no longer close the app on Android 11.** Starting hand tracking there closed Pocket XR, because it
   asked the phone for its chip's name in a way Android 11 doesn't have. Reported by John Davis on a Galaxy S20 FE 5G. Not
   tried on a phone yet.
+- **PC screens and the phone screen window open only from Pocket XR.** They work as before in the Space.
 
 ## 1.9.1: A keyboard under any window, and Send logs opens your email app again
 

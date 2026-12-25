@@ -14,6 +14,12 @@ object WhatsNew {
 
     /** One change people would notice. The app keys its words and its icon on the name. */
     enum class Topic {
+        // 1.9.2
+        HOLD_RIGHT_CLICK,
+        ANDROID_11_HANDS,
+        CONTROLLER_WAKE,
+        AURA_HELPER_CODE,
+
         // 1.9.1
         KEYBOARD_UNDER_WINDOW,
         SEND_LOGS_EMAIL,
@@ -77,6 +83,16 @@ object WhatsNew {
      * entry; someone updating to it sees nothing.
      */
     val RELEASES: List<Release> = listOf(
+        Release(
+            "1.9.2",
+            listOf(
+                Note(Topic.HOLD_RIGHT_CLICK, Kind.NEW, Tried.ON_GLASSES),
+                Note(Topic.ANDROID_11_HANDS, Kind.FIXED, Tried.NOT_YET),
+                Note(Topic.CONTROLLER_WAKE, Kind.FIXED, Tried.NOT_YET),
+                Note(Topic.AURA_HELPER_CODE, Kind.BETTER, Tried.NOT_YET),
+            ),
+            headline = Topic.HOLD_RIGHT_CLICK,
+        ),
         Release(
             "1.9.1",
             listOf(
