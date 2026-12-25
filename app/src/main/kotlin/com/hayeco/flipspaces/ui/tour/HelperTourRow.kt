@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +47,7 @@ import com.hayeco.flipspaces.platform.helper.HelperSetup
 @Composable
 internal fun HelperSetupRow(facts: HelperTour.Facts, reduced: Boolean, onHelper: (HelperTour.Action) -> Unit) {
     val ready = HelperTour.ready(facts)
+    val codeInApp = HelperSetup.codeInApp(LocalContext.current)
     SetupRow(
         done = ready,
         title = stringResource(R.string.tour_helper),
@@ -60,7 +62,7 @@ internal fun HelperSetupRow(facts: HelperTour.Facts, reduced: Boolean, onHelper:
         detail = if (ready) null else stringResource(R.string.tour_helper_what),
         reduced = reduced,
         // Like Shizuku started with Wireless debugging, the helper stops when the phone restarts.
-        footnote = if (ready) stringResource(R.string.helper_setup_after_restart) else null,
+        footnote = if (ready) stringResource(if (codeInApp) R.string.helper_setup_xr_after_restart else R.string.helper_setup_after_restart) else null,
     )
     if (!ready) {
         val current = HelperTour.current(facts)
@@ -80,7 +82,7 @@ internal fun HelperSetupRow(facts: HelperTour.Facts, reduced: Boolean, onHelper:
                 // Greyed while it starts: a second tap would only start it twice.
                 PillButton(words, primary = HelperNextStep.enabled(facts), onClick = { if (HelperNextStep.enabled(facts)) onHelper(HelperTour.Action.SET_UP) })
             }
-            nextWords(HelperNextStep.hint(next, facts), next)?.let { Text(stringResource(it), color = Ink2, fontSize = 13.sp, lineHeight = 18.sp) }
+            nextWords(HelperNextStep.hint(next, facts), next, codeInApp)?.let { Text(stringResource(it), color = Ink2, fontSize = 13.sp, lineHeight = 18.sp) }
         }
         // For someone who already has Shizuku set up: back to the Shizuku row, as before stage 2.
         TextButton(onClick = { onHelper(HelperTour.Action.USE_SHIZUKU) }, modifier = Modifier.padding(start = 40.dp, bottom = 4.dp)) {
@@ -117,8 +119,8 @@ private fun HelperStepLine(number: Int, text: String, done: Boolean, lit: Boolea
 }
 
 /** What the button will do, in a line (the same words the setup screen shows). */
-private fun nextWords(hint: HelperNextStep.Hint, step: HelperNextStep.Step): Int? =
-    HelperSetup.hintText(hint) ?: if (step == HelperNextStep.Step.START) R.string.helper_setup_next_start else null
+private fun nextWords(hint: HelperNextStep.Hint, step: HelperNextStep.Step, codeInApp: Boolean): Int? =
+    HelperSetup.hintText(hint, codeInApp) ?: if (step == HelperNextStep.Step.START) R.string.helper_setup_next_start else null
 
 private fun stepWords(step: HelperTour.Step): Int = when (step) {
     HelperTour.Step.DEVELOPER_OPTIONS -> R.string.helper_setup_check_developer

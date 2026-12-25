@@ -10,14 +10,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hayeco.flipspaces.Log
@@ -26,6 +34,8 @@ import com.hayeco.flipspaces.SendLogs
 import com.hayeco.flipspaces.core.shell.HelperNextStep
 import com.hayeco.flipspaces.core.shell.HelperStatus
 import com.hayeco.flipspaces.core.shell.HelperTour
+import com.hayeco.flipspaces.core.shell.PairingCode
+import com.hayeco.flipspaces.core.shell.PairingStep
 import com.hayeco.flipspaces.core.shell.ShellBackend
 import com.hayeco.flipspaces.platform.ShellAccess
 import com.hayeco.flipspaces.ui.ButtonPair
@@ -65,9 +75,10 @@ class ShellHelperActivity : ComponentActivity() {
             FlipSpacesTheme {
                 val status by BuiltInShell.statusFlow.collectAsStateWithLifecycle()
                 val problem by BuiltInShell.problem.collectAsStateWithLifecycle()
+                val pairing by AdbPairing.step.collectAsStateWithLifecycle()
                 val facts = remember(asked, status) { HelperSetup.facts(this@ShellHelperActivity).copy(status = status) }
                 SettingsPage(stringResource(R.string.shell_helper_title), onBack = { finish() }) {
-                    item { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { Body(facts, problem) } }
+                    item { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { Body(facts, problem, pairing) } }
                 }
             }
         }
@@ -119,7 +130,8 @@ class ShellHelperActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Body(facts: HelperTour.Facts, problem: String?) {
+    private fun Body(facts: HelperTour.Facts, problem: String?, pairing: PairingStep) {
+        val codeInApp = HelperSetup.codeInApp(this)
         val step = HelperNextStep.next(facts)
         // Stage 2: with Shizuku chosen, say so first, with the way back to the helper.
         if (!usingHelper) {
@@ -131,23 +143,31 @@ class ShellHelperActivity : ComponentActivity() {
         if (step == HelperNextStep.Step.READY) {
             GlassCard {
                 StatusLine(stringResource(R.string.helper_setup_ready), true)
-                CardText(null, stringResource(R.string.helper_setup_after_restart))
+                CardText(null, stringResource(if (codeInApp) R.string.helper_setup_xr_after_restart else R.string.helper_setup_after_restart))
             }
         } else {
             GlassCard {
                 StatusLine(stringResource(statusText(facts.status)), false)
                 CardText(null, stringResource(R.string.helper_setup_intro))
                 if (HelperNextStep.showSteps(facts)) Checklist(facts)
-                HelperNextStep.button(facts)?.let { button ->
+                if (codeInApp && pairing.asksForCode) {
+                    // The box below asks for the code now; this only brings Settings back if it was closed.
+                    GlassButton(stringResource(R.string.core_settings_home), Modifier.fillMaxWidth()) { HelperSetup.openWirelessDebugging(this@ShellHelperActivity) }
+                } else HelperNextStep.button(facts)?.let { button ->
                     LitButton(stringResource(HelperSetup.buttonText(button)), Modifier.fillMaxWidth(), enabled = HelperNextStep.enabled(facts)) { next() }
                 }
-                HelperSetup.hintText(HelperNextStep.hint(step, facts))?.let { Small(stringResource(it)) }
+                HelperSetup.hintText(HelperNextStep.hint(step, facts), codeInApp)?.let { Small(stringResource(it)) }
                 if (step == HelperNextStep.Step.START) Small(stringResource(R.string.helper_setup_next_start))
                 // Pairing by hand when a paired phone no longer lets Pocket XR in (its pairing was cleared in Settings).
                 if (HelperNextStep.canPairAgain(facts)) {
                     GlassButton(stringResource(R.string.helper_setup_pair_again), Modifier.fillMaxWidth()) { HelperSetup.pairAgain(this@ShellHelperActivity) }
                 }
             }
+        }
+        // Android XR: Settings is open beside this screen, so its code is typed here (suggested by Jinx-IV).
+        if (codeInApp && step != HelperNextStep.Step.READY) {
+            if (pairing.asksForCode) CodeCard(pairing)
+            else if (pairing == PairingStep.TIMED_OUT) GlassCard(Surface.ASKS) { CardText(null, stringResource(R.string.helper_setup_notif_timeout)) }
         }
         if (problem != null) ProblemCard(stringResource(R.string.shell_helper_problem), problem)
         Group(null, stringResource(R.string.shell_helper_tried)) {
@@ -164,6 +184,43 @@ class ShellHelperActivity : ComponentActivity() {
             if (usingHelper) row {
                 NavRow(R.drawable.ic_settings_sliders, stringResource(R.string.shell_helper_use_shizuku), stringResource(R.string.shell_helper_shizuku_hint)) { choose(ShellBackend.SHIZUKU) }
             }
+        }
+    }
+
+    /** The 6 digits Settings shows, typed here. The button lights once they are all there and Settings is showing a code. */
+    @Composable
+    private fun CodeCard(pairing: PairingStep) {
+        var code by rememberSaveable { mutableStateOf("") }
+        val send = {
+            if (pairing.canSend(code)) {
+                AdbPairing.reply(this@ShellHelperActivity, code) {}
+                // A wrong code is no use again: Settings shows a new one.
+                code = ""
+            }
+        }
+        GlassCard(Surface.ASKS) {
+            OutlinedTextField(
+                value = code,
+                onValueChange = { typed -> code = typed.filter { it in '0'..'9' }.take(PairingCode.LENGTH) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = pairing != PairingStep.PAIRING,
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                label = { Text(stringResource(R.string.shell_helper_notif_code_label)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { send() }),
+            )
+            LitButton(stringResource(R.string.helper_setup_button_pair), Modifier.fillMaxWidth(), enabled = pairing.canSend(code)) { send() }
+            Small(
+                stringResource(
+                    when (pairing) {
+                        PairingStep.PAIRING -> R.string.shell_helper_notif_pairing
+                        PairingStep.NOT_A_CODE -> R.string.shell_helper_notif_bad_code
+                        PairingStep.READY_FOR_CODE -> R.string.helper_setup_xr_code_ready
+                        else -> R.string.helper_setup_xr_code_waiting
+                    },
+                ),
+            )
         }
     }
 

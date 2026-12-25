@@ -69,4 +69,11 @@
     <string name="helper_setup_button_notifications">允许通知</string>
     <string name="helper_setup_pair_again">重新配对</string>
     <string name="helper_setup_next_notifications">Pocket XR 的通知已关闭。配对码需在通知中输入，请开启通知后回到这里。</string>
+    <string name="helper_setup_xr_next_developer">“设置”会打开设备信息页面。点按“编译编号”7 次。之后 Pocket XR 会自动继续。</string>
+    <string name="helper_setup_xr_next_pair_wireless_off">“设置”会打开“无线调试”。开启它，点按“无线调试”这几个字，再点按“使用配对码配对设备”。保持“设置”打开，在这里输入代码。</string>
+    <string name="helper_setup_xr_next_pair">“设置”会打开“无线调试”。点按“无线调试”这几个字，再点按“使用配对码配对设备”。保持“设置”打开，在这里输入代码。</string>
+    <string name="helper_setup_xr_wireless_off">助手无法连接到“无线调试”。请在已连接 Wi-Fi 时开启它，助手会自动启动。</string>
+    <string name="helper_setup_xr_after_restart">重启后，如果 Wi-Fi 和“无线调试”已开启，打开 Pocket XR 时助手会自动启动。无需重新配对。</string>
+    <string name="helper_setup_xr_code_waiting">在“设置”中点按“使用配对码配对设备”，并让代码保持显示。</string>
+    <string name="helper_setup_xr_code_ready">输入“设置”中显示的 6 位数字，然后点按“使用配对码配对”。</string>
 </resources>

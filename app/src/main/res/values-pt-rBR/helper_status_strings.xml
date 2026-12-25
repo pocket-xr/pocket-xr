@@ -69,4 +69,11 @@
     <string name="helper_setup_button_notifications">Permitir notificações</string>
     <string name="helper_setup_pair_again">Parear de novo</string>
     <string name="helper_setup_next_notifications">As notificações do Pocket XR estão desativadas. O código de pareamento é digitado em uma notificação. Ative-as e volte aqui.</string>
+    <string name="helper_setup_xr_next_developer">As Configurações abrem nas informações do dispositivo. Toque 7 vezes em Número de compilação. O Pocket XR continua sozinho.</string>
+    <string name="helper_setup_xr_next_pair_wireless_off">As Configurações abrem em Depuração sem fio. Ative-a, toque nas palavras Depuração sem fio e depois em \"Parear o dispositivo com um código de pareamento\". Deixe as Configurações abertas e digite o código aqui.</string>
+    <string name="helper_setup_xr_next_pair">As Configurações abrem em Depuração sem fio. Toque nas palavras Depuração sem fio e depois em \"Parear o dispositivo com um código de pareamento\". Deixe as Configurações abertas e digite o código aqui.</string>
+    <string name="helper_setup_xr_wireless_off">O auxiliar não conseguiu chegar à Depuração sem fio. Ative-a, com o Wi-Fi conectado, e o auxiliar inicia sozinho.</string>
+    <string name="helper_setup_xr_after_restart">Depois de reiniciar, o auxiliar inicia sozinho ao abrir o Pocket XR, se o Wi-Fi e a Depuração sem fio estiverem ligados. Não precisa parear de novo.</string>
+    <string name="helper_setup_xr_code_waiting">Nas Configurações, toque em \"Parear o dispositivo com um código de pareamento\" e deixe o código visível.</string>
+    <string name="helper_setup_xr_code_ready">Digite os 6 dígitos que as Configurações mostram e depois toque em Parear com código.</string>
 </resources>

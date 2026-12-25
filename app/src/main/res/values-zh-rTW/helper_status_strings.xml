@@ -69,4 +69,11 @@
     <string name="helper_setup_button_notifications">允許通知</string>
     <string name="helper_setup_pair_again">重新配對</string>
     <string name="helper_setup_next_notifications">Pocket XR 的通知已關閉。配對碼需在通知中輸入，請開啟通知後回到這裡。</string>
+    <string name="helper_setup_xr_next_developer">「設定」會開啟裝置資訊頁面。輕觸「版本號碼」7 次。之後 Pocket XR 會自動繼續。</string>
+    <string name="helper_setup_xr_next_pair_wireless_off">「設定」會開啟「無線偵錯」。開啟它，輕觸「無線偵錯」這幾個字，再輕觸「使用配對碼配對裝置」。讓「設定」保持開啟，在這裡輸入代碼。</string>
+    <string name="helper_setup_xr_next_pair">「設定」會開啟「無線偵錯」。輕觸「無線偵錯」這幾個字，再輕觸「使用配對碼配對裝置」。讓「設定」保持開啟，在這裡輸入代碼。</string>
+    <string name="helper_setup_xr_wireless_off">小幫手無法連上「無線偵錯」。請在已連上 Wi-Fi 時開啟它，小幫手會自動啟動。</string>
+    <string name="helper_setup_xr_after_restart">重新啟動後，如果 Wi-Fi 和「無線偵錯」已開啟，打開 Pocket XR 時小幫手會自動啟動。不需要重新配對。</string>
+    <string name="helper_setup_xr_code_waiting">在「設定」中輕觸「使用配對碼配對裝置」，並讓代碼保持顯示。</string>
+    <string name="helper_setup_xr_code_ready">輸入「設定」中顯示的 6 位數字，然後輕觸「使用配對碼配對」。</string>
 </resources>

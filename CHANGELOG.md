@@ -4,6 +4,20 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 
 ## Unreleased
 
+- **Pinch and hold for a right click on a PC screen.** Hold a pinch or a finger still on a PC screen for 0.8 seconds. A
+  ring fills up and letting go right clicks. A quick tap still clicks and moving still drags. A real mouse works as before.
+  A two finger tap on a PC screen in the Space right clicks too, where it used to click left. Made by Jinx-IV, who tried
+  the pinch and hold on an XREAL Aura with a Windows PC. The two finger tap and the longer click it now sends have not been
+  tried on glasses yet.
+- **Bluetooth controllers come back after they sleep, on the XREAL Aura's puck.** Some controllers connected again but did
+  nothing until Bluetooth was turned off and on. The Pocket XR helper now does that for you when the controller goes to
+  sleep, unless Bluetooth audio is playing or another controller is in use. Other Bluetooth devices on the puck drop for a
+  moment when it does. Only on Android XR devices, never on phones. Made by Jinx-IV, who tried it on the puck. Our changes
+  on top have not been tried on it yet.
+- **The helper is easier to set up on the XREAL Aura's puck.** The Pocket XR helper has a row on the home screen there.
+  Settings opens beside Pocket XR and you type the pairing code straight into Pocket XR instead of into a notification.
+  Once it is paired the helper starts by itself when Pocket XR opens. Suggested by Jinx-IV, who also made the row and the
+  automatic start. Typing the code in Pocket XR has not been tried on the puck yet.
 - **Hand tracking should no longer close the app on Android 11.** Starting hand tracking there closed Pocket XR, because it
   asked the phone for its chip's name in a way Android 11 doesn't have. Reported by John Davis on a Galaxy S20 FE 5G. Not
   tried on a phone yet.

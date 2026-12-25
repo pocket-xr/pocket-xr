@@ -69,4 +69,11 @@
     <string name="helper_setup_button_notifications">通知を許可</string>
     <string name="helper_setup_pair_again">もう一度ペア設定</string>
     <string name="helper_setup_next_notifications">Pocket XR の通知がオフです。ペア設定コードは通知に入力します。通知をオンにしてから、ここに戻ってください。</string>
+    <string name="helper_setup_xr_next_developer">設定のデバイス情報が開きます。「ビルド番号」を 7 回タップしてください。あとは Pocket XR が自動で進めます。</string>
+    <string name="helper_setup_xr_next_pair_wireless_off">設定の「ワイヤレスデバッグ」が開きます。オンにして「ワイヤレスデバッグ」の文字をタップし、「ペア設定コードによるデバイスのペア設定」をタップしてください。設定を開いたまま、ここにコードを入力します。</string>
+    <string name="helper_setup_xr_next_pair">設定の「ワイヤレスデバッグ」が開きます。「ワイヤレスデバッグ」の文字をタップし、「ペア設定コードによるデバイスのペア設定」をタップしてください。設定を開いたまま、ここにコードを入力します。</string>
+    <string name="helper_setup_xr_wireless_off">ヘルパーがワイヤレスデバッグに接続できませんでした。Wi-Fi につないだままオンにすると、ヘルパーが自動で起動します。</string>
+    <string name="helper_setup_xr_after_restart">再起動したあとは、Wi-Fi とワイヤレスデバッグがオンなら、Pocket XR を開くとヘルパーが自動で起動します。もう一度ペア設定する必要はありません。</string>
+    <string name="helper_setup_xr_code_waiting">設定で「ペア設定コードによるデバイスのペア設定」をタップし、コードを表示したままにしてください。</string>
+    <string name="helper_setup_xr_code_ready">設定に表示された 6 桁の数字を入力し、「コードでペア設定」をタップしてください。</string>
 </resources>

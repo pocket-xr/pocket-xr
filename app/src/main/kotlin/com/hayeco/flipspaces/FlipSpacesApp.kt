@@ -64,6 +64,21 @@ class FlipSpacesApp : Application() {
         ReviewMoment.start(this)
         // 1.6.38: what Pocket XR was given, kept from start to start, and put back after an update took it.
         com.hayeco.flipspaces.platform.AccessKeeper.start(this)
+        // Android XR devices only: auto-start the paired built-in Wireless-Debugging shell helper after a restart, and watch
+        // Classic BR/EDR HID controllers so Qualcomm's HidHostService reloads its cached descriptor after controller sleep.
+        // Not on a phone, where the setup screen and the banners start the helper as before.
+        if (XrHomeActivity.isAndroidXr(this) &&
+            com.hayeco.flipspaces.platform.ShellAccess.builtIn(this) &&
+            com.hayeco.flipspaces.platform.helper.BuiltInShell.paired(this) &&
+            !com.hayeco.flipspaces.platform.helper.BuiltInShell.alive() &&
+            com.hayeco.flipspaces.platform.helper.HelperSetup.globalFlag(
+                this,
+                com.hayeco.flipspaces.platform.helper.HelperSetup.ADB_WIFI_ENABLED,
+            ) != false
+        ) {
+            com.hayeco.flipspaces.platform.helper.BuiltInShell.start(this)
+        }
+        com.hayeco.flipspaces.phone.BluetoothHidWatch.start(this)
     }
 
     companion object {

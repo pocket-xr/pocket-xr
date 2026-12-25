@@ -69,4 +69,11 @@
     <string name="helper_setup_button_notifications">Permitir notificaciones</string>
     <string name="helper_setup_pair_again">Vincular de nuevo</string>
     <string name="helper_setup_next_notifications">Las notificaciones de Pocket XR están desactivadas. El código de vinculación se escribe en una notificación. Actívalas y vuelve aquí.</string>
+    <string name="helper_setup_xr_next_developer">Ajustes se abre en la información del dispositivo. Toca Número de compilación 7 veces. Pocket XR sigue solo.</string>
+    <string name="helper_setup_xr_next_pair_wireless_off">Ajustes se abre en Depuración inalámbrica. Actívala, toca las palabras Depuración inalámbrica y luego \"Vincular dispositivo con código de vinculación\". Deja Ajustes abierto y escribe el código aquí.</string>
+    <string name="helper_setup_xr_next_pair">Ajustes se abre en Depuración inalámbrica. Toca las palabras Depuración inalámbrica y luego \"Vincular dispositivo con código de vinculación\". Deja Ajustes abierto y escribe el código aquí.</string>
+    <string name="helper_setup_xr_wireless_off">El asistente no pudo llegar a Depuración inalámbrica. Actívala, con el Wi-Fi conectado, y el asistente se inicia solo.</string>
+    <string name="helper_setup_xr_after_restart">Después de reiniciar, el asistente se inicia solo al abrir Pocket XR si el Wi-Fi y Depuración inalámbrica están activados. No hace falta vincular de nuevo.</string>
+    <string name="helper_setup_xr_code_waiting">En Ajustes, toca \"Vincular dispositivo con código de vinculación\" y deja el código a la vista.</string>
+    <string name="helper_setup_xr_code_ready">Escribe los 6 dígitos que muestra Ajustes y luego toca Vincular con código.</string>
 </resources>

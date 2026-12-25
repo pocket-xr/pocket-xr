@@ -87,6 +87,33 @@ object PairingCode {
     }
 }
 
+/** Where pairing with Wireless debugging is, for the setup screen's own code box on an Android XR device. */
+enum class PairingStep {
+    /** Not pairing. */
+    IDLE,
+
+    /** Waiting for Settings to show a pairing code. */
+    SEARCHING,
+
+    /** Settings shows a code: it can be sent. */
+    READY_FOR_CODE,
+
+    /** What was typed is not 6 digits; the code can be sent again. */
+    NOT_A_CODE,
+
+    /** The code is being tried. */
+    PAIRING,
+
+    /** No code came in time. */
+    TIMED_OUT;
+
+    /** The code box shows, so the code can be typed even before the pairing port is found. */
+    val asksForCode: Boolean get() = this == SEARCHING || this == READY_FOR_CODE || this == NOT_A_CODE || this == PAIRING
+
+    /** Whether [typed] can be sent now: a whole code, and Settings is showing one. */
+    fun canSend(typed: String): Boolean = (this == READY_FOR_CODE || this == NOT_A_CODE) && PairingCode.parse(typed) != null
+}
+
 /** Only Pocket XR itself (and the helper's own process) may call the helper's binders. */
 object HelperCallers {
     fun allowed(callingUid: Int, appUid: Int, ownUid: Int): Boolean = callingUid == appUid || callingUid == ownUid

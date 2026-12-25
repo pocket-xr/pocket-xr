@@ -69,4 +69,11 @@
     <string name="helper_setup_button_notifications">Consenti notifiche</string>
     <string name="helper_setup_pair_again">Accoppia di nuovo</string>
     <string name="helper_setup_next_notifications">Le notifiche di Pocket XR sono disattivate. Il codice di accoppiamento si scrive in una notifica. Attivale e poi torna qui.</string>
+    <string name="helper_setup_xr_next_developer">Impostazioni si apre sulle informazioni del dispositivo. Tocca Numero build 7 volte. Pocket XR prosegue da solo.</string>
+    <string name="helper_setup_xr_next_pair_wireless_off">Impostazioni si apre su Debug wireless. Attivalo, tocca le parole Debug wireless, poi \"Accoppia dispositivo con codice di accoppiamento\". Lascia aperte le Impostazioni e scrivi il codice qui.</string>
+    <string name="helper_setup_xr_next_pair">Impostazioni si apre su Debug wireless. Tocca le parole Debug wireless, poi \"Accoppia dispositivo con codice di accoppiamento\". Lascia aperte le Impostazioni e scrivi il codice qui.</string>
+    <string name="helper_setup_xr_wireless_off">L\'helper non ha raggiunto Debug wireless. Attivalo, con il Wi-Fi connesso, e l\'helper si avvia da solo.</string>
+    <string name="helper_setup_xr_after_restart">Dopo un riavvio l\'helper si avvia da solo quando apri Pocket XR, se il Wi-Fi e Debug wireless sono attivi. Non serve accoppiare di nuovo.</string>
+    <string name="helper_setup_xr_code_waiting">In Impostazioni tocca \"Accoppia dispositivo con codice di accoppiamento\" e lascia il codice visibile.</string>
+    <string name="helper_setup_xr_code_ready">Scrivi le 6 cifre mostrate in Impostazioni, poi tocca Accoppia con codice.</string>
 </resources>

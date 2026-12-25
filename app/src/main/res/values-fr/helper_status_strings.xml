@@ -69,4 +69,11 @@
     <string name="helper_setup_button_notifications">Autoriser les notifications</string>
     <string name="helper_setup_pair_again">Associer à nouveau</string>
     <string name="helper_setup_next_notifications">Les notifications de Pocket XR sont désactivées. Le code d\'association se saisit dans une notification. Activez-les, puis revenez ici.</string>
+    <string name="helper_setup_xr_next_developer">Paramètres s\'ouvre sur les informations de l\'appareil. Touchez sept fois Numéro de version. Pocket XR continue tout seul.</string>
+    <string name="helper_setup_xr_next_pair_wireless_off">Paramètres s\'ouvre sur Débogage sans fil. Activez-le, touchez les mots Débogage sans fil, puis « Associer l\'appareil avec un code d\'association ». Laissez Paramètres ouvert et saisissez le code ici.</string>
+    <string name="helper_setup_xr_next_pair">Paramètres s\'ouvre sur Débogage sans fil. Touchez les mots Débogage sans fil, puis « Associer l\'appareil avec un code d\'association ». Laissez Paramètres ouvert et saisissez le code ici.</string>
+    <string name="helper_setup_xr_wireless_off">L\'assistant n\'a pas pu joindre Débogage sans fil. Activez-le, avec le Wi-Fi connecté, et l\'assistant démarre tout seul.</string>
+    <string name="helper_setup_xr_after_restart">Après un redémarrage, l\'assistant démarre tout seul quand vous ouvrez Pocket XR, si le Wi-Fi et Débogage sans fil sont activés. Inutile d\'associer à nouveau.</string>
+    <string name="helper_setup_xr_code_waiting">Dans Paramètres, touchez « Associer l\'appareil avec un code d\'association » et laissez le code affiché.</string>
+    <string name="helper_setup_xr_code_ready">Saisissez les 6 chiffres affichés dans Paramètres, puis touchez Associer avec un code.</string>
 </resources>
