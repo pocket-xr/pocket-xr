@@ -219,6 +219,7 @@ object BuiltInShell : ShellAccess {
             answered = latch
             val command = HelperLaunch.command(
                 context.applicationInfo.sourceDir, HelperMain::class.java.name, context.packageName, Process.myUid(), versionCode(context),
+                classicHid = com.hayeco.flipspaces.XrHomeActivity.isAndroidXr(context),
             )
             Log.i(TAG, "start: $command")
             val output = shell(adb, command)

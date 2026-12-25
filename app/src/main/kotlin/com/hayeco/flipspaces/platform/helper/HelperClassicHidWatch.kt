@@ -21,6 +21,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Runs inside [HelperMain] (`uid 2000`, `com.android.shell`) so Classic BR/EDR HID controllers (such as the Flydigi
  * Vader 5 Pro in Xbox mode on the XREAL Aura puck) recover automatically even when Pocket XR's UI is closed or on
  * Android XR where [com.hayeco.flipspaces.GlassesReadyService] does not run.
+ *
+ * Android XR devices only ([com.hayeco.flipspaces.core.shell.HelperLaunch.CLASSIC_HID_ARGUMENT]): the recovery turns
+ * Bluetooth off and on, which on a phone would drop a watch or a ring each time a controller goes to sleep.
  */
 internal object HelperClassicHidWatch {
     private const val SHELL_PACKAGE = "com.android.shell"
@@ -29,6 +32,7 @@ internal object HelperClassicHidWatch {
     private const val STATE_ON = 12
     private const val STATE_BLE_ON = 15
     private const val POLL_MS = 1_500L
+    private const val ENABLE_TRIES = 4
     private const val PROFILE_CONN_DESCRIPTOR = "android.bluetooth.IBluetoothProfileServiceConnection"
     private const val TRANSACTION_ON_SERVICE_CONNECTED = 1
     private const val TRANSACTION_ON_SERVICE_DISCONNECTED = 2
@@ -141,18 +145,31 @@ internal object HelperClassicHidWatch {
             }
             Thread.sleep(350L)
 
-            var en = -1
-            for (attempt in 1..3) {
-                en = runCmd(arrayOf("cmd", "bluetooth_manager", "enable"), 5_000L)
-                if (en == 0) break
-                Thread.sleep(350L * attempt)
-            }
-            runCmd(arrayOf("cmd", "bluetooth_manager", "wait-for-state:STATE_ON"), 6_000L)
-            HelperLog.line("classic HID recovery (${decision.trigger}) done: disable=$dis enable=$en")
+            HelperLog.line("classic HID recovery (${decision.trigger}): disable=$dis")
         } catch (t: Throwable) {
             HelperLog.line("classic HID recovery failed: ${t.javaClass.simpleName}: ${t.message}")
         } finally {
+            enableAgain()
             reloading.set(false)
+        }
+    }
+
+    /** Bluetooth must not stay off, whatever went wrong above: enabled again until it says it is on. */
+    private fun enableAgain() {
+        for (attempt in 1..ENABLE_TRIES) {
+            val on = runCatching {
+                val en = runCmd(arrayOf("cmd", "bluetooth_manager", "enable"), 5_000L)
+                runCmd(arrayOf("cmd", "bluetooth_manager", "wait-for-state:STATE_ON"), 6_000L)
+                val state = ensureBtManager()?.let { managerState(it) }
+                HelperLog.line("classic HID recovery: enable=$en, Bluetooth state $state (try $attempt)")
+                state == STATE_ON
+            }.getOrElse {
+                HelperLog.line("classic HID recovery: enabling Bluetooth failed (try $attempt): ${it.javaClass.simpleName}: ${it.message}")
+                iBtMgr = null
+                false
+            }
+            if (on) return
+            runCatching { Thread.sleep(500L * attempt) }
         }
     }
 

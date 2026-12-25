@@ -24,7 +24,8 @@ import kotlin.system.exitProcess
  * shell user (uid 2000), like the Shizuku user service did. It hands its binder ([HelperService]) to Pocket XR through
  * [ShellHelperProvider], the way Shizuku hands its own over, then waits for calls until it is told to exit.
  *
- * Arguments: Pocket XR's package name, its uid (the only caller let in) and the versionCode it was started from.
+ * Arguments: Pocket XR's package name, its uid (the only caller let in), the versionCode it was started from and, on an
+ * Android XR device only, HelperLaunch.CLASSIC_HID_ARGUMENT ([HelperClassicHidWatch]).
  * Its lines go to stdout, which the start command sends to HelperLaunch.LOG_FILE, and are kept for
  * [IShellHelper.takeLogLines], so Pocket XR's own log (Send logs) has them.
  */
@@ -64,7 +65,7 @@ object HelperMain {
             HelperLog.line("helper exits: Pocket XR could not be reached")
             exitProcess(3)
         }
-        HelperClassicHidWatch.start()
+        if (com.hayeco.flipspaces.core.shell.HelperLaunch.CLASSIC_HID_ARGUMENT in args.drop(3)) HelperClassicHidWatch.start()
         Looper.loop()
     }
 }

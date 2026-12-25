@@ -35,6 +35,7 @@ object BluetoothHidWatch {
     private const val HID_HOST = 4
     private const val FOLLOW_UP_MS = 1_000L
     private const val FOLLOW_UP_TICKS = 6
+    private const val ENABLE_TRIES = 4
 
     private val started = AtomicBoolean(false)
     private val reloading = AtomicBoolean(false)
@@ -45,7 +46,9 @@ object BluetoothHidWatch {
 
     @Volatile private var followUp: ScheduledFuture<*>? = null
 
+    /** Android XR devices only: a phone's Bluetooth does not have the fault, and a reload would drop its watch or ring. */
     fun start(context: Context) {
+        if (!com.hayeco.flipspaces.XrHomeActivity.isAndroidXr(context)) return
         if (!started.compareAndSet(false, true)) return
         val app = context.applicationContext
         val filter = IntentFilter().apply {
@@ -175,13 +178,17 @@ object BluetoothHidWatch {
             Log.i(TAG, "Classic HID recovery (${decision.trigger}) for ${decision.address}: reloading HidHostService")
             val dis = ShizukuBridge.shell(listOf("cmd", "bluetooth_manager", "disable"), timeoutSeconds = 6)
             Thread.sleep(1_200L)
-            var en = ShizukuBridge.shell(listOf("cmd", "bluetooth_manager", "enable"), timeoutSeconds = 6)
-            if (en.exitCode != 0) {
-                Thread.sleep(500L)
-                en = ShizukuBridge.shell(listOf("cmd", "bluetooth_manager", "enable"), timeoutSeconds = 6)
+            // Bluetooth must not stay off: enabled again until it says it is on.
+            var tries = 0
+            var on = false
+            while (!on && tries < ENABLE_TRIES) {
+                Thread.sleep(500L * tries)
+                tries++
+                ShizukuBridge.shell(listOf("cmd", "bluetooth_manager", "enable"), timeoutSeconds = 6)
+                ShizukuBridge.shell(listOf("cmd", "bluetooth_manager", "wait-for-state:STATE_ON"), timeoutSeconds = 6)
+                on = app.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
             }
-            ShizukuBridge.shell(listOf("cmd", "bluetooth_manager", "wait-for-state:STATE_ON"), timeoutSeconds = 6)
-            Log.i(TAG, "Classic HID recovery (${decision.trigger}) finished: disable=${dis.exitCode} enable=${en.exitCode}")
+            Log.i(TAG, "Classic HID recovery (${decision.trigger}) finished: disable=${dis.exitCode}, Bluetooth on: $on after $tries tries")
             PhoneConnections.refresh(app)
         } catch (t: Throwable) {
             Log.w(TAG, "Classic HID recovery failed: ${t.javaClass.simpleName}: ${t.message}")

@@ -35,8 +35,12 @@ object HelperLaunch {
     /** Stops a helper an earlier start left running, by its process name. */
     fun stopCommand(): String = "${killOld()}; echo stopped"
 
-    fun command(apkPath: String, mainClass: String, packageName: String, appUid: Int, versionCode: Int): String {
-        val run = listOf(
+    /** The helper's last argument on an Android XR device: also recover Classic Bluetooth controllers there. */
+    const val CLASSIC_HID_ARGUMENT = "classic-hid"
+
+    /** [classicHid]: only an Android XR device's Bluetooth needs the recovery; on a phone it would drop other devices. */
+    fun command(apkPath: String, mainClass: String, packageName: String, appUid: Int, versionCode: Int, classicHid: Boolean = false): String {
+        val run = listOfNotNull(
             "app_process",
             "-Djava.class.path=${quote(apkPath)}",
             "/system/bin",
@@ -45,6 +49,7 @@ object HelperLaunch {
             quote(packageName),
             appUid.toString(),
             versionCode.toString(),
+            CLASSIC_HID_ARGUMENT.takeIf { classicHid },
         ).joinToString(" ")
         val io = "</dev/null >${LOG_FILE} 2>&1"
         return "${killOld()}; : >$LOG_FILE; " +
