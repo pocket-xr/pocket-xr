@@ -69,4 +69,11 @@
     <string name="helper_setup_button_notifications">Разрешить уведомления</string>
     <string name="helper_setup_pair_again">Подключить заново</string>
     <string name="helper_setup_next_notifications">Уведомления Pocket XR отключены. Код подключения вводится в уведомлении. Включите их и вернитесь сюда.</string>
+    <string name="helper_setup_xr_next_developer">Откроются сведения об устройстве. Нажмите «Номер сборки» 7 раз. Дальше Pocket XR продолжит сам.</string>
+    <string name="helper_setup_xr_next_pair_wireless_off">Откроется «Отладка по Wi-Fi». Включите её, нажмите на слова «Отладка по Wi-Fi», затем «Подключить устройство с помощью кода подключения». Не закрывайте настройки и введите код здесь.</string>
+    <string name="helper_setup_xr_next_pair">Откроется «Отладка по Wi-Fi». Нажмите на слова «Отладка по Wi-Fi», затем «Подключить устройство с помощью кода подключения». Не закрывайте настройки и введите код здесь.</string>
+    <string name="helper_setup_xr_wireless_off">Помощник не смог связаться с «Отладкой по Wi-Fi». Включите её при подключённом Wi-Fi, и помощник запустится сам.</string>
+    <string name="helper_setup_xr_after_restart">После перезагрузки помощник запустится сам, когда вы откроете Pocket XR, если включены Wi-Fi и «Отладка по Wi-Fi». Подключать заново не нужно.</string>
+    <string name="helper_setup_xr_code_waiting">В настройках нажмите «Подключить устройство с помощью кода подключения» и не закрывайте код.</string>
+    <string name="helper_setup_xr_code_ready">Введите 6 цифр из настроек и нажмите «Подключить по коду».</string>
 </resources>

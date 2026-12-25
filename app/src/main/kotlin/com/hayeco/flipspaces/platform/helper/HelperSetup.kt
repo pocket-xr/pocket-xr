@@ -89,8 +89,14 @@ object HelperSetup {
         Settings.Global.getInt(context.contentResolver, name, -1).takeIf { it >= 0 }?.let { it != 0 }
     }.getOrNull()
 
+    /**
+     * The code is typed on the setup screen instead of into a notification: on an Android XR device, where Settings opens
+     * beside Pocket XR and stays open while the code is typed. On a phone Settings closes its code when the user leaves.
+     */
+    fun codeInApp(context: Context): Boolean = com.hayeco.flipspaces.XrHomeActivity.isAndroidXr(context)
+
     /** The pairing code is typed into a notification, so it has to be allowed to show (Android 13 and up). */
-    fun needsNotifications(context: Context): Boolean =
+    fun needsNotifications(context: Context): Boolean = !codeInApp(context) &&
         Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
     /**
@@ -107,9 +113,9 @@ object HelperSetup {
 
     /**
      * The pairing notification cannot show: notifications refused or switched off for Pocket XR, or its pairing channel
-     * switched off. Then Wireless debugging would open and nothing would ask for the code.
+     * switched off. Then Wireless debugging would open and nothing would ask for the code. Never where [codeInApp].
      */
-    fun notificationsBlocked(context: Context): Boolean = runCatching {
+    fun notificationsBlocked(context: Context): Boolean = !codeInApp(context) && runCatching {
         val manager = context.getSystemService(NotificationManager::class.java)
         !manager.areNotificationsEnabled() ||
             manager.getNotificationChannel(AdbPairing.CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
@@ -127,6 +133,12 @@ object HelperSetup {
         // Without the notification the code cannot be typed: the setup screen asks for it first, then carries on.
         if (context !is Activity && needsNotificationsFor(step) && needsNotifications(app)) {
             Log.i(TAG, "setup: notifications are not allowed yet; the setup screen asks first")
+            openScreen(app, go = true)
+            return
+        }
+        // Where the code is typed on the setup screen, that screen has to be the one open (the tour, a banner).
+        if (step == HelperNextStep.Step.PAIR && codeInApp(app) && context !is ShellHelperActivity) {
+            Log.i(TAG, "setup: the setup screen asks for the code")
             openScreen(app, go = true)
             return
         }
@@ -219,7 +231,7 @@ object HelperSetup {
                     Log.w(TAG, "setup start failed (${problem ?: "no problem given"}): $fix")
                     main.post {
                         if (fix == HelperStartFix.WIRELESS_DEBUGGING) {
-                            toast(app, R.string.helper_setup_wireless_off)
+                            toast(app, if (codeInApp(app)) R.string.helper_setup_xr_wireless_off else R.string.helper_setup_wireless_off)
                             openWirelessDebugging(app)
                             if (retry) watch(app, ADB_WIFI_ENABLED) { start(app, bringBack = true, from = "Wireless debugging turned on", retry = false) }
                         } else {
@@ -288,16 +300,16 @@ object HelperSetup {
     }
 
     private fun hint(app: Context, step: HelperNextStep.Step, facts: HelperTour.Facts) {
-        hintText(HelperNextStep.hint(step, facts))?.let { toast(app, it) }
+        hintText(HelperNextStep.hint(step, facts), codeInApp(app))?.let { toast(app, it) }
     }
 
-    /** The words for [hint], shown on the setup screen and toasted as Settings opens. */
+    /** The words for [hint], shown on the setup screen and toasted as Settings opens. [xr]: on an Android XR device ([codeInApp]). */
     @StringRes
-    fun hintText(hint: HelperNextStep.Hint): Int? = when (hint) {
-        HelperNextStep.Hint.TAP_BUILD_NUMBER -> R.string.helper_setup_next_developer
+    fun hintText(hint: HelperNextStep.Hint, xr: Boolean): Int? = when (hint) {
+        HelperNextStep.Hint.TAP_BUILD_NUMBER -> if (xr) R.string.helper_setup_xr_next_developer else R.string.helper_setup_next_developer
         HelperNextStep.Hint.ALLOW_NOTIFICATIONS -> R.string.helper_setup_next_notifications
-        HelperNextStep.Hint.TURN_ON_WIRELESS_THEN_PAIR -> R.string.helper_setup_next_pair_wireless_off
-        HelperNextStep.Hint.PAIR_WITH_CODE -> R.string.helper_setup_next_pair
+        HelperNextStep.Hint.TURN_ON_WIRELESS_THEN_PAIR -> if (xr) R.string.helper_setup_xr_next_pair_wireless_off else R.string.helper_setup_next_pair_wireless_off
+        HelperNextStep.Hint.PAIR_WITH_CODE -> if (xr) R.string.helper_setup_xr_next_pair else R.string.helper_setup_next_pair
         HelperNextStep.Hint.TURN_ON_WIRELESS -> R.string.helper_setup_next_wireless
         HelperNextStep.Hint.NONE -> null
     }
@@ -360,13 +372,24 @@ object HelperSetup {
 
     /** The setup screen; with [go], it does the next step as soon as it opens. */
     fun openScreen(context: Context, go: Boolean) {
-        startOnPhone(context, Intent(context, ShellHelperActivity::class.java).putExtra(EXTRA_GO, go))
+        val intent = Intent(context, ShellHelperActivity::class.java).putExtra(EXTRA_GO, go)
+        // The code box is on the screen already open, so it carries on there instead of opening a second one.
+        if (codeInApp(context)) intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        startOnPhone(context, intent)
     }
 
-    /** On the phone's own screen: the tap may come from the trackpad on the cover screen or from the glasses. */
+    /**
+     * On the phone's own screen: the tap may come from the trackpad on the cover screen or from the glasses. On an
+     * Android XR device there is no phone screen to send it to: Android places it, Settings beside Pocket XR.
+     */
     private fun startOnPhone(context: Context, intent: Intent): Boolean = try {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle())
+        if (codeInApp(context)) {
+            if (intent.component == null) intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+            context.startActivity(intent)
+        } else {
+            context.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle())
+        }
         true
     } catch (e: Exception) {
         Log.w(TAG, "could not open ${intent.component?.shortClassName ?: intent.action}: ${e.javaClass.simpleName}: ${e.message}")

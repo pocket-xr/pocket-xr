@@ -13,13 +13,20 @@ import android.os.Looper
 import com.hayeco.flipspaces.Log
 import com.hayeco.flipspaces.R
 import com.hayeco.flipspaces.core.shell.PairingCode
+import com.hayeco.flipspaces.core.shell.PairingStep
 import io.github.muntashirakon.adb.android.AdbMdns
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Unreleased (built-in shell helper): pairing Pocket XR with the phone's Wireless debugging, the way Shizuku does it.
  * The user opens Wireless debugging and taps "Pair device with pairing code"; Pocket XR finds the pairing port by mDNS
  * (`_adb-tls-pairing._tcp`) and shows a notification with a reply box, so the 6-digit code can be typed without
  * leaving Settings (Android closes the pairing dialog when the user switches apps). Each step is one log line.
+ *
+ * On an Android XR device Settings opens beside Pocket XR, so the setup screen asks for the code itself ([step],
+ * [HelperSetup.codeInApp]; suggested by Jinx-IV); the notification still comes where it is allowed.
  */
 internal object AdbPairing {
     private const val TAG = "FlipSpaces/ShellHelper"
@@ -36,6 +43,10 @@ internal object AdbPairing {
     private val timeout = Runnable { appContext?.let { timedOut(it) } }
     @Volatile private var appContext: Context? = null
 
+    private val _step = MutableStateFlow(PairingStep.IDLE)
+    /** Where pairing is, for the setup screen's own code box. */
+    val step: StateFlow<PairingStep> = _step.asStateFlow()
+
     /** Starts looking for the pairing port, with a notification that says what to do. Main thread. */
     fun begin(context: Context) {
         val app = context.applicationContext
@@ -43,12 +54,14 @@ internal object AdbPairing {
         end(app, keepNotification = true)
         BuiltInShell.setProblem(null)
         port = -1
+        _step.value = PairingStep.SEARCHING
         Log.i(TAG, "pairing: looking for _adb-tls-pairing._tcp")
         notify(app, R.string.shell_helper_notif_searching_title, app.getString(R.string.shell_helper_notif_searching_text), reply = false, ongoing = true)
         val m = AdbMdns(app, AdbMdns.SERVICE_TYPE_TLS_PAIRING) { host, p ->
             Log.i(TAG, "pairing: mDNS ${host?.hostAddress}:$p")
             if (p > 0) {
                 port = p
+                if (!pairing) _step.value = PairingStep.READY_FOR_CODE
                 notify(app, R.string.shell_helper_notif_found_title, app.getString(R.string.shell_helper_notif_found_text), reply = true, ongoing = true)
             }
         }
@@ -63,6 +76,7 @@ internal object AdbPairing {
         val app = context.applicationContext
         val code = PairingCode.parse(input?.toString())
         if (code == null) {
+            if (port > 0 && !pairing) _step.value = PairingStep.NOT_A_CODE
             Log.i(TAG, "pairing: the reply was not a 6-digit code (${input?.length ?: 0} characters)")
             notify(app, R.string.shell_helper_notif_found_title, app.getString(R.string.shell_helper_notif_bad_code), reply = true, ongoing = true)
             done()
@@ -75,6 +89,7 @@ internal object AdbPairing {
             return
         }
         pairing = true
+        _step.value = PairingStep.PAIRING
         notify(app, R.string.shell_helper_notif_pairing, "", reply = false, ongoing = true)
         Thread({
             try {
@@ -82,6 +97,7 @@ internal object AdbPairing {
                 PocketAdbManager(app).pair("127.0.0.1", p, code)
                 Log.i(TAG, "pairing: paired")
                 BuiltInShell.setPaired(app, true)
+                _step.value = PairingStep.IDLE
                 main.post { end(app, keepNotification = true) }
                 notify(app, R.string.shell_helper_notif_paired_title, app.getString(R.string.helper_setup_notif_paired_text), reply = false, ongoing = false)
                 // Unreleased (built-in helper, stage 2): no separate Start tap; the helper starts and Pocket XR comes back.
@@ -90,6 +106,7 @@ internal object AdbPairing {
                 val why = "${e.javaClass.simpleName}: ${e.message}"
                 Log.w(TAG, "pairing failed: $why", e)
                 BuiltInShell.setProblem(why)
+                _step.value = PairingStep.READY_FOR_CODE
                 notify(app, R.string.shell_helper_notif_failed_title, why, reply = true, ongoing = true)
             } finally {
                 pairing = false
@@ -103,6 +120,7 @@ internal object AdbPairing {
         main.removeCallbacks(timeout)
         mdns?.let { m -> runCatching { m.stop() } }
         mdns = null
+        if (_step.value != PairingStep.TIMED_OUT) _step.value = PairingStep.IDLE
         if (!keepNotification) context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
     }
 
@@ -110,6 +128,7 @@ internal object AdbPairing {
         if (pairing) return
         Log.i(TAG, "pairing: stopped after ${TIMEOUT_MS / 60_000} minutes (pairing port ${if (port > 0) "found" else "never found"})")
         end(context, keepNotification = true)
+        _step.value = PairingStep.TIMED_OUT
         notify(context, R.string.shell_helper_notif_failed_title, context.getString(R.string.helper_setup_notif_timeout), reply = false, ongoing = false)
     }
 

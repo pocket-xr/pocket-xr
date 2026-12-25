@@ -69,4 +69,11 @@
     <string name="helper_setup_button_notifications">Benachrichtigungen erlauben</string>
     <string name="helper_setup_pair_again">Erneut koppeln</string>
     <string name="helper_setup_next_notifications">Die Benachrichtigungen von Pocket XR sind aus. Der Kopplungscode wird in eine Benachrichtigung eingegeben. Schalte sie ein und komm dann hierher zurück.</string>
+    <string name="helper_setup_xr_next_developer">Die Einstellungen öffnen sich bei den Geräteinformationen. Tippe siebenmal auf „Buildnummer“. Pocket XR macht danach von selbst weiter.</string>
+    <string name="helper_setup_xr_next_pair_wireless_off">Die Einstellungen öffnen sich bei „Wireless Debugging“. Schalte es ein, tippe auf die Worte „Wireless Debugging“ und dann auf „Gerät über einen Kopplungscode koppeln“. Lass die Einstellungen offen und gib den Code hier ein.</string>
+    <string name="helper_setup_xr_next_pair">Die Einstellungen öffnen sich bei „Wireless Debugging“. Tippe auf die Worte „Wireless Debugging“ und dann auf „Gerät über einen Kopplungscode koppeln“. Lass die Einstellungen offen und gib den Code hier ein.</string>
+    <string name="helper_setup_xr_wireless_off">Der Helfer hat „Wireless Debugging“ nicht erreicht. Schalte es bei verbundenem WLAN ein, dann startet der Helfer von selbst.</string>
+    <string name="helper_setup_xr_after_restart">Nach einem Neustart startet der Helfer von selbst, wenn du Pocket XR öffnest und WLAN und „Wireless Debugging“ an sind. Neu koppeln musst du nicht.</string>
+    <string name="helper_setup_xr_code_waiting">Tippe in den Einstellungen auf „Gerät über einen Kopplungscode koppeln“ und lass den Code offen.</string>
+    <string name="helper_setup_xr_code_ready">Gib die 6 Ziffern aus den Einstellungen ein und tippe dann auf „Mit Code koppeln“.</string>
 </resources>

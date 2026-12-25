@@ -13,6 +13,14 @@ import java.security.cert.X509Certificate
 import java.util.Date
 
 class BuiltInShellTest {
+    @Test fun theCodeIsSentOnlyWholeAndWhileSettingsShowsOne() {
+        assertTrue(PairingStep.READY_FOR_CODE.canSend("123456"))
+        assertTrue(PairingStep.NOT_A_CODE.canSend("123456"))
+        assertFalse(PairingStep.READY_FOR_CODE.canSend("12345"))
+        for (step in listOf(PairingStep.IDLE, PairingStep.SEARCHING, PairingStep.PAIRING, PairingStep.TIMED_OUT)) assertFalse(step.canSend("123456"))
+        assertEquals(listOf(PairingStep.IDLE, PairingStep.TIMED_OUT), PairingStep.entries.filterNot { it.asksForCode })
+    }
+
     @Test fun backendParse() {
         assertNull(ShellBackend.parse(null))
         assertNull(ShellBackend.parse("nonsense"))
@@ -85,6 +93,9 @@ class BuiltInShellTest {
         val cmd = HelperLaunch.command("/data/app/~~a+b==/com.x-1==/base.apk", "com.x.Main", "com.x", 10234, 299)
         assertTrue(cmd.contains("-Djava.class.path='/data/app/~~a+b==/com.x-1==/base.apk'"))
         assertTrue(cmd.contains("--nice-name=pocketxr_helper 'com.x.Main' 'com.x' 10234 299"))
+        // Only an Android XR device's helper is told to recover Classic Bluetooth controllers.
+        assertFalse(cmd.contains(HelperLaunch.CLASSIC_HID_ARGUMENT))
+        assertTrue(HelperLaunch.command("/a.apk", "com.x.Main", "com.x", 10234, 299, classicHid = true).contains("'com.x' 10234 299 classic-hid <"))
         assertTrue(cmd.contains("setsid app_process"))
         assertTrue(cmd.contains("nohup app_process"))
         assertTrue(cmd.contains(">/data/local/tmp/pocketxr-helper.log 2>&1"))

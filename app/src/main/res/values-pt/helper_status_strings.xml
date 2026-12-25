@@ -69,4 +69,11 @@
     <string name="helper_setup_button_notifications">Permitir notificações</string>
     <string name="helper_setup_pair_again">Sincronizar de novo</string>
     <string name="helper_setup_next_notifications">As notificações do Pocket XR estão desativadas. O código de sincronização escreve-se numa notificação. Ative-as e volte aqui.</string>
+    <string name="helper_setup_xr_next_developer">As Definições abrem nas informações do dispositivo. Toque 7 vezes em Número de compilação. O Pocket XR continua sozinho.</string>
+    <string name="helper_setup_xr_next_pair_wireless_off">As Definições abrem em Depuração sem fios. Ative-a, toque nas palavras Depuração sem fios e depois em \"Sincronizar dispositivo com código de sincronização\". Deixe as Definições abertas e escreva o código aqui.</string>
+    <string name="helper_setup_xr_next_pair">As Definições abrem em Depuração sem fios. Toque nas palavras Depuração sem fios e depois em \"Sincronizar dispositivo com código de sincronização\". Deixe as Definições abertas e escreva o código aqui.</string>
+    <string name="helper_setup_xr_wireless_off">O auxiliar não conseguiu chegar à Depuração sem fios. Ative-a, com o Wi-Fi ligado, e o auxiliar inicia sozinho.</string>
+    <string name="helper_setup_xr_after_restart">Depois de reiniciar, o auxiliar inicia sozinho ao abrir o Pocket XR, se o Wi-Fi e a Depuração sem fios estiverem ligados. Não precisa de sincronizar de novo.</string>
+    <string name="helper_setup_xr_code_waiting">Nas Definições, toque em \"Sincronizar dispositivo com código de sincronização\" e deixe o código visível.</string>
+    <string name="helper_setup_xr_code_ready">Escreva os 6 dígitos que as Definições mostram e depois toque em Sincronizar com código.</string>
 </resources>

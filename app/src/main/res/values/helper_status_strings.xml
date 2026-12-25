@@ -98,4 +98,12 @@
     <string name="helper_setup_button_notifications">Allow notifications</string>
     <string name="helper_setup_pair_again">Pair again</string>
     <string name="helper_setup_next_notifications">Pocket XR\'s notifications are off. The pairing code is typed into one, so turn them on, then come back here.</string>
+    <!-- The same steps on an Android XR device, where Settings opens beside Pocket XR and the code is typed on the setup screen. -->
+    <string name="helper_setup_xr_next_developer">Settings opens at its About page. Tap Build number 7 times. Pocket XR carries on by itself.</string>
+    <string name="helper_setup_xr_next_pair_wireless_off">Settings opens at Wireless debugging. Turn it on, tap the words Wireless debugging, then \"Pair device with pairing code\". Leave Settings open and type the code here.</string>
+    <string name="helper_setup_xr_next_pair">Settings opens at Wireless debugging. Tap the words Wireless debugging, then \"Pair device with pairing code\". Leave Settings open and type the code here.</string>
+    <string name="helper_setup_xr_wireless_off">The helper couldn\'t reach Wireless debugging. Turn it on, with Wi-Fi connected, and the helper starts by itself.</string>
+    <string name="helper_setup_xr_after_restart">After a restart the helper starts by itself when you open Pocket XR, if Wi-Fi and Wireless debugging are on. You don\'t need to pair again.</string>
+    <string name="helper_setup_xr_code_waiting">In Settings, tap \"Pair device with pairing code\" and leave the code showing.</string>
+    <string name="helper_setup_xr_code_ready">Type the 6 digits Settings shows, then tap Pair with code.</string>
 </resources>
