@@ -64,6 +64,7 @@ object HelperMain {
             HelperLog.line("helper exits: Pocket XR could not be reached")
             exitProcess(3)
         }
+        HelperClassicHidWatch.start()
         Looper.loop()
     }
 }

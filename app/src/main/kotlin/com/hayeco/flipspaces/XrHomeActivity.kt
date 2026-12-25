@@ -62,6 +62,12 @@ class XrHomeActivity : ComponentActivity() {
                 // Back from the wake relay's screen: read whether it is on again.
                 var relayOn by remember { mutableStateOf(com.hayeco.flipspaces.pcscreen.WakeRelayService.isOn(this)) }
                 LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { relayOn = com.hayeco.flipspaces.pcscreen.WakeRelayService.isOn(this) }
+                // Built-in Wireless-Debugging shell helper status on Android XR (used for Bluetooth Classic HID recovery).
+                var helperSub by remember { mutableStateOf(xrHelperStatusLabel(this)) }
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                    com.hayeco.flipspaces.platform.helper.BuiltInShell.refresh(this)
+                    helperSub = xrHelperStatusLabel(this)
+                }
                 // Mike, 29 Nov 2026 (the puck): the computers found nearby, here on the home, each one tap away.
                 var found by remember { mutableStateOf(emptyList<Pair<String, List<PcScreenFinder.Host>>>()) }
                 val finder = remember { PcScreenFinder(this) { found = PcScreenPick.byPc(it) } }
@@ -79,6 +85,8 @@ class XrHomeActivity : ComponentActivity() {
                     onOpenAll = { XrHost.openAll(slots).forEach { openPcScreen(it) } },
                     relayOn = relayOn,
                     onWakeRelay = { startActivity(Intent(this, com.hayeco.flipspaces.pcscreen.WakeRelayActivity::class.java)) },
+                    helperSub = helperSub,
+                    onHelper = { startActivity(Intent(this, com.hayeco.flipspaces.platform.helper.ShellHelperActivity::class.java)) },
                     onPcVr = { openPcVr() },
                     onGetMac = { openUrl(com.hayeco.flipspaces.core.XrTour.Computer.MAC.url) },
                     onGetWindows = { openUrl(com.hayeco.flipspaces.core.XrTour.Computer.WINDOWS.url) },
@@ -202,6 +210,18 @@ class XrHomeActivity : ComponentActivity() {
 
         /** What the app's icon opens here ([XrHost.home]). */
         fun home(context: Context): XrHost.Home = XrHost.home(isAndroidXr(context), phoneLayoutChosen(context))
+
+        internal fun xrHelperStatusLabel(context: Context): String {
+            if (!com.hayeco.flipspaces.platform.ShellAccess.builtIn(context)) {
+                return context.getString(R.string.home_shell_helper_shizuku)
+            }
+            return when (com.hayeco.flipspaces.platform.helper.BuiltInShell.helperStatus(context)) {
+                com.hayeco.flipspaces.core.shell.HelperStatus.RUNNING -> context.getString(R.string.home_shell_helper_running)
+                com.hayeco.flipspaces.core.shell.HelperStatus.STARTING -> context.getString(R.string.home_shell_helper_starting)
+                com.hayeco.flipspaces.core.shell.HelperStatus.STOPPED -> context.getString(R.string.home_shell_helper_stopped)
+                com.hayeco.flipspaces.core.shell.HelperStatus.NOT_PAIRED -> context.getString(R.string.home_shell_helper_not_set_up)
+            }
+        }
     }
 }
 
@@ -218,6 +238,8 @@ private fun XrHomeScreen(
     onOpenAll: () -> Unit,
     relayOn: Boolean,
     onWakeRelay: () -> Unit,
+    helperSub: String,
+    onHelper: () -> Unit,
     onPcVr: () -> Unit,
     onGetMac: () -> Unit,
     onGetWindows: () -> Unit,
@@ -276,6 +298,16 @@ private fun XrHomeScreen(
                         stringResource(if (relayOn) R.string.wake_relay_status_on else R.string.wake_relay_status_off) + " " + stringResource(R.string.wake_relay_why),
                         onClick = onWakeRelay,
                     )
+                }
+                if (androidXr) {
+                    row {
+                        NavRow(
+                            R.drawable.ic_set_helper,
+                            stringResource(R.string.shell_helper_title),
+                            helperSub,
+                            onClick = onHelper,
+                        )
+                    }
                 }
             }
         }
