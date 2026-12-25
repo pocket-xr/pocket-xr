@@ -220,6 +220,8 @@ class PanelInputTest {
         assertEquals(0L, events[0].delayMs)
         assertEquals(650L, events[1].delayMs)
         assertEquals(events[0].xs, events[1].xs)
+        // A PC screen right clicks after its own 800 ms hold, so a two finger tap has to hold longer there.
+        assertEquals(1_000L, m.map(SpaceAction.LongPress(1, 0.5f, 0.5f), 1280, 720, fullArea = true)[1].delayMs)
     }
 
     @Test

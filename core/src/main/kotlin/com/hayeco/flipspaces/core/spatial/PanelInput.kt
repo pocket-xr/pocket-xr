@@ -55,6 +55,8 @@ class PanelInputMapper(
     val pinchSpread: Float = 0.12f,
     /** How long a two finger tap holds its long press; Android's own timeout is 400 to 500 ms. */
     val longPressMs: Long = 650,
+    /** The same on a PC screen, whose own hold for a right click is 800 ms: longer than that, or it would click left. */
+    val pcScreenLongPressMs: Long = 1_000,
 ) {
     private var wheelX = 0f
     private var wheelY = 0f
@@ -74,7 +76,7 @@ class PanelInputMapper(
             val (x, y) = pixel(action.u, action.v, width, height)
             listOf(
                 PanelMotion(PanelMotion.ACTION_DOWN, listOf(x), listOf(y), PanelMotion.SOURCE_TOUCHSCREEN, startsGesture = true),
-                PanelMotion(PanelMotion.ACTION_UP, listOf(x), listOf(y), PanelMotion.SOURCE_TOUCHSCREEN, delayMs = longPressMs),
+                PanelMotion(PanelMotion.ACTION_UP, listOf(x), listOf(y), PanelMotion.SOURCE_TOUCHSCREEN, delayMs = if (fullArea) pcScreenLongPressMs else longPressMs),
             )
         }
         else -> emptyList()

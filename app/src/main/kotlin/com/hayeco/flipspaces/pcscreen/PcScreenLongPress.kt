@@ -44,6 +44,14 @@ internal class PcScreenLongPress(
     private var armed = false
     private var visualActive = false
 
+    /** The button of a click that is down on the computer until [CLICK_HOLD_MS] is over, and the task that lifts it. */
+    private var clickButton: Byte = 0
+    private var clickLift: Runnable? = null
+
+    /** A click is still held down on the computer: the pointer must not move now, or the click becomes a small drag. */
+    val isClicking: Boolean
+        get() = clickButton != 0.toByte()
+
     val isPending: Boolean
         get() = pending != null
 
@@ -109,10 +117,36 @@ internal class PcScreenLongPress(
         pending = null
         if (canceled) return true
         onPlaceCursor(p.picX, p.picY, p.picW, p.picH)
-        val button = if (triggerRightClick) rightButton else leftButton
-        onButton(pressAction, button)
-        onButton(releaseAction, button)
+        click(if (triggerRightClick) rightButton else leftButton)
         return true
+    }
+
+    /**
+     * Press now, release [CLICK_HOLD_MS] later: games and other programs that only look at the buttons once a frame
+     * miss a press and release that arrive together. Without a scheduler both go at once.
+     */
+    private fun click(button: Byte) {
+        finishClick()
+        onButton(pressAction, button)
+        val scheduler = scheduleDelayed
+        if (scheduler == null) {
+            onButton(releaseAction, button)
+            return
+        }
+        clickButton = button
+        val lift = Runnable { finishClick() }
+        clickLift = lift
+        scheduler(CLICK_HOLD_MS, lift)
+    }
+
+    /** Lifts a click's button now if it is still down: before the next press, and when the stream stops. */
+    fun finishClick() {
+        val button = clickButton
+        if (button == 0.toByte()) return
+        clickButton = 0
+        clickLift?.let { cancelDelayed?.invoke(it) }
+        clickLift = null
+        onButton(releaseAction, button)
     }
 
     /** Drops a pending press if the pointer lifted as a secondary pointer before becoming active. */
@@ -123,8 +157,9 @@ internal class PcScreenLongPress(
         return true
     }
 
-    /** Disarms any pending hold and hides the radial ring without emitting any button events. */
+    /** Disarms any pending hold and hides the radial ring. Clicks nothing, but lifts a click still held down. */
     fun cancel() {
+        finishClick()
         cancelTimerAndVisual()
         pending = null
     }
@@ -146,6 +181,9 @@ internal class PcScreenLongPress(
 
     companion object {
         const val HOLD_MS = 800L
+
+        /** How long a click's button stays down on the computer: several frames at 60 Hz, still a quick click. */
+        const val CLICK_HOLD_MS = 80L
         const val DEFAULT_SLOP_PX = 28f
         const val XR_SLOP_DP = 32f
         const val POST_ARM_SLOP_MULTIPLIER = 2.5f

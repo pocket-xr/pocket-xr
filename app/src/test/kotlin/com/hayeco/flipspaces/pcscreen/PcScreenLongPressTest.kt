@@ -55,6 +55,15 @@ class PcScreenLongPressTest {
             leftButton = MouseButtonPacket.BUTTON_LEFT,
             rightButton = MouseButtonPacket.BUTTON_RIGHT,
         )
+
+        /** The click's button is still down here; its lift is the task that waits now. */
+        fun liftClick() {
+            assertEquals(MouseButtonPacket.PRESS_EVENT, clicks.last().action)
+            assertTrue(helper.isClicking)
+            assertEquals(PcScreenLongPress.CLICK_HOLD_MS, scheduledDelay)
+            pendingTask!!.also { pendingTask = null }.run()
+            assertFalse(helper.isClicking)
+        }
     }
 
     private fun down(pointerId: Int = 3, x: Float = 400f, y: Float = 300f, timeMs: Long = 1000L) =
@@ -112,6 +121,7 @@ class PcScreenLongPressTest {
             h.visuals,
         )
         assertTrue(h.helper.onUp(eventTimeMs = 1900L, canceled = false))
+        h.liftClick()
         assertEquals(MotionEvent.INVALID_POINTER_ID, h.helper.pendingPointerId)
 
         assertEquals(listOf(true, false), h.armedStates)
@@ -143,6 +153,7 @@ class PcScreenLongPressTest {
         h.helper.onDown(down())
         h.pendingTask!!.run()
         assertTrue(h.helper.onUp(eventTimeMs = 1900L, canceled = false))
+        h.liftClick()
 
         assertTrue("Relative mouse mode (Linux/Moves/Precise) must not send absolute warp", h.positions.isEmpty())
         assertEquals(
@@ -160,6 +171,7 @@ class PcScreenLongPressTest {
         h.helper.onDown(down())
         val stale = h.pendingTask!!
         assertTrue(h.helper.onUp(eventTimeMs = 1120L, canceled = false))
+        h.liftClick()
         assertNull(h.pendingTask)
 
         stale.run()
@@ -292,5 +304,30 @@ class PcScreenLongPressTest {
         } finally {
             finger.recycle(); xrMouseSourceFinger.recycle(); btMouse.recycle(); relMouse.recycle(); rightBtn.recycle(); stylus.recycle()
         }
+    }
+
+    @Test
+    fun aClickIsLiftedOnceBeforeTheNextPressAndWhenTheStreamStops() {
+        val press = RecordedClick(MouseButtonPacket.PRESS_EVENT, MouseButtonPacket.BUTTON_LEFT)
+        val release = RecordedClick(MouseButtonPacket.RELEASE_EVENT, MouseButtonPacket.BUTTON_LEFT)
+        val h = Harness()
+        h.helper.onDown(down())
+        h.helper.onUp(eventTimeMs = 1050L, canceled = false)
+        val firstLift = h.pendingTask!!
+        assertEquals(listOf(press), h.clicks)
+
+        // The second tap of a quick double tap: the first click lifts before it, and its late lift does nothing.
+        h.helper.onDown(down(timeMs = 1080L))
+        assertEquals(listOf(press, release), h.clicks)
+        firstLift.run()
+        assertEquals(listOf(press, release), h.clicks)
+        h.helper.onUp(eventTimeMs = 1120L, canceled = false)
+        assertEquals(listOf(press, release, press), h.clicks)
+
+        // The stream stops ([PcScreenLongPress.cancel]) with the click still down: no button stays held on the computer.
+        h.helper.cancel()
+        assertEquals(listOf(press, release, press, release), h.clicks)
+        h.helper.cancel()
+        assertEquals(4, h.clicks.size)
     }
 }

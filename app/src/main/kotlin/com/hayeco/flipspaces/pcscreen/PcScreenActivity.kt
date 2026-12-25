@@ -1227,7 +1227,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         if (!streaming) return super.dispatchGenericMotionEvent(event)
         if (gamepad.motion(event)) return true
         when (event.actionMasked) {
-            MotionEvent.ACTION_HOVER_MOVE, MotionEvent.ACTION_HOVER_ENTER -> if (!longPress.isPending) position(event)
+            MotionEvent.ACTION_HOVER_MOVE, MotionEvent.ACTION_HOVER_ENTER -> if (!longPress.isPending && !longPress.isClicking) position(event)
             MotionEvent.ACTION_SCROLL -> {
                 val v = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
                 if (v != 0f) MoonBridge.sendMouseHighResScroll((v * 120).toInt().toShort())
@@ -1261,6 +1261,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
     }
 
     private fun mouseDown(event: MotionEvent) {
+        longPress.finishClick()
         releaseHeldButton()
         position(event)
         if (!PcScreenLongPress.shouldBypass(event)) {
