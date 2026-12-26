@@ -4,6 +4,7 @@
 <resources>
     <string name="find_space_ready">眼鏡已連線。</string>
     <string name="find_plug_in">插上眼鏡以啟動空間。</string>
+    <string name="find_phone_locked">手機已鎖定。</string>
     <string name="find_open_space_description">在眼鏡上開啟空間</string>
     <string name="find_wallpaper_description">桌布：選擇視窗後面的景色</string>
     <string name="find_wallpaper_detail">夜空、黃昏、極光、工作室或你自己的圖片，放在視窗後面</string>

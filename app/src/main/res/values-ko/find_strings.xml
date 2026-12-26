@@ -4,6 +4,7 @@
 <resources>
     <string name="find_space_ready">글래스가 연결되었습니다.</string>
     <string name="find_plug_in">스페이스를 시작하려면 글래스를 연결하세요.</string>
+    <string name="find_phone_locked">휴대전화가 잠겨 있습니다.</string>
     <string name="find_open_space_description">글래스에서 스페이스 열기</string>
     <string name="find_wallpaper_description">배경: 창 뒤에 보일 것을 고르세요</string>
     <string name="find_wallpaper_detail">밤하늘, 해질녘, 오로라, 스튜디오 또는 내 사진을 창 뒤에</string>

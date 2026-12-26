@@ -114,6 +114,7 @@ object GlassesAutoOpen {
             // 0.5.14: the panel service is bound as soon as a display appears, so
             // the Space's start with launch bounds and its task hold do not wait 2 to 3 s for it.
             connectPanelServiceEarly("display $displayId added")
+            com.hayeco.flipspaces.platform.helper.HelperAutoStart.wanted("display $displayId added")
             schedule()
         }
 
@@ -151,6 +152,7 @@ object GlassesAutoOpen {
                 spaceUpWhenShizukuLost = glasses != null && SpaceActivity.runningOn(glasses) != null
                 Log.i(TAG, "${shellName(backend)} stopped; " + if (spaceUpWhenShizukuLost) "the Space stays up on display $glasses with placeholders" else "no Space up on the glasses")
                 refreshBanner("${shellName(backend)} stopped")
+                if (backend == com.hayeco.flipspaces.core.shell.ShellBackend.BUILT_IN) com.hayeco.flipspaces.platform.helper.HelperAutoStart.lost()
             }
         }
 
@@ -158,6 +160,7 @@ object GlassesAutoOpen {
             main.post {
                 if (backend != com.hayeco.flipspaces.platform.ShellAccess.backend()) return@post
                 Log.i(TAG, "${shellName(backend)} is back; checking the glasses again")
+                if (backend == com.hayeco.flipspaces.core.shell.ShellBackend.BUILT_IN) com.hayeco.flipspaces.platform.helper.HelperAutoStart.back()
                 appContext?.let { com.hayeco.flipspaces.spatial.PlainDisplaySession.restoreLeftOver(it) }
                 serviceBack("${shellName(backend)} is back")
                 refreshBanner("${shellName(backend)} is back")
@@ -186,6 +189,7 @@ object GlassesAutoOpen {
         monitor = DisplayMonitor(app)
         app.getSystemService(DisplayManager::class.java).registerDisplayListener(listener, main)
         com.hayeco.flipspaces.platform.ShellAccess.addListener(shellListener)
+        com.hayeco.flipspaces.platform.helper.HelperAutoStart.start(app)
         runCatching { Shizuku.addRequestPermissionResultListener(permissionResult) }
         PanelHost.onReady += { serviceBack("the panel service is Ready") }
         // 0.5.17 cover screen: the fold watcher, which puts the trackpad on the screen in use.
@@ -200,6 +204,7 @@ object GlassesAutoOpen {
         // 1.1.0: finds an add-on installed since the process started.
         com.hayeco.flipspaces.platform.AddonLink.connect(activity)
         start(activity)
+        com.hayeco.flipspaces.platform.helper.HelperAutoStart.wanted("${activity.javaClass.simpleName} opened")
         schedule()
     }
 

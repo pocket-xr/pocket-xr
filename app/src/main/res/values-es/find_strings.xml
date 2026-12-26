@@ -4,6 +4,7 @@
 <resources>
     <string name="find_space_ready">Tus gafas están conectadas.</string>
     <string name="find_plug_in">Conecta tus gafas para iniciar el Espacio.</string>
+    <string name="find_phone_locked">Tu teléfono está bloqueado.</string>
     <string name="find_open_space_description">Abrir el Espacio en tus gafas</string>
     <string name="find_wallpaper_description">Fondo: elige qué hay detrás de tus ventanas</string>
     <string name="find_wallpaper_detail">Cielo nocturno, atardecer, aurora, estudio o tu propia imagen detrás de tus ventanas</string>

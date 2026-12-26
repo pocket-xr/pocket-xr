@@ -47,4 +47,13 @@ class FindSpaceWallpaper175Test {
         // On Android XR the system owns the glasses' display.
         assertEquals(SpacePrompt.NONE, SpacePrompt.of(cover = false, spaceActive = false, glassesConnected = false, systemOwnsGlasses = true))
     }
+
+    /** Vlad, 25 Dec 2026: the trackpad over the lock screen never said the phone was locked. */
+    @Test
+    fun aLockedPhoneIsSaidFirst() {
+        assertEquals(SpacePrompt.PHONE_LOCKED, SpacePrompt.of(cover = false, spaceActive = false, glassesConnected = true, phoneLocked = true))
+        assertEquals(SpacePrompt.PHONE_LOCKED, SpacePrompt.of(cover = false, spaceActive = true, glassesConnected = true, phoneLocked = true))
+        assertEquals(SpacePrompt.PHONE_LOCKED, SpacePrompt.of(cover = false, spaceActive = false, glassesConnected = false, phoneLocked = true))
+        assertEquals("no room on the cover", SpacePrompt.NONE, SpacePrompt.of(cover = true, spaceActive = false, glassesConnected = true, phoneLocked = true))
+    }
 }

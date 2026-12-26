@@ -1001,6 +1001,9 @@ class SpaceActivity : Activity() {
     /** Unreleased: the Space draws and tracks the head ([startSpace], [stopSpace]). */
     private var spaceRuns = false
 
+    /** Unreleased: the Space draws now, so it needs the shell helper even with the phone locked. */
+    val running: Boolean get() = spaceRuns
+
     /** Unreleased: a presented Space with another app over it on the phone stops and starts with the phone's screen. */
     private val screenWatch = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: Intent) =
@@ -1044,6 +1047,7 @@ class SpaceActivity : Activity() {
 
     private fun startSpace() {
         spaceRuns = true
+        com.hayeco.flipspaces.platform.helper.HelperAutoStart.spaceStarted()
         presentation?.let { runCatching { it.show() } }
         view.onResume()
         // 0.5.13: the display delay saved for these glasses (EDID name and product id).

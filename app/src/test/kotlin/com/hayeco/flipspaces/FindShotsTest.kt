@@ -94,6 +94,7 @@ class FindShotsTest {
         val waiting = mapOf<String, Any?>("glassesConnected" to true, "spacePrompt" to SpacePrompt.OPEN, "glassesCheckAvailable" to true)
         trackpad("find-trackpad-open-space", waiting)
         trackpad("find-trackpad-plug-in", mapOf("spacePrompt" to SpacePrompt.PLUG_IN))
+        trackpad("find-trackpad-phone-locked", mapOf("spaceActive" to true, "glassesConnected" to true, "spacePrompt" to SpacePrompt.PHONE_LOCKED))
         menu("find-menu-open-space", waiting)
         menu(
             "find-menu-session",

@@ -4,6 +4,7 @@
 <resources>
     <string name="find_space_ready">Deine Brille ist verbunden.</string>
     <string name="find_plug_in">Schließ deine Brille an, um den Space zu starten.</string>
+    <string name="find_phone_locked">Dein Handy ist gesperrt.</string>
     <string name="find_open_space_description">Space auf der Brille öffnen</string>
     <string name="find_wallpaper_description">Hintergrund: wähle, was hinter deinen Fenstern ist</string>
     <string name="find_wallpaper_detail">Nachthimmel, Abenddämmerung, Polarlicht, Studio oder dein eigenes Bild hinter deinen Fenstern</string>

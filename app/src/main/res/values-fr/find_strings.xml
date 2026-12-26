@@ -4,6 +4,7 @@
 <resources>
     <string name="find_space_ready">Vos lunettes sont connectées.</string>
     <string name="find_plug_in">Branchez vos lunettes pour lancer l\'Espace.</string>
+    <string name="find_phone_locked">Votre téléphone est verrouillé.</string>
     <string name="find_open_space_description">Ouvrir l\'Espace sur vos lunettes</string>
     <string name="find_wallpaper_description">Fond : choisissez ce qu\'il y a derrière vos fenêtres</string>
     <string name="find_wallpaper_detail">Ciel nocturne, crépuscule, aurore boréale, studio ou votre propre image derrière vos fenêtres</string>

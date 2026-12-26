@@ -578,6 +578,10 @@ open class TrackpadActivity : Activity(), PadHost {
         // offers to start it at one tap (HelperFix.start, via the banner's fix). Not set up: no note, as with Shizuku.
         if (com.hayeco.flipspaces.platform.ShellAccess.builtIn(this)) {
             if (status != com.hayeco.flipspaces.core.ShizukuStatus.NOT_RUNNING) return
+            // Unreleased: it starts by itself where it can, so nothing is asked until that has failed ([helperAsked]).
+            if (com.hayeco.flipspaces.platform.helper.HelperAutoStart.pending ||
+                com.hayeco.flipspaces.platform.helper.BuiltInShell.helperStatus(this) == com.hayeco.flipspaces.core.shell.HelperStatus.STARTING
+            ) return
             Log.i(TAG, "Pocket XR's helper is paired but not running: the trackpad offers to start it")
             screen.showAction(getString(R.string.pad_shizuku_start_helper), getString(R.string.pad_shizuku_start_action_helper)) {
                 Log.i(TAG, "Pocket XR's helper started from the trackpad's note")
@@ -595,6 +599,10 @@ open class TrackpadActivity : Activity(), PadHost {
 
     /** Unreleased: this spell of missing USB access was offered here; the note comes back when the trackpad does. */
     private var usbOffered = false
+
+    /** Unreleased: the last [com.hayeco.flipspaces.platform.helper.HelperAutoStart.asked] this trackpad offered Start helper for. */
+    private var helperAsked = com.hayeco.flipspaces.platform.helper.HelperAutoStart.asked
+
     private var usbOfferFromMs = 0L
 
     /**
@@ -987,6 +995,13 @@ open class TrackpadActivity : Activity(), PadHost {
                 pointerCard.refresh()
             }
             checkGlassesSetup(now)
+            // Unreleased (a tester's logs): the helper stopped with the trackpad open and could not be started again: offered here too.
+            com.hayeco.flipspaces.platform.helper.HelperAutoStart.asked.let { a ->
+                if (a != helperAsked) {
+                    helperAsked = a
+                    offerShizuku()
+                }
+            }
             // 1.6.75: glasses plugged in or out while the trackpad is open, once a second.
             if (now - promptCheckedMs >= 1_000L) refreshSpacePrompt()
         }
@@ -1568,7 +1583,7 @@ open class TrackpadActivity : Activity(), PadHost {
     override fun glassesConnected(): Boolean = glassesSeen != null && !androidXr
 
     override fun spacePrompt(): com.hayeco.flipspaces.core.pointer.SpacePrompt =
-        com.hayeco.flipspaces.core.pointer.SpacePrompt.of(cover, SpaceSession.active, glassesSeen != null, androidXr)
+        com.hayeco.flipspaces.core.pointer.SpacePrompt.of(cover, SpaceSession.active, glassesSeen != null, androidXr, phoneLocked())
 
     /** The line for something that needs the Space: to plug the glasses in first when they are not, else to open it. */
     private fun spaceFirstLine(): String =
@@ -2337,6 +2352,7 @@ open class TrackpadActivity : Activity(), PadHost {
         keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
             override fun onDismissSucceeded() {
                 Log.i(TAG, "keyguard dismissed from the trackpad")
+                runOnUiThread { refreshSpacePrompt() }
             }
 
             override fun onDismissCancelled() {

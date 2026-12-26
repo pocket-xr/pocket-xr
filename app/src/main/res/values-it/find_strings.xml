@@ -4,6 +4,7 @@
 <resources>
     <string name="find_space_ready">I tuoi occhiali sono collegati.</string>
     <string name="find_plug_in">Collega gli occhiali per avviare lo Spazio.</string>
+    <string name="find_phone_locked">Il telefono è bloccato.</string>
     <string name="find_open_space_description">Apri lo Spazio sugli occhiali</string>
     <string name="find_wallpaper_description">Sfondo: scegli cosa c\'è dietro le tue finestre</string>
     <string name="find_wallpaper_detail">Cielo notturno, crepuscolo, aurora, studio o la tua immagine dietro le finestre</string>

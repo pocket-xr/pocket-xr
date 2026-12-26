@@ -49,6 +49,7 @@ object BuiltInShell : ShellAccess {
     private const val TAG = "FlipSpaces/ShellHelper"
     private const val PREFS = "shell_helper"
     private const val KEY_PAIRED = "paired"
+    private const val KEY_STOPPED = "stopped_by_user"
     private const val DISCOVER_MS = 10_000L
     private const val COMMAND_MS = 15_000L
     private const val ANSWER_MS = 10_000L
@@ -84,6 +85,13 @@ object BuiltInShell : ShellAccess {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PAIRED, paired).apply()
         refresh(context)
     }
+
+    /** Unreleased: Stop was pressed and the helper was not started by hand since ([HelperAutoStart] leaves it alone). */
+    fun stoppedByUser(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_STOPPED, false)
+
+    private fun setStoppedByUser(context: Context, stopped: Boolean) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_STOPPED, stopped).apply()
 
     internal fun setProblem(text: String?) {
         _problem.value = text
@@ -174,16 +182,20 @@ object BuiltInShell : ShellAccess {
         return "ok"
     }
 
-    /** Starts the helper over Wireless debugging, off the main thread. */
-    fun start(context: Context) {
+    /**
+     * Starts the helper over Wireless debugging, off the main thread. [automatic]: by [HelperAutoStart], not by a tap.
+     * [done] hears whether it runs, on the helper's thread; not called when a start was already under way.
+     */
+    fun start(context: Context, automatic: Boolean = false, done: ((Boolean) -> Unit)? = null) {
         val app = context.applicationContext
         if (starting) return
         starting = true
+        if (!automatic) setStoppedByUser(app, false)
         setProblem(null)
         refresh(app)
         work.execute {
             try {
-                startNow(app)
+                startNow(app, automatic)
             } catch (e: Exception) {
                 val why = "${e.javaClass.simpleName}: ${e.message}"
                 Log.w(TAG, "start failed: $why", e)
@@ -191,11 +203,12 @@ object BuiltInShell : ShellAccess {
             } finally {
                 starting = false
                 refresh(app)
+                done?.invoke(alive())
             }
         }
     }
 
-    private fun startNow(context: Context) {
+    private fun startNow(context: Context, automatic: Boolean) {
         Log.i(TAG, "start: Android ${Build.VERSION.SDK_INT}, ${Build.MANUFACTURER} ${Build.MODEL}")
         if (alive()) {
             Log.i(TAG, "start: the helper is already running")
@@ -210,6 +223,9 @@ object BuiltInShell : ShellAccess {
             val connected = try {
                 adb.connect("127.0.0.1", port)
             } catch (e: AdbPairingRequiredException) {
+                // A start by itself comes right after Android restarted its debugging service, which may not have its keys
+                // back yet: that must not cost the user the pairing. It is tried again, and a tap still finds out for real.
+                if (automatic) throw IllegalStateException("Wireless debugging refused Pocket XR's key", e)
                 setPaired(context, false)
                 throw IllegalStateException("Wireless debugging does not know Pocket XR's key any more. Pair again.", e)
             }
@@ -241,6 +257,7 @@ object BuiltInShell : ShellAccess {
     /** Ends the helper. */
     fun stop(context: Context) {
         val h = helper ?: return
+        setStoppedByUser(context.applicationContext, true)
         work.execute {
             pullLog()
             runCatching { h.exit() }.onFailure { Log.w(TAG, "stop: ${it.javaClass.simpleName}: ${it.message}") }
