@@ -4,6 +4,7 @@
 <resources>
     <string name="find_space_ready">グラスが接続されています。</string>
     <string name="find_plug_in">グラスを接続してスペースを始めましょう。</string>
+    <string name="find_phone_locked">スマホはロックされています。</string>
     <string name="find_open_space_description">グラスでスペースを開く</string>
     <string name="find_wallpaper_description">壁紙：ウィンドウの背景を選ぶ</string>
     <string name="find_wallpaper_detail">夜空、夕暮れ、オーロラ、スタジオ、または自分の画像をウィンドウの背景に</string>

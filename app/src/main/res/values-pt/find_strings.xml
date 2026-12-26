@@ -4,6 +4,7 @@
 <resources>
     <string name="find_space_ready">Os seus óculos estão ligados.</string>
     <string name="find_plug_in">Ligue os seus óculos para iniciar o Espaço.</string>
+    <string name="find_phone_locked">Seu celular está bloqueado.</string>
     <string name="find_open_space_description">Abrir o Espaço nos seus óculos</string>
     <string name="find_wallpaper_description">Fundo: escolha o que fica atrás das suas janelas</string>
     <string name="find_wallpaper_detail">Céu noturno, crepúsculo, aurora, estúdio ou a sua própria imagem atrás das janelas</string>

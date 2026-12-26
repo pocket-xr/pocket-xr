@@ -4,6 +4,7 @@
 <resources>
     <string name="find_space_ready">Your glasses are connected.</string>
     <string name="find_plug_in">Plug in your glasses to start the Space.</string>
+    <string name="find_phone_locked">Your phone is locked.</string>
     <string name="find_open_space_description">Open the Space on your glasses</string>
     <string name="find_wallpaper_description">Wallpaper: choose what is behind your windows</string>
     <string name="find_wallpaper_detail">Night sky, dusk, aurora, studio or your own picture behind your windows</string>

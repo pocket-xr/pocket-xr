@@ -1394,7 +1394,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         pressMotion(this)
         setPadding(context.dp(16f), 0, context.dp(16f), 0)
         tag = SPACE_PROMPT_OPEN
-        setOnClickListener { host.openSpace() }
+        setOnClickListener { if (shownPrompt == com.hayeco.flipspaces.core.pointer.SpacePrompt.PHONE_LOCKED) host.unlockPhone() else host.openSpace() }
     }
     private val spaceBanner = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -1413,16 +1413,20 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         val p = if (cover) com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE else host.spacePrompt()
         if (p == shownPrompt && (spaceBanner.visibility == View.VISIBLE) == (p != com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE)) return
         shownPrompt = p
-        val open = p == com.hayeco.flipspaces.core.pointer.SpacePrompt.OPEN
+        val locked = p == com.hayeco.flipspaces.core.pointer.SpacePrompt.PHONE_LOCKED
+        val button = locked || p == com.hayeco.flipspaces.core.pointer.SpacePrompt.OPEN
         spaceText.text = when (p) {
             com.hayeco.flipspaces.core.pointer.SpacePrompt.OPEN -> context.getString(R.string.find_space_ready)
             com.hayeco.flipspaces.core.pointer.SpacePrompt.PLUG_IN -> context.getString(R.string.find_plug_in)
+            com.hayeco.flipspaces.core.pointer.SpacePrompt.PHONE_LOCKED -> context.getString(R.string.find_phone_locked)
             com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE -> ""
         }
-        spaceOpen.visibility = if (open) View.VISIBLE else View.GONE
+        spaceOpen.text = context.getString(if (locked) R.string.pad_unlock_phone else R.string.home_open_space)
+        spaceIcon.setImageResource(if (locked) R.drawable.ic_unlock_icon else R.drawable.ic_open_space)
+        spaceOpen.visibility = if (button) View.VISIBLE else View.GONE
         // The accent's light only when there is something to tap, so the button is what the eye lands on.
-        (spaceBanner.background as? GlassDrawable)?.asks = open
-        spaceIcon.alpha = if (open) 1f else 0.7f
+        (spaceBanner.background as? GlassDrawable)?.asks = button
+        spaceIcon.alpha = if (button) 1f else 0.7f
         spaceBanner.visibility = if (p != com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE) View.VISIBLE else View.GONE
         if (drawer.visibility == View.VISIBLE) buildDrawer()
         requestLayout()

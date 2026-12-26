@@ -69,6 +69,16 @@ class FindSpaceWallpaper175Test {
     }
 
     @Test
+    fun overTheLockScreenTheButtonUnlocksThePhone() {
+        val s = screen(mapOf("spaceActive" to true, "spacePrompt" to SpacePrompt.PHONE_LOCKED))
+        assertEquals(SpacePrompt.PHONE_LOCKED, s.spacePromptShown)
+        assertEquals(app.getString(R.string.pad_unlock_phone), s.findViewWithTag<android.widget.TextView>(PadScreen.SPACE_PROMPT_OPEN).text.toString())
+        s.pressOpenSpace()
+        assertTrue("unlockPhone" in calls)
+        assertTrue("openSpace" !in calls)
+    }
+
+    @Test
     fun withoutGlassesItSaysToPlugThemIn() {
         val s = screen(mapOf("spacePrompt" to SpacePrompt.PLUG_IN))
         assertEquals(SpacePrompt.PLUG_IN, s.spacePromptShown)
