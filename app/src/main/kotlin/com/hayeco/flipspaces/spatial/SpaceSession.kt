@@ -307,6 +307,9 @@ object SpaceSession {
     /** When the camera frame behind [hands] was taken, uptime ms. */
     @Volatile var handsCapturedAtMs: Long = 0L
 
+    /** Unreleased: the hand model runs on the CPU, where sightings are slower and less even. */
+    @Volatile var handsOnCpu: Boolean = false
+
     /** The last drawn frame's aim helper, null while no Space is drawing. */
     @Volatile var aim: SpaceAim? = null
         internal set

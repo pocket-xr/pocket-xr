@@ -2,6 +2,15 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+- **The hand cursor should move more evenly on a hot phone.** When a phone gets hot Pocket XR moves hand tracking from its
+  graphics chip to its processor, and a moving hand's cursor then followed in uneven steps. It now looks for a second hand
+  only once a second there while it follows the first, and evens out pictures that arrive late. So a second hand can take
+  about a second to appear on a hot phone. Nothing changes while hand tracking runs on the graphics chip. For John Davis,
+  whose hands were a little jittery on a Galaxy S20 FE 5G. Heat is the likely cause there but not proven. Not tried on
+  glasses yet.
+
 ## 1.9.2: Hold to right click a PC screen, and hand tracking on Android 11
 
 - **Pinch and hold for a right click on a PC screen.** Hold a pinch or a finger still on a PC screen for 0.8 seconds. A

@@ -7439,6 +7439,7 @@ internal class DirectAimSmoother {
         glide.glideShare = t.glideShare
         glide.maxGlideMs = t.maxGlideMs
         glide.staleMs = t.staleMs
+        glide.evenArrivals = SpaceSession.handsOnCpu
         if (glide.isNew(sampleMs)) {
             val a = com.hayeco.flipspaces.core.spatial.Angles.of(room)
             val scale = if (closing) t.pinchDamp else 1f
