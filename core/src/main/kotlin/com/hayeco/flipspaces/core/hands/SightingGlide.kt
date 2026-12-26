@@ -20,6 +20,11 @@ import kotlin.math.exp
  * the still frames during movement from 32 % to 14 % and the frame to frame jerk by 42 %, for about 10 ms more lag; a
  * still hand spread the same.
  *
+ * Unreleased, [evenArrivals] (John Davis, Galaxy S20 FE, hands "a little jittery"): on a hot phone the sightings also
+ * come unevenly late (p50 about 110 ms from the camera, p90 170, worst 300). Carried on from its arrival, a late sighting
+ * pulled a moving hand's cursor back and an early one pushed it on. With this the hand is carried on from when it was
+ * seen, less the usual lateness, and for up to two intervals, so a late sighting lands where the cursor already is.
+ *
  * [stale] counts from when a sighting arrived, not when the camera took it: on a slow phone a picture is often 150 to
  * 260 ms old by the time its landmarks arrive, and the age at capture dropped the hand between nearly every sighting.
  */
@@ -32,6 +37,8 @@ class SightingGlide(
     val velocityWeight: Float = 0.3f,
     /** A hand whose last sighting arrived longer ago than this is gone. */
     @Volatile var staleMs: Long = 250L,
+    /** Unreleased: carry on from the camera's time, not the arrival; for the slow, uneven sightings of the CPU's hand model. */
+    @Volatile var evenArrivals: Boolean = false,
 ) {
     private val last = FloatArray(dims)
     private val velocity = FloatArray(dims)
@@ -43,6 +50,9 @@ class SightingGlide(
     private var sampleMs = 0L
     private var arrivedMs = 0L
     private var lastFrameMs = 0L
+
+    /** How long after the camera sightings arrive, smoothed (ms). */
+    private var lateMs = 0f
 
     /** The time between sightings, smoothed (ms); 0 until two have come. */
     var intervalMs = 0f
@@ -73,6 +83,8 @@ class SightingGlide(
                 hasVelocity = false
             }
         }
+        val late = (nowMs - sampleMs).toFloat()
+        lateMs = if (hasSample) lateMs + LATE_WEIGHT * (late - lateMs) else late
         values.copyInto(last, 0, 0, dims)
         this.sampleMs = sampleMs
         arrivedMs = nowMs
@@ -90,7 +102,11 @@ class SightingGlide(
     /** Where to draw the hand at display time [nowMs], into [out] (also returned). Call after a first [sample]. */
     fun frame(nowMs: Long, out: FloatArray = FloatArray(dims)): FloatArray {
         check(hasSample) { "No sighting yet" }
-        val ahead = if (carrying && hasVelocity) (nowMs - arrivedMs).toFloat().coerceIn(0f, intervalMs) else 0f
+        val ahead = when {
+            !carrying || !hasVelocity -> 0f
+            evenArrivals -> ((nowMs - sampleMs).toFloat() - lateMs).coerceIn(-intervalMs, EVEN_CARRY * intervalMs)
+            else -> (nowMs - arrivedMs).toFloat().coerceIn(0f, intervalMs)
+        }
         if (!hasShown) {
             for (i in 0 until dims) shown[i] = last[i] + velocity[i] * ahead
             hasShown = true
@@ -117,5 +133,8 @@ class SightingGlide(
         /** Sightings further apart than this carry no velocity (the hand may have gone and come back). */
         const val MAX_GAP_MS = 300f
         const val INTERVAL_WEIGHT = 0.3f
+        const val LATE_WEIGHT = 0.1f
+        /** [evenArrivals] carries a hand on for at most this many intervals. */
+        const val EVEN_CARRY = 2f
     }
 }

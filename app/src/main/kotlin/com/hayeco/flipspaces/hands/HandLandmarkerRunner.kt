@@ -181,6 +181,12 @@ class HandLandmarkerRunner(
         landmarker = built.follower
         searcher = built.searcher
         delegate = built.delegate
+        paceSearch(built.delegate)
+    }
+
+    /** Unreleased: on the CPU the second hand is looked for by time ([PalmSearch.slowSearchMs]). */
+    private fun paceSearch(on: String) = synchronized(palmSearch) {
+        palmSearch.slowSearchMs = if (on == "GPU") 0L else PalmSearch.CPU_SEARCH_MS
     }
 
     /** 0.5.8: the two hand landmarker on [delegate]; null (one hand only) if MediaPipe cannot build it. */
@@ -226,6 +232,7 @@ class HandLandmarkerRunner(
         searcher = built.searcher
         delegate = built.delegate
         synchronized(palmSearch) { palmSearch.reset() }
+        paceSearch(built.delegate)
         // 0.5.42 (vc55 to vc61: on the CPU the hand model's "inference" read 90 to 140 ms, two frames in flight, so each
         // frame waited behind the other's work; the Space misses 17 to 46 % of its frames with the model on the GPU and a
         // hand up, so the CPU is where it runs then): one frame at a time on the CPU, so a frame's wait is only its own
@@ -458,7 +465,7 @@ class HandLandmarkerRunner(
         // 0.5.24: the idle palm search on the CPU landmarker, when asked for and built.
         val cpu = if (idleOnCpu) idleCpu else null
         val two = searcher
-        val use = if (two == null || cpu != null) PalmSearch.Use.ONE else synchronized(palmSearch) { palmSearch.next() }
+        val use = if (two == null || cpu != null) PalmSearch.Use.ONE else synchronized(palmSearch) { palmSearch.next(SystemClock.uptimeMillis()) }
         table.add(ts, InFlight(capturedAtMs, SystemClock.uptimeMillis(), decodeMs, window, cpu == null && delegate == "GPU", use, idle = cpu != null))
         try {
             (cpu ?: if (use == PalmSearch.Use.TWO && two != null) two else landmarker).detectAsync(BitmapImageBuilder(square).build(), ts)
@@ -611,7 +618,7 @@ class HandLandmarkerRunner(
         if (meta != null && searcher != null && !meta.idle) {
             searchOnly = !synchronized(palmSearch) { palmSearch.feedsHands(meta.use, hands.size) }
             val changed = synchronized(palmSearch) { palmSearch.result(meta.use, hands.size) }
-            if (changed) Log.i(TAG, if (palmSearch.both) "Two hands found: the two hand landmarker follows both, palm detector off" else "Fewer than two hands: one hand followed, the second looked for every ${palmSearch.searchEvery} frames")
+            if (changed) Log.i(TAG, if (palmSearch.both) "Two hands found: the two hand landmarker follows both, palm detector off" else "Fewer than two hands: one hand followed, the second looked for every ${if (palmSearch.slowSearchMs > 0L) "${palmSearch.slowSearchMs} ms" else "${palmSearch.searchEvery} frames"}")
         }
         onResult(Result(hands, meta?.capturedAtMs ?: result.timestampMs(), meta?.submittedAtMs ?: now, meta?.decodeMs ?: 0, now, meta?.window, meta?.gpu ?: (delegate == "GPU"), idleSearch = meta?.idle == true, searchOnly = searchOnly))
     }

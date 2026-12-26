@@ -1005,6 +1005,8 @@ object GlassesCameraProvider {
         if (hand != null) synchronized(HandFeed.metrics) { HandFeed.metrics.latency(r.doneAtMs - r.capturedAtMs) }
         // Capture time, not result time: smoothing and prediction need the hand's real timing.
         // handjitter11: a second hand search that found no second hand is not a frame of the hand followed.
+        // Unreleased: the Space evens out the CPU's slower, less even sightings ([SightingGlide.evenArrivals]).
+        if (!r.idleSearch) SpaceSession.handsOnCpu = !r.delegateWasGpu && !r.ranOnNpu
         if (!r.searchOnly) HandFeed.deliver(context, r.hands, r.capturedAtMs, ahead)
         r.window?.let { w ->
             synchronized(cycle) {
