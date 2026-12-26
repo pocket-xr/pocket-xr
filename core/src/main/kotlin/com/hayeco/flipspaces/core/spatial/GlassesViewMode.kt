@@ -40,6 +40,8 @@ data class ViewPlan(
     val line: String,
     /** 1.2.8: the wide mode is drawn as one 32:9 canvas ([WideCanvas]), not two eyes. */
     val canvas: Boolean = false,
+    /** Unreleased: the glasses stretch each half of a 1920 x 1080 display across one eye ([XbxDisplayMode]). */
+    val half: Boolean = false,
 ) {
     /** True when the glasses show what was wanted. */
     val met: Boolean get() = needsGlasses == null
@@ -152,9 +154,12 @@ object ViewModeChoice {
         // menu can switch them to 3D (every glasses but XREAL's with the control link).
         wide: WideKind = WideKind.SIDE_BY_SIDE,
         glassesMenuOnly: Boolean = false,
+        // Unreleased: the glasses are in half side by side ([XbxDisplayMode]), which Android's modes do not show.
+        halfSideBySide: Boolean = false,
     ): ViewPlan {
         val sbs = StereoLayout.pickSbsMode(modes)
         val flat = pickFlatMode(modes)
+        if (halfSideBySide && sbs == null && flat != null) return halfPlan(wanted, modes, flat)
         val all = modes.joinToString { fmt(it) }
         val turnOn3d = if (glassesMenuOnly) DepthPress.GLASSES_MENU else UiText.get("spatial_view_turn_on_3d", "Turn on the glasses' 3D mode (Full SBS) for 3D")
         // Thermal limits keep the rate Android picked: ask only for the size, at the slowest rate offered there.
@@ -194,6 +199,23 @@ object ViewModeChoice {
             }
         }
     }
+
+    /** [plan] with the glasses in half side by side: two eyes either way, the same picture in both while 2D is wanted. */
+    private fun halfPlan(wanted: GlassesView, modes: List<Triple<Int, Int, Float>>, flat: Int): ViewPlan {
+        // The glasses' 3D is 60 Hz (the tester's 120 Hz dropped to 60 with it), so no faster mode is asked for.
+        val sameSize = modes.withIndex().filter { it.value.first == modes[flat].first && it.value.second == modes[flat].second }
+        val pick = (sameSize.filter { it.value.third >= HALF_MIN_HZ }.minByOrNull { it.value.third } ?: sameSize.maxBy { it.value.third }).index
+        val is2d = wanted == GlassesView.FLAT_2D
+        return ViewPlan(
+            wanted, pick, StereoMode.SIDE_BY_SIDE, is2d,
+            if (is2d) UiText.get("spatial_view_turn_off_3d", "Turn off the glasses' 3D mode for 2D at 120 Hz") else null,
+            "view: ${if (is2d) "2D wanted, but the glasses are in" else "3D in the glasses'"} half side by side at ${fmt(modes[pick])}: " +
+                "${if (is2d) "the same picture goes to both halves" else "one half per eye"} (modes ${modes.joinToString { fmt(it) }})",
+            half = true,
+        )
+    }
+
+    private const val HALF_MIN_HZ = 59f
 
     /**
      * The eyes to draw for [plan] on a [width] by [height] surface. The split follows the surface

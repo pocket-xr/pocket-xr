@@ -9,6 +9,7 @@ import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
 import android.os.SystemClock
 import android.util.Log
+import com.hayeco.flipspaces.core.spatial.AirDisplayMode
 import com.hayeco.flipspaces.core.spatial.AirImuFramer
 import com.hayeco.flipspaces.core.spatial.AirImuProtocol
 import com.hayeco.flipspaces.core.spatial.AirMcuHeartbeat
@@ -228,6 +229,53 @@ internal class McuHeartbeat private constructor(
         }
     }
 
+    /** One command for the glasses while the heartbeat runs, and its answer ([ask]). */
+    private class Ask(val id: Int, val packet: ByteArray) {
+        val done = java.util.concurrent.CountDownLatch(1)
+        @Volatile var written = false
+        @Volatile var answer: ByteArray? = null
+        @Volatile var problem: String? = null
+    }
+
+    @Volatile private var asking: Ask? = null
+
+    /**
+     * Unreleased: sends command [id] with [payload] between two heartbeats and waits for its answer's payload. The heartbeat's
+     * own thread writes and reads, so the glasses' one interface is never read from two threads and no beat is late.
+     * One caller at a time; blocking, so off the main thread.
+     */
+    @Synchronized
+    fun ask(id: Int, payload: ByteArray = ByteArray(0)): ByteArray {
+        val a = Ask(id, AirMcuHeartbeat.command(id, payload))
+        asking = a
+        try {
+            if (!running) throw IOException("the link to the glasses has ended")
+            val inTime = a.done.await(ASK_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+            a.answer?.let { return it }
+            throw IOException(a.problem ?: if (inTime) "the link to the glasses has ended" else "no answer from the glasses within $ASK_WAIT_MS ms")
+        } finally {
+            asking = null
+        }
+    }
+
+    /** The heartbeat's thread: the waiting [ask] goes out, once. */
+    private fun writeAsk() {
+        val a = asking ?: return
+        if (a.written) return
+        a.written = true
+        if (!write(a.packet)) {
+            a.problem = "the glasses did not take the command"
+            a.done.countDown()
+        }
+    }
+
+    private fun answerAsk(size: Int) {
+        val a = asking ?: return
+        if (!a.written || size <= 0) return
+        a.answer = AirDisplayMode.answer(buf, size, a.id) ?: return
+        a.done.countDown()
+    }
+
     private fun loop() {
         var next = SystemClock.uptimeMillis()
         var why = "stopped"
@@ -252,9 +300,11 @@ internal class McuHeartbeat private constructor(
             while (running) {
                 val left = next - SystemClock.uptimeMillis()
                 if (left <= 0) break
-                connection.bulkTransfer(input, buf, buf.size, left.toInt())
+                writeAsk()
+                answerAsk(connection.bulkTransfer(input, buf, buf.size, left.toInt()))
             }
         }
+        asking?.done?.countDown()
         runCatching { connection.releaseInterface(intf) }
         runCatching { connection.close() }
         Log.i(TAG, "${line()}; ended: $why")
@@ -281,6 +331,9 @@ internal class McuHeartbeat private constructor(
         private const val OTHER_READS = 3
         private const val OTHER_WAIT_MS = 50
 
+        /** How long [ask] waits: up to one heartbeat for its turn, then the glasses' answer. */
+        private const val ASK_WAIT_MS = 1_500L
+
         /** At most this many queued packets are read away before the handshake. */
         private const val DRAIN_MAX = 64
 
@@ -302,8 +355,15 @@ internal class McuHeartbeat private constructor(
             current?.end()
             current = null
             if (Thread.currentThread().isInterrupted) throw IOException("head tracking was stopped")
-            return open(AirImuLink.manager(context), device).also { current = it }
+            return open(AirImuLink.manager(context), device).also {
+                current = it
+                XbxStereo.linkOpened()
+            }
         }
+
+        /** The heartbeat now beating, or null. Never starts one. */
+        @Synchronized
+        fun beatingNow(): McuHeartbeat? = current?.takeIf { it.beating }
 
         /** Ends the heartbeat, if one runs: Exit Pocket XR, or glasses that sent no motion with it (the next try wakes them afresh). */
         @Synchronized
