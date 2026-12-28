@@ -553,7 +553,7 @@
     </plurals>
     <string name="hands_could_not_save">モデルを保存できませんでした</string>
     <string name="hands_download_failed">ダウンロードに失敗しました: %1$s</string>
-    <string name="hands_no_camera">このグラスにはハンドトラッキング用のカメラがありません（XREAL Aura、XREAL Eye を付けた XREAL One、VITURE Luma Pro・Luma Ultra・Beast にはあります）。トラックパッドと空間マウスは通常どおり使えます。</string>
+    <string name="hands_no_camera">このグラスにはハンドトラッキング用のカメラがありません（XREAL Aura、XREAL Eye を付けた XREAL One、VITURE Luma Pro・Luma Ultra・Beast にはありますが、Phantom Beast にはありません）。トラックパッドと空間マウスは通常どおり使えます。</string>
     <string name="hands_needs_camera_permission">カメラの権限（USB カメラを許可する前に Android が必要とします）</string>
     <string name="hands_needs_usb_access">%1$s への USB アクセス</string>
     <string name="hands_needs_model">MediaPipe のハンドモデルをダウンロード（約 7.5 MB、初回のみ）</string>

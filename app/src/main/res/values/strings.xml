@@ -705,7 +705,7 @@
     <string name="hands_download_failed">Download failed: %1$s</string>
 
     <!-- Hand tracking status and notification -->
-    <string name="hands_no_camera">These glasses have no camera for hand tracking (the XREAL Aura has one, and so do an XREAL One or One Pro with the XREAL Eye and the VITURE Luma Pro, Luma Ultra and Beast). The trackpad and Spatial Mouse work as usual.</string>
+    <string name="hands_no_camera">These glasses have no camera for hand tracking (the XREAL Aura has one, and so do an XREAL One or One Pro with the XREAL Eye and the VITURE Luma Pro, Luma Ultra and Beast, but not the Phantom Beast). The trackpad and Spatial Mouse work as usual.</string>
     <string name="hands_eye_turning_on">Turning on the XREAL Eye camera. The glasses leave USB for a few seconds and come back with it.</string>
     <string name="hands_eye_not_turned_on">The XREAL Eye camera could not be turned on (%1$s)</string>
     <string name="hands_eye_settling">The XREAL Eye camera is on. Letting it settle for a few seconds before hand tracking starts.</string>

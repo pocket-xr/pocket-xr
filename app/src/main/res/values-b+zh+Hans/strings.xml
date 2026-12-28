@@ -553,7 +553,7 @@
     </plurals>
     <string name="hands_could_not_save">无法保存模型</string>
     <string name="hands_download_failed">下载失败：%1$s</string>
-    <string name="hands_no_camera">此眼镜没有用于手部追踪的摄像头（XREAL Aura、带 XREAL Eye 的 XREAL One，以及 VITURE Luma Pro、Luma Ultra 和 Beast 有）。触控板和空间鼠标照常可用。</string>
+    <string name="hands_no_camera">此眼镜没有用于手部追踪的摄像头（XREAL Aura、带 XREAL Eye 的 XREAL One，以及 VITURE Luma Pro、Luma Ultra 和 Beast 有，Phantom Beast 没有）。触控板和空间鼠标照常可用。</string>
     <string name="hands_needs_camera_permission">摄像头权限（Android 要求先获得此权限才能授予 USB 摄像头访问）</string>
     <string name="hands_needs_usb_access">%1$s 的 USB 访问权限</string>
     <string name="hands_needs_model">下载 MediaPipe 手部模型（约 7.5 MB，只需一次）</string>

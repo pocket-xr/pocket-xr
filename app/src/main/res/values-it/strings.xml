@@ -571,7 +571,7 @@
     </plurals>
     <string name="hands_could_not_save">Impossibile salvare il modello</string>
     <string name="hands_download_failed">Download non riuscito: %1$s</string>
-    <string name="hands_no_camera">Questi occhiali non hanno una fotocamera per il tracciamento mani (gli XREAL Aura ce l\'hanno, come gli XREAL One con XREAL Eye e i VITURE Luma Pro, Luma Ultra e Beast). Il trackpad e il Mouse spaziale funzionano come al solito.</string>
+    <string name="hands_no_camera">Questi occhiali non hanno una fotocamera per il tracciamento mani (gli XREAL Aura ce l\'hanno, come gli XREAL One con XREAL Eye e i VITURE Luma Pro, Luma Ultra e Beast, ma non i Phantom Beast). Il trackpad e il Mouse spaziale funzionano come al solito.</string>
     <string name="hands_needs_camera_permission">Autorizzazione fotocamera (Android la richiede prima di concedere una fotocamera USB)</string>
     <string name="hands_needs_usb_access">Accesso USB a %1$s</string>
     <string name="hands_needs_model">Scarica il modello delle mani MediaPipe (circa 7,5 MB, una volta sola)</string>

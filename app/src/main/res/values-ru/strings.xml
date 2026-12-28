@@ -580,7 +580,7 @@
     </plurals>
     <string name="hands_could_not_save">Не удалось сохранить модель</string>
     <string name="hands_download_failed">Ошибка скачивания: %1$s</string>
-    <string name="hands_no_camera">У этих очков нет камеры для отслеживания рук (она есть у XREAL Aura, у XREAL One с XREAL Eye и у VITURE Luma Pro, Luma Ultra и Beast). Трекпад и Пространственная мышь работают как обычно.</string>
+    <string name="hands_no_camera">У этих очков нет камеры для отслеживания рук (она есть у XREAL Aura, у XREAL One с XREAL Eye и у VITURE Luma Pro, Luma Ultra и Beast, но не у Phantom Beast). Трекпад и Пространственная мышь работают как обычно.</string>
     <string name="hands_needs_camera_permission">Разрешение на камеру (Android требует его перед доступом к USB-камере)</string>
     <string name="hands_needs_usb_access">Доступ по USB к %1$s</string>
     <string name="hands_needs_model">Скачать модель рук MediaPipe (около 7,5 МБ, один раз)</string>

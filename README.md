@@ -101,7 +101,7 @@ Hand tracking reads a camera on the glasses. Where it has been seen working:
   and 1S take the Eye too, not yet tried.
 - **VITURE glasses with a camera**, since 1.6.90: seen working on a Luma Ultra by a tester (16 December 2026). The
   Luma Pro, Luma Cyber and Beast have the same kind of camera, not yet tried. The plain Luma, Pro, Pro XR and Pro 2
-  have no camera.
+  have no camera, and an owner says the Phantom Beast has none either.
 - **XREAL Aura's puck** uses its own hand tracking.
 
 The XREAL Air 2 Ultra can try it through its grey tracking cameras (1.6.9); that is experimental and not yet seen

@@ -571,7 +571,7 @@
     </plurals>
     <string name="hands_could_not_save">Impossible d\'enregistrer le modèle</string>
     <string name="hands_download_failed">Échec du téléchargement : %1$s</string>
-    <string name="hands_no_camera">Ces lunettes n\'ont pas de caméra pour le suivi des mains (les XREAL Aura en ont une, tout comme des XREAL One avec la XREAL Eye et les VITURE Luma Pro, Luma Ultra et Beast). Le pavé tactile et la Souris spatiale fonctionnent normalement.</string>
+    <string name="hands_no_camera">Ces lunettes n\'ont pas de caméra pour le suivi des mains (les XREAL Aura en ont une, tout comme des XREAL One avec la XREAL Eye et les VITURE Luma Pro, Luma Ultra et Beast, mais pas les Phantom Beast). Le pavé tactile et la Souris spatiale fonctionnent normalement.</string>
     <string name="hands_needs_camera_permission">Autorisation de la caméra (Android l\'exige avant d\'accorder une caméra USB)</string>
     <string name="hands_needs_usb_access">Accès USB à %1$s</string>
     <string name="hands_needs_model">Télécharger le modèle de main MediaPipe (environ 7,5 Mo, une seule fois)</string>

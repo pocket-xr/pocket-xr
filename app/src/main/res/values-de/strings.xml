@@ -562,7 +562,7 @@
     </plurals>
     <string name="hands_could_not_save">Modell konnte nicht gespeichert werden</string>
     <string name="hands_download_failed">Download fehlgeschlagen: %1$s</string>
-    <string name="hands_no_camera">Diese Brille hat keine Kamera für Hand-Tracking (die XREAL Aura hat eine, ebenso eine XREAL One mit XREAL Eye und die VITURE Luma Pro, Luma Ultra und Beast). Trackpad und Raummaus funktionieren wie gewohnt.</string>
+    <string name="hands_no_camera">Diese Brille hat keine Kamera für Hand-Tracking (die XREAL Aura hat eine, ebenso eine XREAL One mit XREAL Eye und die VITURE Luma Pro, Luma Ultra und Beast, aber nicht die Phantom Beast). Trackpad und Raummaus funktionieren wie gewohnt.</string>
     <string name="hands_needs_camera_permission">Kameraberechtigung (Android verlangt sie, bevor es eine USB-Kamera freigibt)</string>
     <string name="hands_needs_usb_access">USB-Zugriff auf %1$s</string>
     <string name="hands_needs_model">Das MediaPipe-Handmodell laden (etwa 7,5 MB, einmalig)</string>
