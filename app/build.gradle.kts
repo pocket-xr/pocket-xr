@@ -216,12 +216,12 @@ dependencies {
     // releases fetch them into src/npu (sourceSets below, docs/RELEASE.md).
     implementation("com.google.ai.edge.litert:litert:2.3.2")
     // AI 3D (experimental): LiteRT's OpenCL and OpenGL runner for its depth model, only in builds that carry the model.
-    if (file("src/ai3d/assets").exists()) implementation("com.google.ai.edge.litert:litert-gpu:2.3.2")
+    if (file("src/ai3d/assets").exists()) implementation("com.google.ai.edge.litert:litert-gpu:2.5.0")
     // 0.5.3: EGL images of the panel ImageReaders' HardwareBuffers (eglCreateImageFromHardwareBuffer).
     implementation(libs.androidx.graphics.core)
     // 0.5.49: the release build's lint (InvalidFragmentVersionForActivityResult): a library brings an old Fragment, under
     // which registerForActivityResult's permission results can be lost; this one is new enough.
-    implementation("androidx.fragment:fragment:1.9.1")
+    implementation("androidx.fragment:fragment:1.9.2")
     // PC screens: what Moonlight's stream code uses, at moonlight-android's versions: OkHttp for the host's HTTP API and
     // Bouncy Castle for the client certificate that pairing makes.
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
