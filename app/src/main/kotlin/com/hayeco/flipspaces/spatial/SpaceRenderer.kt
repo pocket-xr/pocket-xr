@@ -93,6 +93,21 @@ private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, bro
      */
     var handingOff = false
 
+    /** Unreleased: this window drawn by Android itself ([MirrorWindow]), while its app protects its video. */
+    var mirror: MirrorWindow? = null
+    var mirrorAsked = false
+
+    /** Unreleased: the touch under way goes to the glasses' display, where Android shows this window ([MirrorWindow.shownAt]). */
+    var touchOnGlasses = false
+    var touchLast: Pair<Float, Float>? = null
+    var touchEndedMs = 0L
+
+    /** Unreleased: the app has a secure window up, so its own display takes no touches; asked again every so often. */
+    @Volatile var mirrorSecure = false
+    var secureAskMs = 0L
+    var mirrorTries = 0
+    var mirrorRetryMs = 0L
+
     var src: PanelSource
         private set
     val surface: Surface get() = src.surface
@@ -413,6 +428,8 @@ private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, bro
     }
 
     fun release() {
+        mirror?.release()
+        mirror = null
         stream?.let { com.hayeco.flipspaces.pcscreen.PcScreenLink.withdraw(pcSlot, it.surface); frames.remove(it) }
         previous?.let { frames.remove(it) }
         previous = null
@@ -920,6 +937,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // A new context: every texture is gone, so panels start over on fresh displays.
         // Unreleased: a window handing its app to full screen keeps its display until the app has moved ([PanelGl.handingOff]).
         panels.values.forEach { p -> if (!p.handingOff) p.displayId?.let { closeDisplay(it) } }
+        panels.values.forEach { it.mirror?.release(); it.mirror = null }
         panels.clear()
         tileTextures.clear()
         controlTexture?.release()
@@ -1804,6 +1822,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 0.5.61 (Mike: the left eye's "wall" is its picture's pixel 0): the soft fade to black on each eye's edges, the
         // last pass on the picture, after the late warp so it is fixed to the display; before the frame record's rows.
         drawEdgeFade()
+        if (mirrorsProtected()) placeMirrors(projection, viewOf(head, headPos), nowMs, stampNs) else dropMirrors()
         // 0.5.27: the edge check over the finished picture, when the Menu turned it on.
         drawEdgeCheck()
         // 0.5.68: the finished picture to a PNG when asked (the flag file); before the frame record's rows.
@@ -3395,8 +3414,49 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val down = if (m.source == PanelMotion.SOURCE_MOUSE) 0L else p.downTime
             // Every scroll and its result (0.4.2: a dropped scroll used to leave no trace).
             val result = if (m.action == PanelMotion.ACTION_SCROLL) scrollLog(p, id, m) else null
+            if (p.mirror != null || p.touchOnGlasses) {
+                val there = onGlasses(p, m)
+                if (there != null) {
+                    PanelHost.motion(spaceDisplayId, there, down, result) { problem = str(R.string.space_problem_input, p.panel.label, it) }
+                    continue
+                }
+            }
             PanelHost.motion(id, m, down, result) { problem = str(R.string.space_problem_input, p.panel.label, it) }
         }
+    }
+
+    /**
+     * Unreleased (Mike: nothing in the Netflix window could be selected): [m] as a touch or scroll on the glasses' display,
+     * at the spot where Android shows [p] there, or null for the window's own display. A gesture stays where it began.
+     */
+    private fun onGlasses(p: PanelGl, m: PanelMotion): PanelMotion? {
+        val scroll = m.action == PanelMotion.ACTION_SCROLL
+        if (m.source == PanelMotion.SOURCE_MOUSE && !scroll) return null
+        val sx = viewport.inputWidth.toFloat() / viewport.surfaceWidth.coerceAtLeast(1)
+        val sy = viewport.inputHeight.toFloat() / viewport.surfaceHeight.coerceAtLeast(1)
+        val at = m.xs.indices.map { i -> p.mirror?.shownAt(m.xs[i], m.ys[i])?.let { Pair(it.first * sx, it.second * sy) } }
+        if (m.startsGesture || scroll) {
+            // Not secure, as Netflix's own lists: the window's display takes the touch, exact and with nothing over it.
+            val seen = p.mirrorSecure && spaceDisplayId >= 0 && at.all { it != null }
+            if (!scroll) {
+                p.touchOnGlasses = seen
+                Log.i(INPUT_TAG, "mirrored window: touch on ${p.panel.label} at %.0f,%.0f goes to ".format(m.xs[0], m.ys[0]) + if (seen) "the glasses' display $spaceDisplayId at %.0f,%.0f".format(at[0]!!.first, at[0]!!.second) else "its own display ${p.displayId} (secure ${p.mirrorSecure})")
+                p.secureAskMs = 0L
+            }
+            if (!seen) return null
+        } else if (!p.touchOnGlasses) {
+            return null
+        }
+        // Moved out of view mid gesture: it stays at its last spot until it lifts.
+        val spots = at.map { it ?: p.touchLast ?: Pair(0f, 0f) }
+        spots.firstOrNull()?.let { p.touchLast = it }
+        if (m.action == ACTION_UP || m.action == ACTION_CANCEL) {
+            p.touchOnGlasses = false
+            p.touchEndedMs = SystemClock.uptimeMillis()
+        }
+        // The arrow is taken away for the touch ([placeMirrors]); the touch waits until it has gone.
+        val wait = if (scroll) 0L else MIRROR_TOUCH_WAIT_MS
+        return m.copy(xs = spots.map { it.first }, ys = spots.map { it.second }, delayMs = m.delayMs + wait)
     }
 
     /** Logs a scroll injection and, once the shell has it, its result (FlipSpaces/Input). */
@@ -5126,7 +5186,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private fun addApp(app: AppEntry, inFrontOfGaze: Boolean, at: Pair<Float, Float>? = null) {
         // 1.6.16: an app that protects its video opens full screen on the glasses, not in a window it would turn black.
         // Unreleased: not in Presentation mode, where Android opens no app on the glasses' display; there it gets a window.
-        if (!cannotOpenFullScreen() && protectedApps.isProtected(app.packageName) && com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(app.activityName) < 0) {
+        // Unreleased: in a window with Protected video in a window on, drawn by Android ([MirrorWindow]); its Full screen button still opens it the old way.
+        if (!mirrorsProtected() && !cannotOpenFullScreen() && protectedApps.isProtected(app.packageName) && com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(app.activityName) < 0) {
             launcher.clearSearch()
             openProtectedFullScreen(app, "opened from the launcher")
             return
@@ -5700,6 +5761,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     p.statsTex.set(listOf(line), 0xB0101418.toInt(), Look.INK, 40f)
                     drawOn(PanelCurve.rect(panel, box[0] + 0.01f, box[1] + 0.01f, box[0] + 0.45f, box[1] + 0.07f), viewProj, p.statsTex.id, windowAlpha)
                 }
+            } else if (p.mirror?.showing == true) {
+                // Unreleased: Android draws the picture over this, a little smaller ([MirrorWindow]).
+                colorOn(body, viewProj, floatArrayOf(0f, 0f, 0f, windowAlpha), round = bodyRounding(panel, p, windowAlpha))
             } else {
                 drawOn(body, viewProj, d.texture.id, a, matrixFor(d), footprint = !mips && store.footprintFilter, round = bodyRounding(panel, p, windowAlpha), depthOf = panel.id.takeUnless { sbs })
             }
@@ -6024,6 +6088,11 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             p.offer = null
             return
         }
+        // Unreleased: Android draws this window, so its own copy is black by design.
+        if (p.mirror != null) {
+            p.offer = null
+            return
+        }
         if (p.offerDismissed || s.lumaSeq == p.lumaSeen) return
         p.lumaSeen = s.lumaSeq
         val wasLong = p.black.blackLongEnough
@@ -6050,6 +6119,104 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             problem = if (cannotOpenFullScreen()) protectedPresented(label) else str(R.string.space_problem_looks_protected, label)
         } else if (!p.black.blackLongEnough && p.offer != null) {
             p.offer = null
+        }
+    }
+
+    /**
+     * Unreleased (protected video in a window): the windows Android draws itself, moved to where this frame shows them. An
+     * app known to protect its video gets one from the start, any other once its window has turned black.
+     */
+    private fun placeMirrors(baseProjection: Mat4, view: Mat4, nowMs: Long, stampNs: Long) {
+        val surface = (context as? SpaceActivity)?.spaceLayer()
+        val withFrame = { t: android.view.SurfaceControl.Transaction -> (context as? SpaceActivity)?.withNextFrame(t) == true }
+        val shown = layout.panels.associateBy { it.id }
+        for ((id, p) in panels) {
+            val placed = shown[id]
+            val display = p.displayId
+            val wanted = p.panel.isApp && p.stream == null && (protectedApps.isProtected(p.panel.packageName) || p.black.protected || p.offer != null)
+            p.mirror?.let { m ->
+                if (surface == null || !m.on(surface) || m.displayId != display || m.eyeCount != eyes.size) {
+                    m.release()
+                    p.mirror = null
+                }
+            }
+            if (p.mirror == null) {
+                if (wanted && placed != null && surface != null && display != null) askMirror(p, surface, display, nowMs)
+                continue
+            }
+            val m = p.mirror ?: continue
+            // What the Space draws over a window can't be drawn over this one, so it steps aside for it.
+            if (placed == null || p.handingOff || launcher.isOpen || controls.isOpen || cardOf(p) != null || !p.hasFrame) {
+                m.hide(withFrame)
+                continue
+            }
+            val (panel, alpha) = windowLook(placed, nowMs)
+            if (nowMs >= p.secureAskMs) {
+                p.secureAskMs = nowMs + MIRROR_SECURE_MS
+                PanelHost.secure(m.displayId) { packages ->
+                    val secure = p.panel.packageName in packages
+                    if (secure != p.mirrorSecure) Log.i(PANEL_TAG, "mirrored window: ${p.panel.label} has a secure window up: $secure")
+                    p.mirrorSecure = secure
+                }
+            }
+            val touching = p.touchOnGlasses || SystemClock.uptimeMillis() - p.touchEndedMs < 2 * MIRROR_TOUCH_WAIT_MS
+            val hit = pointer.hoverOn(id)?.takeIf { it.zone == PanelZone.BODY && !touching }
+            val k = com.hayeco.flipspaces.core.spatial.StereoComfort.eyeScale(panel.distanceM).coerceAtMost(1f)
+            for ((i, eye) in eyes.withIndex()) {
+                val at = placements.getOrNull(i)
+                val v = if (at != null) com.hayeco.flipspaces.core.spatial.MirrorFit.Viewport(at.vx, at.vy, at.vw, at.vh, viewport.surfaceHeight)
+                else com.hayeco.flipspaces.core.spatial.MirrorFit.Viewport(eye.x, eye.y, eye.width, eye.height, viewport.surfaceHeight)
+                val projection = at?.let { it.crop() * baseProjection } ?: baseProjection
+                val viewProj = if (eye.offset == Vec3.ZERO) projection * view else projection * Mat4.translation(-(eye.offset * k)) * view
+                m.place(i, p.width, p.height, v, alpha, hit?.pixel(p.width, p.height), PanelCurve.isCurved(panel) || com.hayeco.flipspaces.core.spatial.MirrorFit.wide(panel)) { part, inset ->
+                    com.hayeco.flipspaces.core.spatial.MirrorFit.fit(panel, viewProj, v, p.width, p.height, part, inset)
+                }
+            }
+            m.apply(stampNs, withFrame)
+        }
+    }
+
+    /** Protected video in a window: switched on, on a phone that can. */
+    private fun mirrorsProtected(): Boolean = MirrorWindow.SUPPORTED && store.protectedWindows
+
+    /** The switch went off with the Space open: Android's copies go, and the windows are the Space's own again. */
+    private fun dropMirrors() {
+        for (p in panels.values) {
+            p.mirror?.release()
+            p.mirror = null
+        }
+    }
+
+    private fun askMirror(p: PanelGl, surface: android.view.SurfaceControl, display: Int, nowMs: Long) {
+        if (p.mirrorAsked || p.mirrorTries >= MIRROR_TRIES || nowMs < p.mirrorRetryMs) return
+        p.mirrorAsked = true
+        val count = eyes.size
+        PanelHost.mirrorLayers(display, count * MirrorWindow.TILES) { layers, why ->
+            onGl {
+                p.mirrorAsked = false
+                if (layers == null) {
+                    p.mirrorTries++
+                    p.mirrorRetryMs = SystemClock.uptimeMillis() + MIRROR_RETRY_MS
+                    Log.w(PANEL_TAG, "mirrored window: ${p.panel.label} on display $display refused (try ${p.mirrorTries}): $why")
+                    return@onGl
+                }
+                if (!mirrorsProtected() || p.removed || p.displayId != display || !surface.isValid || panels[p.panel.id] !== p) {
+                    layers.forEach { it.release() }
+                    return@onGl
+                }
+                p.mirror?.release()
+                p.mirror = runCatching { MirrorWindow(display, surface, layers) }
+                    .onFailure { p.mirrorTries++; Log.w(PANEL_TAG, "mirrored window: ${p.panel.label} on display $display failed: $it") }.getOrNull()
+                if (p.mirror == null) return@onGl
+                p.mirrorTries = 0
+                val on = context.getSystemService(android.hardware.display.DisplayManager::class.java)?.getDisplay(spaceDisplayId)
+                val flags = on?.flags ?: 0
+                Log.i(
+                    PANEL_TAG,
+                    "mirrored window: Android draws ${p.panel.label} (display $display, ${p.width}x${p.height}) over the Space on display $spaceDisplayId, $count eye(s); " +
+                        "that display is secure ${flags and android.view.Display.FLAG_SECURE != 0}, takes protected buffers ${flags and android.view.Display.FLAG_SUPPORTS_PROTECTED_BUFFERS != 0}",
+                )
+            }
         }
     }
 
@@ -7367,6 +7534,16 @@ private const val SHAPE_GAP_MS = 2_000L
 
 /** How often a showing panel is checked for staying black (protected content). */
 private const val PROTECTED_CHECK_MS = 1000L
+
+/** Unreleased: how often, and how long between, a window's layer is asked for again after a refusal ([MirrorWindow]). */
+private const val ACTION_UP = 1
+private const val ACTION_CANCEL = 3
+private const val MIRROR_TRIES = 5
+private const val MIRROR_RETRY_MS = 3_000L
+
+/** Unreleased: how often a mirrored window is asked about for secure windows, and how long a touch waits for the arrow to go. */
+private const val MIRROR_SECURE_MS = 3_000L
+private const val MIRROR_TOUCH_WAIT_MS = 80L
 
 /** 0.5.69: the hairline rim, about 1.5 of the glasses' pixels (0.026 deg each) per metre away. */
 private const val RIM_PER_M = 0.0007f

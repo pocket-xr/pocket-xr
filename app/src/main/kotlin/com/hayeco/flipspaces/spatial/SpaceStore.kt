@@ -343,6 +343,11 @@ class SpaceStore(context: Context) {
             if (value != ai3d) prefs.edit().putBoolean(KEY_AI_3D, value).remove(KEY_AI_3D_APPS).apply()
         }
 
+    /** Protected video in a window, experimental ([MirrorWindow]): off unless switched on, and only where the phone can. */
+    var protectedWindows: Boolean
+        get() = prefs.getBoolean(KEY_PROTECTED_WINDOWS, false)
+        set(value) = prefs.edit().putBoolean(KEY_PROTECTED_WINDOWS, value).apply()
+
     /** The apps with AI 3D set on their own window ([com.hayeco.flipspaces.core.spatial.Ai3dApps]). */
     var ai3dApps: String?
         get() = prefs.getString(KEY_AI_3D_APPS, null)
@@ -1091,6 +1096,7 @@ class SpaceStore(context: Context) {
         private const val KEY_WINDOW_GLOW_COLOR = "window_glow_color_122"
         private const val KEY_READABILITY = "readability"
         private const val KEY_AI_3D = "ai_3d"
+        private const val KEY_PROTECTED_WINDOWS = "protected_windows"
         private const val KEY_AI_3D_APPS = "ai_3d_apps"
         private const val KEY_AI_3D_STRENGTH = "ai_3d_strength"
         private const val KEY_AI_3D_PROCESSOR = "ai_3d_processor"

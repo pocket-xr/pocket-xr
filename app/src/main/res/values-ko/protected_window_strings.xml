@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: Protected video in a window (MirrorWindow). -->
+<resources>
+    <string name="home_protected_windows">보호된 동영상을 창에서 재생(실험적)</string>
+    <string name="home_protected_windows_help">Netflix처럼 동영상을 보호하는 앱을 전체 화면이 아니라 옮길 수 있는 창에서 엽니다. 휴대전화 한 대에서 Netflix로만 시험했습니다. 휴대전화에 부담이 커서 뜨거워질 수 있고, 전체 화면보다 화질이 낮을 수 있습니다. 창이 계속 검게 보이면 이 설정을 끄세요.</string>
+</resources>

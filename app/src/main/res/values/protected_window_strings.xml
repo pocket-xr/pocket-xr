@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: Protected video in a window (MirrorWindow). -->
+<resources>
+    <string name="home_protected_windows">Protected video in a window (experimental)</string>
+    <string name="home_protected_windows_help">Apps that protect their video, such as Netflix, open in a window you can move, not full screen. Tried with Netflix on one phone only. It works the phone hard, so it can get warm, and the picture may be less sharp than full screen. If a window stays black, turn this off.</string>
+</resources>

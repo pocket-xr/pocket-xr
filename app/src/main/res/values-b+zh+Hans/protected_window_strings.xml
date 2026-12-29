@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: Protected video in a window (MirrorWindow). -->
+<resources>
+    <string name="home_protected_windows">在窗口中播放受保护的视频（实验性）</string>
+    <string name="home_protected_windows_help">Netflix 等保护视频的应用会在可移动的窗口中打开，而不是全屏。目前只在一部手机上用 Netflix 试过。它对手机负荷较大，手机可能发热，画面也可能不如全屏清晰。如果窗口一直是黑的，请关闭此项。</string>
+</resources>

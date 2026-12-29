@@ -88,6 +88,18 @@ import com.hayeco.flipspaces.platform.InstalledApps
 class SpaceActivity : Activity() {
     /** The GL view: in the window, or (0.5.1) in [presentation]. */
     private lateinit var view: GLSurfaceView
+
+    /**
+     * Unreleased: [t] shown together with the frame the render thread is about to send (Android 14 and later), so a
+     * layer over the Space moves with it. False when it can't be; the caller sends it by itself then.
+     */
+    fun withNextFrame(t: android.view.SurfaceControl.Transaction): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 34 || !::view.isInitialized) return false
+        return runCatching { view.applyTransactionToFrame(t) }.isSuccess
+    }
+
+    /** Unreleased: the Space's surface as a parent for layers Android draws over it ([MirrorWindow]). Any thread. */
+    fun spaceLayer(): android.view.SurfaceControl? = if (::view.isInitialized) view.surfaceControl?.takeIf { it.isValid } else null
     private lateinit var renderer: SpaceRenderer
 
     /** The display the Space opened on; when it is not the phone's and the Space lands there, the glasses went away. */

@@ -4,6 +4,11 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 
 ## Unreleased
 
+- **Netflix can play in a window you can move (experimental, off by default).** Turn on "Protected video in a window" in the
+  Space's settings. Netflix then opens in a window in the Space, not full screen. The video stays protected, so screenshots
+  and recordings of it are still black. Android 14 or newer. Tried only with Netflix on a Galaxy Z Flip 7 with an XREAL
+  Aura, for about 11 minutes at a time in test builds. Disney+, Plex and whole films haven't been tried. The phone gets
+  warm, the picture was sometimes less sharp than full screen, and Netflix sometimes stopped with an error.
 - **XREAL Aura and One windows should no longer stick to your head after plugging in.** Pocket XR started talking to the
   glasses while they were still starting up, and they then sent no head movement until they were plugged in again. It now
   waits 5 seconds first, so the windows follow your head for that long. On an Aura with a Galaxy Z Flip 7 all 5 plug-ins

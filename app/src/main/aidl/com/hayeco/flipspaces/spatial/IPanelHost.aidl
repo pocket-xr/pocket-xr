@@ -1,6 +1,7 @@
 package com.hayeco.flipspaces.spatial;
 
 import android.view.Surface;
+import android.view.SurfaceControl;
 import com.hayeco.flipspaces.spatial.IPanelEvents;
 
 /**
@@ -237,4 +238,13 @@ interface IPanelHost {
      * hint leaves the service.
      */
     String textField(int displayId, long sinceMs) = 49;
+
+    /** Unreleased: a live layer of everything on the window's display (IWindowManager.mirrorDisplay), or null ([lastError]). */
+    SurfaceControl mirrorDisplay(int displayId) = 50;
+
+    /** Unreleased: keeps the layers that tilt a mirrored window (one an eye) for [tiltLayers]; none lets go of them. */
+    void holdLayers(int displayId, in SurfaceControl[] layers) = 51;
+
+    /** Unreleased: their transforms, six numbers each (a, b, c, d, tx, ty). Android lets an app's own layer only stay upright. */
+    oneway void tiltLayers(int displayId, in float[] transforms) = 52;
 }

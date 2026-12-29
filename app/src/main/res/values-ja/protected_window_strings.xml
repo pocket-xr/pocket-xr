@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: Protected video in a window (MirrorWindow). -->
+<resources>
+    <string name="home_protected_windows">保護された動画をウィンドウで再生（試験中）</string>
+    <string name="home_protected_windows_help">Netflixなど動画を保護するアプリを、全画面ではなく動かせるウィンドウで開きます。試したのは1台のスマートフォンとNetflixだけです。スマートフォンに大きな負荷がかかるため熱くなることがあり、全画面より画質が下がることもあります。ウィンドウが黒いままの場合はオフにしてください。</string>
+</resources>

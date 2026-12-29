@@ -83,7 +83,8 @@ object PanelHost {
     // Bridge test 11: 19, launchFullScreen.
     // Unreleased: 20, phoneKeyboard and textField (the spatial keyboard).
     // Unreleased: 21, the service lets go of everything when Pocket XR's process ends.
-    private const val SERVICE_VERSION = 21
+    // Unreleased: 22, mirrorDisplay, holdLayers and tiltLayers (protected video in a window).
+    private const val SERVICE_VERSION = 22
 
     /**
      * 0.5.52: window displays on the shell's virtual device (Developer: "Windows stay awake when the phone sleeps (test)"),
@@ -909,6 +910,33 @@ object PanelHost {
             Log.i(PANEL_TAG, "refresh $label on display $displayId: ${err ?: "started anew"}")
             if (err == null) followLanding(landing, displayId, label, gen)
             done(err)
+        }
+    }
+
+    /** Unreleased: hands the panel service the layers it tilts for a mirrored window; [done] with why not, or null. */
+    fun holdLayers(displayId: Int, layers: List<android.view.SurfaceControl>, done: (String?) -> Unit) {
+        calls.execute {
+            val h = host ?: return@execute done(notConnected())
+            done(runCatching { h.holdLayers(displayId, layers.toTypedArray()) }.exceptionOrNull()?.let { "${it.javaClass.simpleName}: ${it.message}" })
+        }
+    }
+
+    /** Unreleased: [IPanelHost.tiltLayers]; one way, so the render thread never waits. */
+    fun tiltLayers(displayId: Int, transforms: FloatArray) {
+        runCatching { host?.tiltLayers(displayId, transforms) }
+    }
+
+    /** Unreleased: [count] live layers of the window's display ([MirrorWindow]), or null and why. */
+    fun mirrorLayers(displayId: Int, count: Int, done: (List<android.view.SurfaceControl>?, String?) -> Unit) {
+        calls.execute {
+            val h = host ?: return@execute done(null, notConnected())
+            val got = ArrayList<android.view.SurfaceControl>()
+            val why = runCatching {
+                repeat(count) { got += h.mirrorDisplay(displayId) ?: error(h.lastError() ?: "no layer") }
+            }.exceptionOrNull()?.let { "${it.javaClass.simpleName}: ${it.message}" }
+            if (why == null) return@execute done(got, null)
+            got.forEach { it.release() }
+            done(null, why)
         }
     }
 

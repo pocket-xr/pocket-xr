@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: Protected video in a window (MirrorWindow). -->
+<resources>
+    <string name="home_protected_windows">Vídeo protegido em uma janela (experimental)</string>
+    <string name="home_protected_windows_help">Apps que protegem o vídeo, como a Netflix, abrem em uma janela que você pode mover, e não em tela cheia. Só foi testado com a Netflix em um celular. Exige muito do celular, que pode esquentar, e a imagem pode ser menos nítida do que em tela cheia. Se uma janela ficar preta, desative esta opção.</string>
+</resources>

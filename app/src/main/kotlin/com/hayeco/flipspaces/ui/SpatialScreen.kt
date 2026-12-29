@@ -66,6 +66,8 @@ data class SpaceSettings(
     val ai3d: Boolean = false,
     val ai3dStrength: Int = com.hayeco.flipspaces.core.spatial.Ai3d.DEFAULT_STRENGTH,
     val ai3dProcessor: Boolean = true,
+    /** Protected video in a window, experimental ([com.hayeco.flipspaces.spatial.MirrorWindow]), shown only where the phone can. */
+    val protectedWindows: Boolean = false,
     // 1.6.75: the wallpaper left these settings for a screen of its own (WallpaperActivity), so a change there is never
     // written back over by this screen's older copy.
 )
@@ -215,6 +217,9 @@ private fun LazyListScope.settingsGroups(settings: SpaceSettings, onChange: (Spa
             row { ToggleRow(R.drawable.ic_set_text, stringResource(R.string.home_readability), stringResource(R.string.home_readability_help), settings.readability) { onChange(settings.copy(readability = it)) } }
             // Above the 3D switch, which its help calls "below". Only in builds that carry the model.
             if (ai3d) ai3dRows(settings, onChange)
+            if (com.hayeco.flipspaces.spatial.MirrorWindow.SUPPORTED) {
+                row { ToggleRow(R.drawable.ic_set_look, stringResource(R.string.home_protected_windows), stringResource(R.string.home_protected_windows_help), settings.protectedWindows) { onChange(settings.copy(protectedWindows = it)) } }
+            }
             row { ToggleRow(R.drawable.ic_set_depth, stringResource(R.string.home_stereo), stringResource(R.string.set_stereo_help), settings.stereo) { onChange(settings.copy(stereo = it)) } }
             row {
                 SliderRow(
