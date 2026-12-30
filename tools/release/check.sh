@@ -21,7 +21,7 @@ certs="$("$tools/apksigner" verify --print-certs "$apk")"
 grep -q "certificate SHA-256 digest: $release_cert" <<< "$certs" || bad "$apk is not signed with the release key"
 "$tools/zipalign" -c -P 16 4 "$apk" || bad "$apk is not aligned"
 
-if [[ "$apk" != pocketxr-addon-* ]]; then
+if [[ "$apk" != pocketxr-addon-* && "$apk" != pocketxr-glasses-bridge-* ]]; then
   bash "$here/check-npu.sh" "$apk"
   [ "$(unzip -p "$apk" assets/ai3d/dav2s_224x126_fp16.tflite | sha256sum | cut -d' ' -f1)" = "$model" ] || bad "AI 3D model in $apk"
 fi

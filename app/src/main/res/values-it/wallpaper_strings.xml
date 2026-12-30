@@ -29,4 +29,5 @@
     <string name="wallpaper_motion">Movimento</string>
     <string name="wallpaper_motion_help">Aurora, stelle, nuvole e polvere si muovono piano. Disattivato, la scena resta ferma.</string>
     <string name="wallpaper_motion_held">Questa scena è troppo pesante per il tuo telefono. Resta ferma per mantenere fluide le finestre. Disattiva e riattiva il movimento per riprovare.</string>
+    <string name="space_wallpaper_making">Completamento dello sfondo: %1$d %%</string>
 </resources>

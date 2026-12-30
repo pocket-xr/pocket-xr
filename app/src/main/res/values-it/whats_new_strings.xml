@@ -89,6 +89,12 @@
     <string name="whats_new_folded_flip_title">I Flip chiusi restano nello Space</string>
     <string name="whats_new_folded_flip_body">Su un telefono chiuso che duplica soltanto, aprire un\'app non riporta più gli occhiali alla duplicazione. Se il tracciamento della testa ha bisogno dell\'accesso USB, ora c\'è un pulsante apposito.</string>
     <string name="whats_new_folded_flip_tried">Segnalato da un tester con un Galaxy Z Flip 6. Non ancora provato su quel telefono.</string>
+    <string name="whats_new_wallpaper_kept_title">Cambia sfondo più in fretta</string>
+    <string name="whats_new_wallpaper_kept_body">Una scena finita viene conservata per qualche minuto nel caso tu ci torni. Mentre il telefono ne crea una nuova, una riga sotto la vista mostra a che punto è.</string>
+    <string name="whats_new_wallpaper_kept_tried">Richiesto da un tester con VITURE Luma e un Galaxy S20. Non ancora provato su un telefono.</string>
+    <string name="whats_new_pc_screen_stays_title">Gli schermi PC restano aperti quando ridimensioni</string>
+    <string name="whats_new_pc_screen_stays_body">Sui telefoni che si bloccano quando una finestra cambia dimensione, uno schermo PC si chiudeva da solo. Ora dovrebbe restare aperto.</string>
+    <string name="whats_new_pc_screen_stays_tried">Trovato nei log di un telefono vivo. Non ancora provato su quel telefono.</string>
     <string name="whats_new_wallpaper_first_look_title">Gli sfondi appaiono subito</string>
     <string name="whats_new_wallpaper_first_look_body">Su alcuni telefoni una scena animata impiega un po\' a essere pronta. Ora nel frattempo se ne vede un\'immagine.</string>
     <string name="whats_new_wallpaper_first_look_tried">Richiesto da un tester con VITURE Luma e un Galaxy S20. Non ancora provato su un telefono.</string>

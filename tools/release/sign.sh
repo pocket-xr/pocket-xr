@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Signs what the release workflow built: APKs with the release key, the Google Play bundle with the upload key. The build
 # gave them throwaway signatures, which are replaced. The keys come from the environment and are deleted at the end.
-# Usage: sign.sh <folder with app.apk, app.aab, mapping.txt or addon.apk> <output folder>
+# Usage: sign.sh <folder with app.apk, app.aab, mapping.txt, addon.apk or bridge.apk> <output folder>
 set -euo pipefail
 
 in=$1 out=$2
@@ -27,6 +27,9 @@ sign_apk() {
 if [ -f "$in/addon.apk" ]; then
   read -r name code <<< "$(version "$in/addon.apk")"
   sign_apk "$in/addon.apk" "$out/pocketxr-addon-$name.apk"
+elif [ -f "$in/bridge.apk" ]; then
+  read -r name code <<< "$(version "$in/bridge.apk")"
+  sign_apk "$in/bridge.apk" "$out/pocketxr-glasses-bridge-$name.apk"
 else
   read -r name code <<< "$(version "$in/app.apk")"
   # As the releases so far: 1.9.3 is pocketxr-1.9.3-362.apk, a test build pocketxr-1.9.0.1-xbx3dtest1.apk.

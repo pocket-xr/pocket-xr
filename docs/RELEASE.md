@@ -15,6 +15,17 @@ GitHub builds and signs the official Pocket XR APK, the Google Play bundle and t
 A test build works the same way: push its commit with a version of its own (as `1.9.0.1-xbx3dtest1`), pick "test build"
 and give the full commit SHA. It ends as a draft pre-release, never Latest. "add-on" builds the add-on from main.
 
+## The Glasses Bridge
+
+The bridge holds VITURE's SDK, which may be shared only inside the finished app, so GitHub signs it but doesn't build it.
+
+1. Build it on the PC with the SDK: `./gradlew --no-daemon :app:assembleRelease :app:packLibusbSource`.
+2. Put the APK, named `bridge.apk`, in a draft release tagged `bridge-unsigned-v0.3.0` (with its version). Never publish
+   that draft, and never upload the APK as a workflow artifact, which anyone signed in to GitHub could download.
+3. Actions, Release Glasses Bridge, Run workflow, on main, with the version and the APK's SHA-256. Approve it as above.
+4. It ends with a draft pre-release, `bridge-v0.3.0`. Before publishing, attach the libusb source zip that
+   `packLibusbSource` made (LGPL) and write the notes. Then delete the unsigned draft.
+
 ## Setting up the keys
 
 Once, on the Windows PC that has them, with the GitHub CLI signed in:

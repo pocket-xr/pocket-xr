@@ -89,6 +89,12 @@
     <string name="whats_new_folded_flip_title">摺疊的 Flip 手機會留在 Space 中</string>
     <string name="whats_new_folded_flip_body">在摺疊且只能鏡像的手機上，開啟 App 不再讓眼鏡回到鏡像。如果頭部追蹤需要 USB 存取權限，現在會有一個按鈕。</string>
     <string name="whats_new_folded_flip_tried">由一位 Galaxy Z Flip 6 測試者回報。尚未在該手機上試過。</string>
+    <string name="whats_new_wallpaper_kept_title">切換桌布更快</string>
+    <string name="whats_new_wallpaper_kept_body">您切換回來時，已完成的場景會保留幾分鐘。手機製作新場景時，視野下方會有一行字顯示進度。</string>
+    <string name="whats_new_wallpaper_kept_tried">由一位使用 Galaxy S20 的 VITURE Luma 測試者提出。尚未在手機上試過。</string>
+    <string name="whats_new_pc_screen_stays_title">調整視窗大小時電腦螢幕保持開啟</string>
+    <string name="whats_new_pc_screen_stays_body">在視窗改變大小時會鎖定的手機上，電腦螢幕會自行關閉。現在應該會保持開啟。</string>
+    <string name="whats_new_pc_screen_stays_tried">在一部 vivo 手機的記錄中發現。尚未在該手機上試過。</string>
     <string name="whats_new_wallpaper_first_look_title">桌布會立即顯示</string>
     <string name="whats_new_wallpaper_first_look_body">在某些手機上，動態場景需要一段時間才能準備好。現在在此之前會先顯示它的圖片。</string>
     <string name="whats_new_wallpaper_first_look_tried">由一位使用 VITURE Luma 和 Galaxy S20 的測試者提出。尚未在手機上試過。</string>

@@ -89,6 +89,12 @@
     <string name="whats_new_folded_flip_title">閉じた Flip でも Space のまま</string>
     <string name="whats_new_folded_flip_body">ミラーリングのみのスマホを閉じた状態でアプリを開いても、グラスがミラーリングに戻らなくなりました。ヘッドトラッキングに USB アクセスが必要なときは、専用のボタンが出ます。</string>
     <string name="whats_new_folded_flip_tried">Galaxy Z Flip 6 のテスターからの報告。その機種ではまだ試していません。</string>
+    <string name="whats_new_wallpaper_kept_title">壁紙の切り替えがより速く</string>
+    <string name="whats_new_wallpaper_kept_body">完成したシーンは、戻ったときのために数分間保持されます。新しいシーンの作成中は、視界の下に進み具合が表示されます。</string>
+    <string name="whats_new_wallpaper_kept_tried">Galaxy S20 と VITURE Luma を使うテスターの要望です。スマホではまだ試していません。</string>
+    <string name="whats_new_pc_screen_stays_title">ウィンドウのサイズを変えても PC 画面が開いたまま</string>
+    <string name="whats_new_pc_screen_stays_body">ウィンドウのサイズが変わるとロックされるスマホでは、PC 画面が勝手に閉じていました。これからは開いたままになるはずです。</string>
+    <string name="whats_new_pc_screen_stays_tried">vivo のスマホのログで見つかりました。そのスマホではまだ試していません。</string>
     <string name="whats_new_wallpaper_first_look_title">壁紙がすぐに表示されます</string>
     <string name="whats_new_wallpaper_first_look_body">動く壁紙は、スマートフォンによっては準備に時間がかかります。準備ができるまで、その壁紙の画像が表示されるようになりました。</string>
     <string name="whats_new_wallpaper_first_look_tried">VITURE Luma と Galaxy S20 を使うテスターからの要望。スマートフォンではまだ試していません。</string>

@@ -36,6 +36,14 @@ object PanelDisplays {
     fun isPanelName(name: String?): Boolean = name != null && name.startsWith(NAME_PREFIX) && name != RIG_NAME
 
     /**
+     * Whether a PC screen that opened on [home] and is now on [now] (named [nowName]) has lost its window, so its session
+     * ends: Android put it on the phone's own screen, or the glasses', when its window's display went. A move to another
+     * window display is not that: where a size change locks the phone, a resized window gets a new display
+     * ([ResizeLockGuard]). [home] below 0 is no display known; 0 is the device's own, never a window's.
+     */
+    fun leftItsWindow(home: Int, now: Int, nowName: String?): Boolean = home > 0 && now != home && !isPanelName(nowName)
+
+    /**
      * Density of every panel display: 1280 px wide is 853 dp, a small tablet. 0.5.11: 330 (was 240)
      * with the panels' 1.375 times more pixels a degree, so apps lay out the same 853 dp across
      * (1760 px) and draw every glyph with 1.375 times the pixels ([PanelSharpness]).

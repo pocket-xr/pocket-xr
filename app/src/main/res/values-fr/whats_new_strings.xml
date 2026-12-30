@@ -89,6 +89,12 @@
     <string name="whats_new_folded_flip_title">Les Flip pliés restent dans le Space</string>
     <string name="whats_new_folded_flip_body">Sur un téléphone plié qui ne fait que dupliquer, ouvrir une app ne renvoie plus les lunettes à la duplication. Si le suivi de la tête a besoin de l\'accès USB, il y a maintenant un bouton pour cela.</string>
     <string name="whats_new_folded_flip_tried">Signalé par un testeur avec un Galaxy Z Flip 6. Pas encore essayé sur ce téléphone.</string>
+    <string name="whats_new_wallpaper_kept_title">Changez de fond plus vite</string>
+    <string name="whats_new_wallpaper_kept_body">Une scène terminée est gardée quelques minutes au cas où vous y revenez. Pendant que votre téléphone en prépare une nouvelle, une ligne sous la vue indique où il en est.</string>
+    <string name="whats_new_wallpaper_kept_tried">Demandé par un testeur avec des VITURE Luma et un Galaxy S20. Pas encore essayé sur un téléphone.</string>
+    <string name="whats_new_pc_screen_stays_title">Les écrans PC restent ouverts quand une fenêtre change de taille</string>
+    <string name="whats_new_pc_screen_stays_body">Sur les téléphones qui se verrouillent quand une fenêtre change de taille, un écran PC se fermait tout seul. Il devrait maintenant rester ouvert.</string>
+    <string name="whats_new_pc_screen_stays_tried">Trouvé dans les journaux d\'un téléphone vivo. Pas encore essayé sur ce téléphone.</string>
     <string name="whats_new_wallpaper_first_look_title">Les fonds s\'affichent tout de suite</string>
     <string name="whats_new_wallpaper_first_look_body">Sur certains téléphones, une scène animée met un moment à être prête. Une image de la scène s\'affiche maintenant en attendant.</string>
     <string name="whats_new_wallpaper_first_look_tried">Demandé par un testeur avec des VITURE Luma et un Galaxy S20. Pas encore essayé sur un téléphone.</string>

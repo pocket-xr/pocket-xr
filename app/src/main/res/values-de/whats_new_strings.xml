@@ -89,6 +89,12 @@
     <string name="whats_new_folded_flip_title">Zugeklappte Flip-Handys bleiben im Space</string>
     <string name="whats_new_folded_flip_body">Auf einem zugeklappten Handy, das nur spiegelt, schickt das Öffnen einer App die Brille nicht mehr zurück zum Spiegeln. Braucht das Head-Tracking USB-Zugriff, gibt es jetzt eine Taste dafür.</string>
     <string name="whats_new_folded_flip_tried">Gemeldet von einem Tester mit Galaxy Z Flip 6. Auf diesem Handy noch nicht getestet.</string>
+    <string name="whats_new_wallpaper_kept_title">Schneller zwischen Hintergründen wechseln</string>
+    <string name="whats_new_wallpaper_kept_body">Eine fertige Szene bleibt ein paar Minuten erhalten, falls du zurückwechselst. Während dein Handy eine neue erstellt, zeigt eine Zeile unter der Ansicht, wie weit es ist.</string>
+    <string name="whats_new_wallpaper_kept_tried">Gewünscht von einem Tester mit VITURE Luma und Galaxy S20. Noch nicht auf einem Handy getestet.</string>
+    <string name="whats_new_pc_screen_stays_title">PC-Bildschirme bleiben beim Ändern der Fenstergröße offen</string>
+    <string name="whats_new_pc_screen_stays_body">Auf Handys, die sich sperren, wenn ein Fenster die Größe ändert, schloss sich ein PC-Bildschirm von selbst. Er sollte jetzt offen bleiben.</string>
+    <string name="whats_new_pc_screen_stays_tried">Gefunden in Logs von einem vivo-Handy. Auf diesem Handy noch nicht getestet.</string>
     <string name="whats_new_wallpaper_first_look_title">Hintergründe erscheinen sofort</string>
     <string name="whats_new_wallpaper_first_look_body">Eine bewegte Szene braucht auf manchen Handys eine Weile, bis sie bereit ist. Bis dahin ist jetzt ein Bild davon zu sehen.</string>
     <string name="whats_new_wallpaper_first_look_tried">Gewünscht von einem Tester mit VITURE Luma und Galaxy S20. Noch nicht auf einem Handy getestet.</string>

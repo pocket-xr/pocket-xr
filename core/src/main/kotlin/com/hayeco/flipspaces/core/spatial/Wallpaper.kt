@@ -297,6 +297,9 @@ object Wallpaper {
         /** One picture is there: enough for the still picture of a scene too heavy to move ([WallpaperLoad]). */
         val firstMade: Boolean get() = everyS == 0 || making >= first + 1
 
+        /** Rows made since the start, for how far along the first pictures are ([WallpaperProgress]). */
+        val rowsMade: Int get() = (making - first) * rows + row
+
         /** The scene's clock, seconds, looping every [Live.LOOP_S]. */
         val timeS: Float get() = if (everyS == 0) phaseS % Live.LOOP_S else (first % loop()) * everyS + phaseS
 

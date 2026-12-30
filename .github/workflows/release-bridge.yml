@@ -1,0 +1,79 @@
+# Signs the Pocket XR Glasses Bridge on GitHub, so nobody has to type the release key's password (docs/RELEASE.md).
+#
+# Started by hand on main. The APK is built on the owner's PC, because VITURE's SDK may not be put on GitHub, and waits
+# in a draft release. "Check" has no keys. "Sign" uses the release environment, whose secrets reach only a run from main
+# that a reviewer has approved. It signs only the APK with the SHA-256 the run was started with, and ends with a draft
+# release: nobody sees it until someone presses Publish release.
+name: Release Glasses Bridge
+run-name: "Glasses Bridge ${{ inputs.version }}, ${{ inputs.sha256 }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The bridge's version, such as 0.3.0
+        type: string
+        required: true
+      sha256:
+        description: SHA-256 of the APK to sign
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-bridge-${{ inputs.version }}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  VERSION: ${{ inputs.version }}
+  SHA256: ${{ inputs.sha256 }}
+
+jobs:
+  check:
+    name: Check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Drafts can be read only with write access. Nothing is written here.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: What the reviewer is asked to sign
+        run: |
+          bash tools/release/fetch-bridge.sh "$VERSION" "$SHA256" "$RUNNER_TEMP/bridge" > about.txt
+          {
+            echo "### Waiting to be signed: Glasses Bridge $VERSION"
+            echo "- SHA-256 $SHA256"
+            grep '^- ' about.txt
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  sign:
+    name: Sign
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Fetched and checked again: the draft could have changed while the run waited.
+      - run: bash tools/release/fetch-bridge.sh "$VERSION" "$SHA256" unsigned
+      - name: Sign
+        env:
+          RELEASE_KEY_BASE64: ${{ secrets.RELEASE_KEY_BASE64 }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: bash tools/release/sign.sh unsigned signed
+      - run: bash tools/release/check.sh signed
+      - name: Draft the release
+        run: bash tools/release/draft.sh signed "glasses bridge" "$GITHUB_SHA"

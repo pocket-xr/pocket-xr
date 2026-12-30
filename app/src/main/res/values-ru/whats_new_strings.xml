@@ -89,6 +89,12 @@
     <string name="whats_new_folded_flip_title">Сложенные Flip остаются в Space</string>
     <string name="whats_new_folded_flip_body">На сложенном телефоне, который только дублирует экран, открытие приложения больше не возвращает очки к дублированию. Если отслеживанию головы нужен доступ по USB, теперь для этого есть кнопка.</string>
     <string name="whats_new_folded_flip_tried">Сообщил тестер с Galaxy Z Flip 6. На этом телефоне ещё не проверено.</string>
+    <string name="whats_new_wallpaper_kept_title">Обои переключаются быстрее</string>
+    <string name="whats_new_wallpaper_kept_body">Готовая сцена хранится несколько минут на случай, если вы к ней вернётесь. Пока телефон создаёт новую, строка внизу обзора показывает, сколько уже сделано.</string>
+    <string name="whats_new_wallpaper_kept_tried">По просьбе тестера с VITURE Luma и Galaxy S20. На телефоне ещё не проверено.</string>
+    <string name="whats_new_pc_screen_stays_title">Экран ПК не закрывается при изменении размера окон</string>
+    <string name="whats_new_pc_screen_stays_body">На телефонах, которые блокируются при изменении размера окна, экран ПК закрывался сам. Теперь он должен оставаться открытым.</string>
+    <string name="whats_new_pc_screen_stays_tried">Найдено в журналах телефона vivo. На этом телефоне ещё не проверено.</string>
     <string name="whats_new_wallpaper_first_look_title">Обои появляются сразу</string>
     <string name="whats_new_wallpaper_first_look_body">На некоторых телефонах живая сцена готовится не сразу. Теперь до этого показывается её картинка.</string>
     <string name="whats_new_wallpaper_first_look_tried">Попросил тестер с VITURE Luma и Galaxy S20. На телефоне ещё не проверено.</string>

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts the signed APK in a draft GitHub release. Nobody sees a draft until someone publishes it.
-# Usage: draft.sh <signed folder> <app | test build | add-on> <commit>
+# Usage: draft.sh <signed folder> <app | test build | add-on | glasses bridge> <commit>
 set -euo pipefail
 
 dir=$1 what=$2 commit=$3
@@ -10,6 +10,9 @@ case "$what" in
   app) version=${apk#pocketxr-} version=${version%-*} tag="v$version" title="Pocket XR $version" flags=() ;;
   "test build") version=${apk#pocketxr-} tag="v$version" title="Pocket XR $version" flags+=(--prerelease) ;;
   add-on) version=${apk#pocketxr-addon-} tag="addon-v$version" title="Pocket XR add-on $version" ;;
+  "glasses bridge")
+    version=${apk#pocketxr-glasses-bridge-} tag="bridge-v$version" title="Pocket XR Glasses Bridge $version"
+    flags+=(--prerelease) ;;
   *) echo "draft: what is '$what'?" >&2; exit 2 ;;
 esac
 

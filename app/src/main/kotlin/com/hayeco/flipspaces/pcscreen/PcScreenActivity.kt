@@ -1406,7 +1406,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         MoonBridge.sendMousePosition(pt.x.toShort(), pt.y.toShort(), w.toShort(), h.toShort())
     }
 
-    /** The display the PC screen opened on: its panel's. */
+    /** The display the PC screen is on: its panel's, also after a resize gave the panel a new one. */
     private var homeDisplay = android.view.Display.INVALID_DISPLAY
 
     /**
@@ -1418,10 +1418,19 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         super.onConfigurationChanged(newConfig)
         noteWindowPlace()
         updateLongPressSlop()
-        val now = display?.displayId ?: return
+        val on = display ?: return
+        val now = on.displayId
+        if (now == homeDisplay) return
         // Only a PC screen that opened on a panel's display (never the device's own, display 0): opened straight on an
         // Android XR device or full screen on a phone, it is not on a panel that can go.
-        if (homeDisplay != android.view.Display.INVALID_DISPLAY && homeDisplay != android.view.Display.DEFAULT_DISPLAY && now != homeDisplay) {
+        val left = com.hayeco.flipspaces.core.spatial.PanelDisplays.leftItsWindow(homeDisplay, now, on.name)
+        if (!left && homeDisplay > android.view.Display.DEFAULT_DISPLAY) {
+            // Its window was resized on a phone that locks for that (a vivo's logs, 30 Dec 2026: the PC screen closed
+            // itself 1.5 s after it opened, and again each time the windows were arranged).
+            Log.i(TAG, "moved from display $homeDisplay to $now with its window: the session carries on")
+            homeDisplay = now
+        }
+        if (left) {
             Log.i(TAG, "moved from display $homeDisplay to $now (its panel's display went): ending the session and closing")
             endSession(force = true)
             finish()

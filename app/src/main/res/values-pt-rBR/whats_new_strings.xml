@@ -89,6 +89,12 @@
     <string name="whats_new_folded_flip_title">Celulares Flip dobrados continuam no Space</string>
     <string name="whats_new_folded_flip_body">Em um celular dobrado que só espelha, abrir um app não manda mais os óculos de volta para o espelhamento. Se o rastreamento de cabeça precisar de acesso USB, agora há um botão para isso.</string>
     <string name="whats_new_folded_flip_tried">Relatado por um testador com um Galaxy Z Flip 6. Ainda não testado nesse celular.</string>
+    <string name="whats_new_wallpaper_kept_title">Troque de fundo mais rápido</string>
+    <string name="whats_new_wallpaper_kept_body">Uma cena pronta fica guardada por alguns minutos, caso você volte a ela. Enquanto o celular cria uma nova, uma linha abaixo da visão mostra o progresso.</string>
+    <string name="whats_new_wallpaper_kept_tried">Pedido por um testador com VITURE Luma e um Galaxy S20. Ainda não testado em um celular.</string>
+    <string name="whats_new_pc_screen_stays_title">As telas do PC ficam abertas ao redimensionar</string>
+    <string name="whats_new_pc_screen_stays_body">Em celulares que bloqueiam quando uma janela muda de tamanho, a tela do PC fechava sozinha. Agora ela deve ficar aberta.</string>
+    <string name="whats_new_pc_screen_stays_tried">Encontrado nos logs de um celular vivo. Ainda não testado nesse celular.</string>
     <string name="whats_new_wallpaper_first_look_title">Os papéis de parede aparecem na hora</string>
     <string name="whats_new_wallpaper_first_look_body">Em alguns celulares, uma cena animada demora um pouco para ficar pronta. Agora uma imagem dela aparece enquanto isso.</string>
     <string name="whats_new_wallpaper_first_look_tried">Pedido por um testador com um VITURE Luma e um Galaxy S20. Ainda não testado em um celular.</string>

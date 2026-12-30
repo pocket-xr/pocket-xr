@@ -89,6 +89,12 @@
     <string name="whats_new_folded_flip_title">Los Flip plegados se quedan en el Space</string>
     <string name="whats_new_folded_flip_body">En un teléfono plegado que solo duplica, abrir una app ya no devuelve las gafas a la duplicación. Si el seguimiento de cabeza necesita acceso USB, ahora hay un botón para ello.</string>
     <string name="whats_new_folded_flip_tried">Informado por un tester con un Galaxy Z Flip 6. Aún no probado en ese teléfono.</string>
+    <string name="whats_new_wallpaper_kept_title">Cambia de fondo más rápido</string>
+    <string name="whats_new_wallpaper_kept_body">Una escena terminada se guarda unos minutos por si vuelves a ella. Mientras tu teléfono crea una nueva, una línea bajo la vista muestra cuánto lleva.</string>
+    <string name="whats_new_wallpaper_kept_tried">Pedido por un tester con VITURE Luma y un Galaxy S20. Aún no se ha probado en un teléfono.</string>
+    <string name="whats_new_pc_screen_stays_title">Las pantallas de PC siguen abiertas al cambiar el tamaño</string>
+    <string name="whats_new_pc_screen_stays_body">En los teléfonos que se bloquean cuando una ventana cambia de tamaño, la pantalla de PC se cerraba sola. Ahora debería seguir abierta.</string>
+    <string name="whats_new_pc_screen_stays_tried">Visto en los registros de un teléfono vivo. Aún no se ha probado en ese teléfono.</string>
     <string name="whats_new_wallpaper_first_look_title">Los fondos aparecen al instante</string>
     <string name="whats_new_wallpaper_first_look_body">En algunos teléfonos, una escena en movimiento tarda un rato en estar lista. Ahora se ve una imagen de ella hasta entonces.</string>
     <string name="whats_new_wallpaper_first_look_tried">Pedido por un tester con unas VITURE Luma y un Galaxy S20. Aún no se ha probado en un teléfono.</string>
