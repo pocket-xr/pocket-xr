@@ -28,6 +28,7 @@ import com.hayeco.flipspaces.core.hands.DetectionView
 import com.hayeco.flipspaces.core.hands.DetectionWindow
 import com.hayeco.flipspaces.core.hands.FrameSample
 import com.hayeco.flipspaces.core.hands.GlassesUsb
+import com.hayeco.flipspaces.core.hands.HandCamera
 import com.hayeco.flipspaces.core.hands.HandCount
 import com.hayeco.flipspaces.core.hands.HandFrame
 import com.hayeco.flipspaces.core.hands.HandProviderKind
@@ -35,6 +36,7 @@ import com.hayeco.flipspaces.core.hands.LatencyEstimator
 import com.hayeco.flipspaces.core.hands.LatestFrameMailbox
 import com.hayeco.flipspaces.core.hands.LinkState
 import com.hayeco.flipspaces.core.hands.ProviderStatus
+import com.hayeco.flipspaces.core.hands.SideCamera
 import com.hayeco.flipspaces.core.hands.TrackingStats
 import com.hayeco.flipspaces.core.uvc.UvcFormatChooser
 import com.hayeco.flipspaces.core.uvc.XrealEyeCamera
@@ -44,6 +46,7 @@ import com.hayeco.flipspaces.hands.uvc.FrameDecoder
 import com.hayeco.flipspaces.hands.uvc.UsbLinkLostException
 import com.hayeco.flipspaces.hands.uvc.UvcCameraSession
 import com.hayeco.flipspaces.hands.uvc.XrealEyeControl
+import com.hayeco.flipspaces.spatial.GlassesBridgeLink
 import com.hayeco.flipspaces.spatial.SpaceSession
 import com.hayeco.flipspaces.pointer.PointerHub
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -206,6 +209,8 @@ object GlassesCameraProvider {
         val capturedAtMs: Long,
         val decodeMs: Long,
         val release: ((Bitmap) -> Unit)? = null,
+        /** Unreleased: from a side camera, whose pictures are never kept, not even by the measuring switch. */
+        val side: Boolean = false,
     ) {
         fun recycle() {
             frame?.let { pool.recycle(it.data) }
@@ -245,6 +250,23 @@ object GlassesCameraProvider {
 
     /** Eye test 6: when the Eye last stopped sending pictures (device name, uptime ms); the next stream rests first. */
     private var eyeStopped: Pair<String, Long>? = null
+
+    /**
+     * Unreleased: the bridge link that turned the side camera down, so the normal camera is used while that link lasts. A
+     * new plug-in or Space makes a new link, which is asked again.
+     */
+    @Volatile
+    private var sideRefusedBy: GlassesBridgeLink? = null
+
+    /** Unreleased: the camera chosen on the Hands screen changed; the stream now ends and the loop opens the other one. */
+    fun cameraChanged() {
+        sideRefusedBy = null
+        if (running) session?.stop()
+    }
+
+    private fun sideCamera(context: Context): HandCamera? = HandsPrefs(context).camera.takeIf {
+        it != HandCamera.NORMAL && SideCamera.use(it, lumaUltra = true, bridgeOffers = GlassesBridgeLink.offersSideCameras(context), refused = sideRefusedBy.let { it != null && it === GlassesBridgeLink.live })
+    }
 
     /** Frames the stream now (or the last one) delivered. */
     @Volatile
@@ -319,6 +341,7 @@ object GlassesCameraProvider {
         eyeShortStreams = 0
         eyeRestarts = 0
         eyeStopped = null
+        sideRefusedBy = null
         events.clear()
         _status.value = ProviderStatus.Running(context.getString(R.string.hands_starting_camera))
         thread = Thread({ supervise(app) }, "FlipSpacesHands").also { it.start() }
@@ -445,10 +468,28 @@ object GlassesCameraProvider {
                     Log.i(TAG, "Hands: ${GlassesUsbAccess.label(device)} offers no camera on USB (setups: $setups); its firmware keeps it for the puck")
                     return fail(context, context.getString(R.string.hands_aura_no_camera))
                 }
+                // Unreleased: a side camera comes with the bridge's head tracking, so it waits for the Space to start that.
+                val side = sideCamera(context)
+                val head = if (side == null) null else GlassesBridgeLink.live
+                if (side != null && head == null) {
+                    _status.value = ProviderStatus.Running(context.getString(R.string.hands_side_waiting))
+                    events.poll(500, TimeUnit.MILLISECONDS)
+                    continue
+                }
                 link.connecting()
                 _status.value = ProviderStatus.Running(link.message)
                 try {
-                    streamOnce(context, usb, device, link, mediaPipe)
+                    if (side != null && head != null) {
+                        streamSide(context, head, side, link, mediaPipe)
+                        // Ended by choice, not by a fault: the camera chosen now opens at once.
+                        if (!stopRequested) link.start()
+                    } else {
+                        streamOnce(context, usb, device, link, mediaPipe)
+                    }
+                } catch (e: SideCameraRefusedException) {
+                    sideRefusedBy = head
+                    Log.w(TAG, "Side camera (${side?.key}) not given: ${e.message} The normal camera is used until the glasses are plugged in again")
+                    sayOnGlasses(context.getString(R.string.hands_side_refused), 6_000L)
                 } catch (e: Exception) {
                     if (stopRequested) break
                     val at = SystemClock.uptimeMillis()
@@ -741,6 +782,57 @@ object GlassesCameraProvider {
     }
 
     /**
+     * Unreleased: hands from one of the Luma Ultra's side cameras ([SideCameraStream]) until hands stop, another camera is
+     * chosen, or the pictures end (throws). The pictures join the others just before the hand model.
+     */
+    private fun streamSide(context: Context, head: GlassesBridgeLink, camera: HandCamera, link: CameraLink, runner: HandLandmarkerRunner) {
+        streamFrames = 0L
+        val stream = SideCameraStream(head, camera)
+        val box = LatestFrameMailbox<Captured> { stale ->
+            stale.recycle()
+            tracking.dropped()
+        }
+        HandFeed.eyeCamera = false
+        HandFeed.sideCamera = true
+        val name = "Luma Ultra ${camera.key} side camera"
+        cameraLine.opened(SystemClock.uptimeMillis())
+        val worker = Thread({ detect(box, NoDecoder, runner, "$name through the Glasses Bridge", context) }, "FlipSpacesDetect").also { it.start() }
+        try {
+            stream.run(
+                stop = { stopRequested || HandsPrefs(context).camera != camera },
+                onFrame = { bitmap, at, ms ->
+                    tracking.captured(at)
+                    if (streamFrames++ == 0L) {
+                        link.streaming(SystemClock.uptimeMillis())
+                        HandFeed.reset()
+                        _status.value = ProviderStatus.Running("$name, ${CameraDebugLine.runsOn(runner.delegate)}")
+                    }
+                    box.offer(Captured(null, bitmap, at, ms, release = stream::recycle, side = true))
+                },
+                onStats = { line ->
+                    usbLine = line
+                    Log.i(TAG, line)
+                    publishStats()
+                },
+            )
+        } catch (e: UsbLinkLostException) {
+            // Never a single picture with head tracking still running: the glasses give none, so back to the normal camera
+            // rather than three tries and no hands at all.
+            if (streamFrames == 0L && GlassesBridgeLink.live === head) throw SideCameraRefusedException(e.message ?: "It sent no pictures.")
+            throw e
+        } finally {
+            box.close()
+            worker.join(1000)
+            HandFeed.sideCamera = false
+        }
+    }
+
+    /** The side cameras' pictures arrive as they are: nothing to decode. */
+    private object NoDecoder : FrameDecoder {
+        override fun decode(frame: UvcVideoFrame): Bitmap? = null
+    }
+
+    /**
      * The detection thread: newest frame, decode, upright square cut, MediaPipe, one at a time.
      * The next frame is decoded and cut while MediaPipe still works on the previous one, so a
      * frame costs the longer of the two instead of their sum (0.3.1 ran them one after the other
@@ -857,7 +949,7 @@ object GlassesCameraProvider {
                     }
                     previewFrame = PreviewFrame(Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true), item.capturedAtMs)
                 }
-                com.hayeco.flipspaces.hands.uvc.EyeFrameDump.offer(context, bitmap, rotation)
+                if (!item.side) com.hayeco.flipspaces.hands.uvc.EyeFrameDump.offer(context, bitmap, rotation)
                 val view = synchronized(cycle) { cycle.current }
                 val window = square.place(bitmap, rotation, view)
                 // 0.5.55: the Camera line only when what it says changes, or every 30 s. 1.1.15: led by "opened",

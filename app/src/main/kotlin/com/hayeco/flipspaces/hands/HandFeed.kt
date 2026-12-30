@@ -5,6 +5,7 @@ import com.hayeco.flipspaces.Log
 import com.hayeco.flipspaces.SpacesState
 import com.hayeco.flipspaces.core.DisplaySelector
 import com.hayeco.flipspaces.core.hands.CameraModel
+import com.hayeco.flipspaces.core.hands.SideCamera
 import com.hayeco.flipspaces.core.hands.HandFrame
 import com.hayeco.flipspaces.core.hands.HandGestureRecognizer
 import com.hayeco.flipspaces.core.hands.HandProviderKind
@@ -86,7 +87,7 @@ object HandFeed {
         // 0.5.9: the glasses' real field of view (GlassesOptics), the same projection the Space draws with.
         // 0.5.26: the glasses' screen in the mode in use, as the Space's projection.
         val frustum = store.optics(StereoLayout.isSbsMode(display?.widthPx ?: 1920, display?.heightPx ?: 1080)).pictureFrustum(w, h)
-        val camera = CameraModel()
+        val camera = if (sideCamera) SideCamera.model() else CameraModel()
         // 0.5.1: the camera ray by default (0.5.2: through the stable pinch point); 0.5.0's shoulder ray is an option.
         val settings = if (prefs.shoulderRay) HandRaySettings.SHOULDER else HandRaySettings()
         val eye = eyeCamera
@@ -124,7 +125,20 @@ object HandFeed {
     /** 8 December 2026: the XREAL Eye's, which lets a followed hand read further ([com.hayeco.flipspaces.core.uvc.XrealEyeCamera.FOLLOWED_MAX_M]). */
     private val eyeScreenHands = com.hayeco.flipspaces.core.hands.ScreenHands(followedMaxM = com.hayeco.flipspaces.core.uvc.XrealEyeCamera.FOLLOWED_MAX_M)
 
-    private val screenHands get() = if (eyeCamera) eyeScreenHands else glassesScreenHands
+    /** Unreleased: a side camera's, whose wider view makes the same hand smaller in the picture. */
+    private val sideScreenHands = com.hayeco.flipspaces.core.hands.ScreenHands(camera = SideCamera.model())
+
+    private val screenHands get() = if (sideCamera) sideScreenHands else if (eyeCamera) eyeScreenHands else glassesScreenHands
+
+    /** Unreleased: the hand camera is one of the Luma Ultra's side cameras; a change builds a new recognizer, as [eyeCamera]. */
+    @Volatile
+    var sideCamera: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                resize()
+            }
+        }
 
     /**
      * 8 December 2026: the hand camera is an XREAL Eye, set by [GlassesCameraProvider] when it streams one. A change
@@ -174,8 +188,10 @@ object HandFeed {
             val dragGain = if (SpaceSession.active) com.hayeco.flipspaces.core.hands.AimGain.DRAG_GAIN else 1f
             r.primary.dragGain = dragGain
             r.second?.dragGain = dragGain
-            if (r.fingerTouch != fingerTouch) Log.i(TAG, "Finger touch ${if (fingerTouch) "on" else "off"}: ${com.hayeco.flipspaces.core.hands.PokeSettings().line()}")
-            r.fingerTouch = fingerTouch
+            // Unreleased: no finger touch from a side camera: how far away a hand is rests on a view nobody has measured.
+            val touch = fingerTouch && !sideCamera
+            if (r.fingerTouch != touch) Log.i(TAG, "Finger touch ${if (touch) "on" else "off"}: ${com.hayeco.flipspaces.core.hands.PokeSettings().line()}")
+            r.fingerTouch = touch
             r.update(frame, capturedAtMs, latencyMs)
         }
         if (frame.isNotEmpty()) logHeadTracking()

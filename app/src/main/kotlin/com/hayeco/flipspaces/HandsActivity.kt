@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hayeco.flipspaces.core.hands.HandCamera
 import com.hayeco.flipspaces.core.hands.UsbAsk
 import com.hayeco.flipspaces.hands.UsbPrompt
 import com.hayeco.flipspaces.hands.GlassesCameraProvider
@@ -33,6 +34,7 @@ import com.hayeco.flipspaces.hands.HandModelStore
 import com.hayeco.flipspaces.hands.HandTrackingService
 import com.hayeco.flipspaces.pointer.PointerHub
 import com.hayeco.flipspaces.platform.AddonLink
+import com.hayeco.flipspaces.spatial.GlassesBridgeLink
 import com.hayeco.flipspaces.ui.FlipSpacesTheme
 import com.hayeco.flipspaces.ui.HandsScreen
 import com.hayeco.flipspaces.ui.HandsSetup
@@ -113,6 +115,8 @@ class HandsActivity : ComponentActivity() {
                         autoStart = checks.autoStart,
                         shoulderRay = checks.shoulderRay,
                         fingerTouch = checks.fingerTouch,
+                        sideCameras = checks.sideCameras,
+                        camera = checks.camera,
                         twoHands = checks.twoHands,
                         usbHint = checks.usbHint,
                         micAllowed = checks.micAllowed,
@@ -152,6 +156,15 @@ class HandsActivity : ComponentActivity() {
                         prefs.fingerTouch = it
                         refresh()
                     },
+                    onCameraChange = {
+                        if (it != prefs.camera) {
+                            prefs.camera = it
+                            GlassesCameraProvider.cameraChanged()
+                            // The bridge's head tracking takes the side cameras only when it starts.
+                            if (it != HandCamera.NORMAL) message = getString(R.string.hands_camera_replug)
+                        }
+                        refresh()
+                    },
                     onAllowMic = { askMic.launch(Manifest.permission.RECORD_AUDIO) },
                     onUsbHintDone = {
                         prefs.usbHintShown = true
@@ -161,6 +174,8 @@ class HandsActivity : ComponentActivity() {
                     onResetAll = {
                         prefs.shoulderRay = false
                         prefs.fingerTouch = false
+                        prefs.camera = HandCamera.NORMAL
+                        GlassesCameraProvider.cameraChanged()
                         HandFeed.resize()
                         message = getString(R.string.hands_reset_done)
                         refresh()
@@ -211,6 +226,8 @@ class HandsActivity : ComponentActivity() {
         val autoStart: Boolean,
         val shoulderRay: Boolean,
         val fingerTouch: Boolean,
+        val sideCameras: Boolean,
+        val camera: HandCamera,
         val twoHands: Boolean,
         val usbHint: Boolean,
         val micAllowed: Boolean,
@@ -236,6 +253,8 @@ class HandsActivity : ComponentActivity() {
             autoStart = prefs.autoStart,
             shoulderRay = prefs.shoulderRay,
             fingerTouch = prefs.fingerTouch,
+            sideCameras = GlassesBridgeLink.offersSideCameras(this),
+            camera = prefs.camera,
             twoHands = prefs.twoHands,
             // Shown once, after hands have been started (when the plug-in prompt matters).
             usbHint = !prefs.usbHintShown && prefs.autoStart,

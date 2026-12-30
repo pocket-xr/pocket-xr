@@ -13,6 +13,7 @@ import com.hayeco.flipspaces.core.DisplayCandidate
 import com.hayeco.flipspaces.core.GlassesState
 import com.hayeco.flipspaces.core.Look
 import com.hayeco.flipspaces.core.ShizukuStatus
+import com.hayeco.flipspaces.core.hands.HandCamera
 import com.hayeco.flipspaces.core.hands.HandProviderKind
 import com.hayeco.flipspaces.core.hands.ProviderStatus
 import com.hayeco.flipspaces.core.spatial.AxisMap
@@ -100,13 +101,14 @@ class SettingsShotsTest {
     )
 
     @Composable
-    private fun Hands(ready: Boolean) = HandsScreen(
+    private fun Hands(ready: Boolean, sideCameras: Boolean = false) = HandsScreen(
         setup = HandsSetup(
             statuses = mapOf(HandProviderKind.GLASSES_CAMERA to if (ready) ProviderStatus.Ready else ProviderStatus.NeedsPermission("camera")),
             active = HandProviderKind.entries.first(),
             serviceEnabled = ready, serviceConnected = ready, glassesDisplayId = if (ready) 4 else null, problem = null,
             usbDevice = if (ready) "XREAL Aura" else null, usbAllowed = ready, cameraAllowed = ready, modelReady = ready,
             downloading = false, report = null, stats = null, preview = null, mirror = false, message = null,
+            sideCameras = sideCameras, camera = if (sideCameras) HandCamera.LEFT else HandCamera.NORMAL,
             autoStart = ready, micAllowed = ready, usbHintText = "On the next plug-in, tick Always, then OK.",
         ),
         onMessageShown = {}, onOpenAccessibility = {}, onOpenAppInfo = {}, onAskCamera = {}, onAskUsb = {}, onDownloadModel = {},
@@ -124,6 +126,12 @@ class SettingsShotsTest {
     fun theSettingsList() {
         shot("settings", 2600) { Settings(glasses) }
         shot("settings-phone", 915) { Settings(GlassesState.NotConnected()) }
+    }
+
+    /** Unreleased: the camera choice only a Luma Ultra's owner sees. */
+    @Test
+    fun handsWithSideCameras() {
+        shot("hands-side-cameras", 2700) { Hands(true, sideCameras = true) }
     }
 
     @Test
