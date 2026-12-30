@@ -60,6 +60,7 @@
     <string name="helper_setup_next_developer">Die Einstellungen öffnen sich bei „Über das Telefon“. Tippe siebenmal auf „Buildnummer“. Bei Samsung steht sie unter „Softwareinformationen“. Pocket XR macht danach von selbst weiter.</string>
     <string name="helper_setup_next_pair_wireless_off">Die Einstellungen öffnen sich bei „Wireless Debugging“. Schalte es ein, tippe auf die Worte „Wireless Debugging“ und dann auf „Gerät über einen Kopplungscode koppeln“. Gib den Code in die Benachrichtigung von Pocket XR ein.</string>
     <string name="helper_setup_next_pair">Die Einstellungen öffnen sich bei „Wireless Debugging“. Tippe auf die Worte „Wireless Debugging“ und dann auf „Gerät über einen Kopplungscode koppeln“. Gib den Code in die Benachrichtigung von Pocket XR ein.</string>
+    <string name="helper_setup_code_closed">Die Einstellungen schließen den Code, sobald du sie verlässt. Deshalb kannst du ihn nicht hier eingeben. Wische, während der Code angezeigt wird, vom oberen Bildschirmrand nach unten, tippe in der Benachrichtigung von Pocket XR auf „Code eingeben“ und gib ihn dort ein.</string>
     <string name="helper_setup_next_wireless">Die Einstellungen öffnen sich bei „Wireless Debugging“. Schalte es ein, dann startet der Helfer von selbst.</string>
     <string name="helper_setup_next_start">Der Helfer startet in ein paar Sekunden. Das WLAN muss an sein.</string>
     <string name="helper_setup_wireless_off">Der Helfer hat „Wireless Debugging“ nicht erreicht. Schalte es ein, mit dem Handy im WLAN, dann startet der Helfer von selbst.</string>

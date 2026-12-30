@@ -3,7 +3,7 @@
 //
 //   node tools/wallpaper-preview/render.js <jobs.json>
 //
-// Each job: { scene, out, kind: "glasses" | "sphere", w, h, yaw, pitch, hfov, vfov, time, gain, lift, eye, frames, fps }
+// Each job: { scene, out, kind: "glasses" | "sphere" | "first", w, h, yaw, pitch, hfov, vfov, time, gain, lift, eye, frames, fps }
 // "glasses" is a view through a camera (one eye of the Aura is about 61 by 36 degrees at 1920 by 1080); "sphere" the
 // whole 360 picture. eye is the eye's place in metres, [x, y, z] (default the middle), for checking depth. lift (for the
 // phone's tiles) raises dark values by that power, as a phone in daylight is far brighter than the glasses' dark-adapted
@@ -12,6 +12,9 @@
 // rendering: only good for comparing one scene with another). "still": true draws it as a phone too slow to keep it moving
 // does: from the still picture of the whole scene (main_bake_still.glsl), "glasses" only.
 // Needs Playwright with Chromium (WebGL 2 in software is fine, just slow).
+//
+// "first": the still picture of the whole scene as the app lays it out (main_bake_still.glsl), w by h, for showing while
+// the phone makes the scene itself (assets/wallpaper/first): node tools/wallpaper-preview/render.js tools/wallpaper-preview/first.json
 //
 // The phone's tiles (assets/wallpaper/previews): node tools/wallpaper-preview/render.js tools/wallpaper-preview/previews.json
 const { chromium } = require('playwright');
@@ -166,6 +169,19 @@ function setup(S) {
       gl.uniform3f(uni(q, 'uEye'), 0, 0, 0);
       bind(0, gl.TEXTURE_2D, cur.sky); bind(1, gl.TEXTURE_2D, cur.ridges); bind(2, gl.TEXTURE_3D, noise); bind(3, gl.TEXTURE_2D_ARRAY, cur.living); bind(7, gl.TEXTURE_2D, null);
       bake(q, S.skyW, S.skyH, () => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, whole, 0), time);
+    }
+    if (job.kind === 'first') {
+      const q = units(link(src.bakeVs, src.bakeStill));
+      gl.uniform2f(uni(q, 'uSize'), job.w, job.h);
+      gl.uniform1f(uni(q, 'uTime'), time);
+      gl.uniform4f(uni(q, 'uLive'), ...live);
+      gl.uniform3f(uni(q, 'uEye'), 0, 0, 0);
+      bind(0, gl.TEXTURE_2D, cur.sky); bind(1, gl.TEXTURE_2D, cur.ridges); bind(2, gl.TEXTURE_3D, noise); bind(3, gl.TEXTURE_2D_ARRAY, cur.living); bind(7, gl.TEXTURE_2D, null);
+      gl.viewport(0, 0, job.w, job.h);
+      gl.enable(gl.SCISSOR_TEST);
+      for (let y = 0; y < job.h; y += 64) { gl.scissor(0, y, job.w, Math.min(64, job.h - y)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.finish(); }
+      gl.disable(gl.SCISSOR_TEST);
+      return c.toDataURL('image/jpeg', 0.9);
     }
     let p = cur.live[kind];
     if (!p) {

@@ -171,7 +171,7 @@ ALVR is MIT. Keep its notice in the app's licences screen. Nothing here goes pub
   in place of any other ALVR (SteamVR's vrpathreg), and adds the firewall rule SteamVR needs if missing (one
   administrator prompt). Tested from no ALVR registered at all: one tap, one Yes, SteamVR in 10.5 s, Mike: "Ended up in
   SteamVR". PC VR's Joy-Con arm is built in (tuned 8 November) and kept apart from games'. ALVR's licence ships in the
-  app. Open: code signing for the helper (a certificate in Mike's name), and where to post the zip.
+  app. Open: where to post the zip. Signing it: `make-bundle.py --sign`, with Mike's Certum certificate (29 December).
 
 ## PC VR on Android XR (the XREAL Aura's puck), 1 December 2026
 

@@ -60,6 +60,7 @@
     <string name="helper_setup_next_developer">Paramètres s\'ouvre sur À propos du téléphone. Touchez sept fois Numéro de version. Sur Samsung, il se trouve dans Informations sur le logiciel. Pocket XR continue tout seul.</string>
     <string name="helper_setup_next_pair_wireless_off">Paramètres s\'ouvre sur Débogage sans fil. Activez-le, touchez les mots Débogage sans fil, puis « Associer l\'appareil avec un code d\'association ». Saisissez le code dans la notification de Pocket XR.</string>
     <string name="helper_setup_next_pair">Paramètres s\'ouvre sur Débogage sans fil. Touchez les mots Débogage sans fil, puis « Associer l\'appareil avec un code d\'association ». Saisissez le code dans la notification de Pocket XR.</string>
+    <string name="helper_setup_code_closed">Paramètres ferme le code dès que vous quittez l\'écran, il ne peut donc pas être saisi ici. Pendant que le code est affiché, balayez vers le bas depuis le haut de l\'écran, touchez Saisir le code dans la notification de Pocket XR et saisissez-le là.</string>
     <string name="helper_setup_next_wireless">Paramètres s\'ouvre sur Débogage sans fil. Activez-le et l\'assistant démarre tout seul.</string>
     <string name="helper_setup_next_start">L\'assistant démarre dans quelques secondes. Le Wi-Fi doit être activé.</string>
     <string name="helper_setup_wireless_off">L\'assistant n\'a pas pu joindre Débogage sans fil. Activez-le, avec le téléphone en Wi-Fi, et l\'assistant démarre tout seul.</string>

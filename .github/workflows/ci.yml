@@ -40,3 +40,21 @@ jobs:
         with:
           name: test-reports
           path: core/build/reports/tests/
+
+  # Builds and signs the PC helper's download with a certificate made here and thrown away with the machine.
+  pc-helper:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: The PC helper's download builds and signs
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Open Source Developer Build Test' `
+              -CertStoreLocation Cert:\CurrentUser\My -KeyLength 3072 -HashAlgorithm SHA256
+          $cer = Join-Path $env:RUNNER_TEMP 'test.cer'
+          Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+          Import-Certificate $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          python pc-helper/test-bundle.py "$env:ProgramFiles\PowerShell\7\pwsh.exe"
+          if ($LASTEXITCODE -ne 0) { throw "The test failed ($LASTEXITCODE)" }

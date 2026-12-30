@@ -60,6 +60,7 @@
     <string name="helper_setup_next_developer">Ajustes se abre en Acerca del teléfono. Toca Número de compilación 7 veces. En Samsung está dentro de Información de software. Pocket XR sigue solo.</string>
     <string name="helper_setup_next_pair_wireless_off">Ajustes se abre en Depuración inalámbrica. Actívala, toca las palabras Depuración inalámbrica y luego \"Vincular dispositivo con código de vinculación\". Escribe el código en la notificación de Pocket XR.</string>
     <string name="helper_setup_next_pair">Ajustes se abre en Depuración inalámbrica. Toca las palabras Depuración inalámbrica y luego \"Vincular dispositivo con código de vinculación\". Escribe el código en la notificación de Pocket XR.</string>
+    <string name="helper_setup_code_closed">Ajustes cierra el código al salir, así que no se puede escribir aquí. Mientras se ve el código, desliza hacia abajo desde la parte superior de la pantalla, toca Introducir código en la notificación de Pocket XR y escríbelo ahí.</string>
     <string name="helper_setup_next_wireless">Ajustes se abre en Depuración inalámbrica. Actívala y el asistente se inicia solo.</string>
     <string name="helper_setup_next_start">El asistente se inicia en unos segundos. El Wi-Fi tiene que estar activado.</string>
     <string name="helper_setup_wireless_off">El asistente no pudo llegar a Depuración inalámbrica. Actívala, con el teléfono en Wi-Fi, y el asistente se inicia solo.</string>

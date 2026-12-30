@@ -60,6 +60,7 @@
     <string name="helper_setup_next_developer">Impostazioni si apre su Info sul telefono. Tocca Numero build 7 volte. Su Samsung si trova in Informazioni software. Pocket XR prosegue da solo.</string>
     <string name="helper_setup_next_pair_wireless_off">Impostazioni si apre su Debug wireless. Attivalo, tocca le parole Debug wireless, poi \"Accoppia dispositivo con codice di accoppiamento\". Scrivi il codice nella notifica di Pocket XR.</string>
     <string name="helper_setup_next_pair">Impostazioni si apre su Debug wireless. Tocca le parole Debug wireless, poi \"Accoppia dispositivo con codice di accoppiamento\". Scrivi il codice nella notifica di Pocket XR.</string>
+    <string name="helper_setup_code_closed">Impostazioni chiude il codice quando esci, quindi non puoi scriverlo qui. Mentre il codice è visibile, scorri verso il basso dalla parte superiore dello schermo, tocca Inserisci codice nella notifica di Pocket XR e scrivilo lì.</string>
     <string name="helper_setup_next_wireless">Impostazioni si apre su Debug wireless. Attivalo e l\'helper si avvia da solo.</string>
     <string name="helper_setup_next_start">L\'helper si avvia tra pochi secondi. Il Wi-Fi deve essere attivo.</string>
     <string name="helper_setup_wireless_off">L\'helper non ha raggiunto Debug wireless. Attivalo, con il telefono sul Wi-Fi, e l\'helper si avvia da solo.</string>

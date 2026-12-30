@@ -76,9 +76,10 @@ class ShellHelperActivity : ComponentActivity() {
                 val status by BuiltInShell.statusFlow.collectAsStateWithLifecycle()
                 val problem by BuiltInShell.problem.collectAsStateWithLifecycle()
                 val pairing by AdbPairing.step.collectAsStateWithLifecycle()
+                val codeClosed by AdbPairing.codeClosed.collectAsStateWithLifecycle()
                 val facts = remember(asked, status) { HelperSetup.facts(this@ShellHelperActivity).copy(status = status) }
                 SettingsPage(stringResource(R.string.shell_helper_title), onBack = { finish() }) {
-                    item { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { Body(facts, problem, pairing) } }
+                    item { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { Body(facts, problem, pairing, codeClosed) } }
                 }
             }
         }
@@ -130,7 +131,7 @@ class ShellHelperActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Body(facts: HelperTour.Facts, problem: String?, pairing: PairingStep) {
+    private fun Body(facts: HelperTour.Facts, problem: String?, pairing: PairingStep, codeClosed: Boolean) {
         val codeInApp = HelperSetup.codeInApp(this)
         val step = HelperNextStep.next(facts)
         // Stage 2: with Shizuku chosen, say so first, with the way back to the helper.
@@ -139,6 +140,10 @@ class ShellHelperActivity : ComponentActivity() {
                 CardText(null, stringResource(R.string.shell_helper_using_shizuku))
                 GlassButton(stringResource(R.string.shell_helper_use_helper), Modifier.fillMaxWidth()) { choose(ShellBackend.BUILT_IN) }
             }
+        }
+        // On a phone: they came back with the code, and Settings had closed it. First, as the button below only repeats it.
+        if (codeClosed && !codeInApp && step == HelperNextStep.Step.PAIR) {
+            GlassCard(Surface.ASKS) { CardText(null, stringResource(R.string.helper_setup_code_closed)) }
         }
         if (step == HelperNextStep.Step.READY) {
             GlassCard {

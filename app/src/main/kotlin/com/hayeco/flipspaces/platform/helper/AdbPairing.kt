@@ -40,12 +40,22 @@ internal object AdbPairing {
     @Volatile private var mdns: AdbMdns? = null
     @Volatile private var port = -1
     @Volatile private var pairing = false
+    /** A code was typed for the port in [port]: Settings closing it then is not news. */
+    @Volatile private var tried = false
     private val timeout = Runnable { appContext?.let { timedOut(it) } }
     @Volatile private var appContext: Context? = null
 
     private val _step = MutableStateFlow(PairingStep.IDLE)
     /** Where pairing is, for the setup screen's own code box. */
     val step: StateFlow<PairingStep> = _step.asStateFlow()
+
+    private val _codeClosed = MutableStateFlow(false)
+    /**
+     * Unreleased (a Galaxy S23 Ultra on 1.9.8: eight codes shown and closed again in half an hour, none typed in): Settings
+     * showed a code and closed it with nothing typed into the notification. That is what happens when someone goes back to
+     * Pocket XR to type it there, so the setup screen then says where the code goes. Until the next code shows.
+     */
+    val codeClosed: StateFlow<Boolean> = _codeClosed.asStateFlow()
 
     /** Starts looking for the pairing port, with a notification that says what to do. Main thread. */
     fun begin(context: Context) {
@@ -61,8 +71,14 @@ internal object AdbPairing {
             Log.i(TAG, "pairing: mDNS ${host?.hostAddress}:$p")
             if (p > 0) {
                 port = p
+                tried = false
+                _codeClosed.value = false
                 if (!pairing) _step.value = PairingStep.READY_FOR_CODE
                 notify(app, R.string.shell_helper_notif_found_title, app.getString(R.string.shell_helper_notif_found_text), reply = true, ongoing = true)
+            } else if (port > 0 && !tried && !_codeClosed.value) {
+                // The notification stays as it is: a reply being typed would be lost if it were posted again.
+                Log.i(TAG, "pairing: Settings closed the code before one was typed in")
+                _codeClosed.value = true
             }
         }
         mdns = m
@@ -89,6 +105,7 @@ internal object AdbPairing {
             return
         }
         pairing = true
+        tried = true
         _step.value = PairingStep.PAIRING
         notify(app, R.string.shell_helper_notif_pairing, "", reply = false, ongoing = true)
         Thread({
@@ -96,6 +113,7 @@ internal object AdbPairing {
                 Log.i(TAG, "pairing: pairing with port $p")
                 PocketAdbManager(app).pair("127.0.0.1", p, code)
                 Log.i(TAG, "pairing: paired")
+                _codeClosed.value = false
                 BuiltInShell.setPaired(app, true)
                 _step.value = PairingStep.IDLE
                 main.post { end(app, keepNotification = true) }

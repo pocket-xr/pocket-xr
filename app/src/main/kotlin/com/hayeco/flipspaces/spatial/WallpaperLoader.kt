@@ -44,7 +44,15 @@ object WallpaperLoader {
     @Volatile private var wanted: Wallpaper.Settings? = null
 
     /** A scene's shader sources: the same text the PC preview tool (tools/wallpaper-preview) puts together. */
-    class Sources(val liveVertex: String, val bakeVertex: String, val live: String, val bakeSky: String, val bakeRidges: String, val bakeLiving: String, val bakeStill: String, val still: String)
+    class Sources(
+        val liveVertex: String, val bakeVertex: String, val live: String, val bakeSky: String, val bakeRidges: String, val bakeLiving: String, val bakeStill: String, val still: String,
+        /**
+         * Unreleased (C. R.'s Galaxy S20: every scene but Studio took 10 to 30 seconds to appear): the scene's whole picture
+         * made beforehand (tools/wallpaper-preview/first.json), less sharp, shown until the phone has made the scene itself.
+         * Laid out as [bakeStill]'s, its bottom row first. Null if it could not be read: then nothing shows until then, as before.
+         */
+        val first: Bitmap? = null,
+    )
 
     /**
      * Unreleased (C. R.'s Galaxy S20: Aurora and Silk slowed the Space and nothing stopped them): the scenes found too heavy
@@ -106,8 +114,15 @@ object WallpaperLoader {
         val body = read("common.glsl") + "\n" + read("${scene.shader}.glsl") + "\n"
         fun program(main: String) = "#version 300 es\n" + body + read(main)
         return Sources(read("live.vert"), read("bake.vert"), program("main_live.glsl"), program("main_bake_sky.glsl"), program("main_bake_ridges.glsl"), program("main_bake_living.glsl"),
-            program("main_bake_still.glsl"), "#version 300 es\n" + read("common.glsl") + "\n" + read("main_still.glsl"))
+            program("main_bake_still.glsl"), "#version 300 es\n" + read("common.glsl") + "\n" + read("main_still.glsl"), firstOf(context, scene))
     }
+
+    private fun firstOf(context: Context, scene: Wallpaper.Scene): Bitmap? = runCatching {
+        val up = context.assets.open("wallpaper/first/${scene.shader}.jpg").use { BitmapFactory.decodeStream(it) } ?: return null
+        // OpenGL's first row is the bottom one.
+        val flip = android.graphics.Matrix().apply { setScale(1f, -1f) }
+        Bitmap.createBitmap(up, 0, 0, up.width, up.height, flip, false).also { if (it !== up) up.recycle() }
+    }.onFailure { Log.w(TAG, "wallpaper: no first picture of ${scene.key}: ${it.javaClass.simpleName}: ${it.message}") }.getOrNull()
 
     private fun pictureOf(context: Context, s: Wallpaper.Settings, gain: Float): Loaded {
         val file = pictureFile(context)

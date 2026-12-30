@@ -26,6 +26,8 @@ class WallpaperAssetsTest {
             assertTrue("${scene.key} has its own #version", !src.contains("#version"))
             val preview = File(dir, "previews/${scene.shader}.jpg")
             assertTrue("${scene.key} has no preview", preview.isFile && preview.length() in 5_000L..400_000L)
+            val first = File(dir, "first/${scene.shader}.jpg")
+            assertTrue("${scene.key} has no first picture", first.isFile && first.length() in 5_000L..600_000L)
         }
     }
 

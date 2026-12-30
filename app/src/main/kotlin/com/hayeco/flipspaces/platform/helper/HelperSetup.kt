@@ -196,8 +196,10 @@ object HelperSetup {
     private fun pair(app: Context, facts: HelperTour.Facts) {
         stopWatching("pairing next")
         // The listener first, so the code is caught however quickly it is shown.
+        val closedLast = AdbPairing.codeClosed.value
         AdbPairing.begin(app)
-        hint(app, HelperNextStep.Step.PAIR, facts)
+        // The last code was closed unused: say where it goes, not only how to get to it.
+        if (closedLast && !codeInApp(app)) toast(app, R.string.helper_setup_code_closed) else hint(app, HelperNextStep.Step.PAIR, facts)
         openWirelessDebugging(app)
     }
 

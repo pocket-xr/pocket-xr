@@ -89,6 +89,7 @@
     <string name="helper_setup_next_developer">Settings opens at About phone. Tap Build number 7 times. On Samsung it\'s under Software information. Pocket XR carries on by itself.</string>
     <string name="helper_setup_next_pair_wireless_off">Settings opens at Wireless debugging. Turn it on, tap the words Wireless debugging, then \"Pair device with pairing code\". Type the code into Pocket XR\'s notification.</string>
     <string name="helper_setup_next_pair">Settings opens at Wireless debugging. Tap the words Wireless debugging, then \"Pair device with pairing code\". Type the code into Pocket XR\'s notification.</string>
+    <string name="helper_setup_code_closed">Settings closes the code when you leave it, so it can\'t be typed here. While the code shows, swipe down from the top of the screen, tap Enter code on Pocket XR\'s notification and type it there.</string>
     <string name="helper_setup_next_wireless">Settings opens at Wireless debugging. Turn it on and the helper starts by itself.</string>
     <string name="helper_setup_next_start">The helper starts in a few seconds. Wi-Fi needs to be on.</string>
     <string name="helper_setup_wireless_off">The helper couldn\'t reach Wireless debugging. Turn it on, with the phone on Wi-Fi, and the helper starts by itself.</string>

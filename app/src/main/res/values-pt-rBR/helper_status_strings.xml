@@ -60,6 +60,7 @@
     <string name="helper_setup_next_developer">As Configurações abrem em Sobre o telefone. Toque 7 vezes em Número de compilação. Na Samsung ele fica em Informações do software. O Pocket XR continua sozinho.</string>
     <string name="helper_setup_next_pair_wireless_off">As Configurações abrem em Depuração sem fio. Ative-a, toque nas palavras Depuração sem fio e depois em \"Parear o dispositivo com um código de pareamento\". Digite o código na notificação do Pocket XR.</string>
     <string name="helper_setup_next_pair">As Configurações abrem em Depuração sem fio. Toque nas palavras Depuração sem fio e depois em \"Parear o dispositivo com um código de pareamento\". Digite o código na notificação do Pocket XR.</string>
+    <string name="helper_setup_code_closed">As Configurações fecham o código quando você sai, então ele não pode ser digitado aqui. Enquanto o código estiver na tela, deslize para baixo a partir do topo, toque em Digitar código na notificação do Pocket XR e digite-o ali.</string>
     <string name="helper_setup_next_wireless">As Configurações abrem em Depuração sem fio. Ative-a e o auxiliar inicia sozinho.</string>
     <string name="helper_setup_next_start">O auxiliar inicia em alguns segundos. O Wi-Fi precisa estar ligado.</string>
     <string name="helper_setup_wireless_off">O auxiliar não conseguiu chegar à Depuração sem fio. Ative-a, com o celular no Wi-Fi, e o auxiliar inicia sozinho.</string>

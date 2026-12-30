@@ -60,6 +60,7 @@
     <string name="helper_setup_next_developer">설정의 휴대전화 정보가 열려요. 빌드번호를 7번 탭하세요. 삼성에서는 소프트웨어 정보 안에 있어요. 그다음은 Pocket XR이 알아서 진행해요.</string>
     <string name="helper_setup_next_pair_wireless_off">설정의 무선 디버깅이 열려요. 켜고, 무선 디버깅이라는 글자를 탭한 다음 \"페어링 코드로 기기 페어링\"을 탭하세요. 코드는 Pocket XR 알림에 입력하세요.</string>
     <string name="helper_setup_next_pair">설정의 무선 디버깅이 열려요. 무선 디버깅이라는 글자를 탭한 다음 \"페어링 코드로 기기 페어링\"을 탭하세요. 코드는 Pocket XR 알림에 입력하세요.</string>
+    <string name="helper_setup_code_closed">설정을 벗어나면 코드가 닫혀서 여기에는 입력할 수 없어요. 코드가 표시된 동안 화면 위쪽에서 아래로 쓸어내려 Pocket XR 알림의 코드 입력을 탭하고 거기에 입력하세요.</string>
     <string name="helper_setup_next_wireless">설정의 무선 디버깅이 열려요. 켜면 도우미가 알아서 시작돼요.</string>
     <string name="helper_setup_next_start">도우미가 몇 초 안에 시작돼요. Wi-Fi가 켜져 있어야 해요.</string>
     <string name="helper_setup_wireless_off">도우미가 무선 디버깅에 연결하지 못했어요. 휴대전화를 Wi-Fi에 연결한 상태로 켜면 도우미가 알아서 시작돼요.</string>

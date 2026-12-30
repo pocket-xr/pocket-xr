@@ -61,6 +61,10 @@ class WallpaperGl {
     private var stillProg = 0
     private var bakeStillProg = 0
 
+    /** Unreleased: the scene's picture made beforehand ([WallpaperLoader.Sources.first]), shown while this phone makes its own. */
+    private var firstTex = 0
+    private var firstShown = false
+
     /** Which scene a GPU result is of (a note holds it), so a result late from the last scene is not taken for this one's. */
     private var epoch = 0
     private var bandNote = 0
@@ -115,6 +119,8 @@ class WallpaperGl {
         bakeStillProg = 0
         stillShown = false
         wantStill = false
+        firstTex = 0
+        firstShown = false
         shown = null
     }
 
@@ -184,6 +190,7 @@ class WallpaperGl {
         }
         if (shownMs == 0L && clock.ready) {
             shownMs = now
+            freeFirst()
             val err = GLES30.glGetError()
             line = shown?.line + "; ready in ${now - bakeStartMs} ms (still ${Wallpaper.Live.SKY_W}x${Wallpaper.Live.SKY_H}" +
                 (if (wasReady) ")" else ", living ${Wallpaper.Live.LIVING_W}x${Wallpaper.Live.LIVING_H} every ${l.scene.livingS} s)") +
@@ -202,7 +209,7 @@ class WallpaperGl {
         if (stillTex == 0) {
             try {
                 bakeStillProg = link(l.sources.bakeVertex, l.sources.bakeStill).also(::units)
-                stillProg = link(l.sources.liveVertex, l.sources.still).also(::units)
+                if (stillProg == 0) stillProg = link(l.sources.liveVertex, l.sources.still).also(::units)
                 stillTex = target(w, h, GLES30.GL_RGB10_A2)
                 val err = GLES30.glGetError()
                 check(err == GLES30.GL_NO_ERROR) { "GL error 0x${Integer.toHexString(err)}" }
@@ -231,6 +238,7 @@ class WallpaperGl {
         freeMoving()
         stillShown = true
         if (shownMs == 0L) shownMs = now
+        freeFirst()
         val err = GLES30.glGetError()
         line = l.line + "; shown as a still picture ${w}x$h, too heavy for this phone to move" +
             (load.tooHeavy?.let { ": $it" } ?: " (found before)") + "; ready in ${now - bakeStartMs} ms" +
@@ -249,7 +257,9 @@ class WallpaperGl {
         val top = projection * turnOnly(view).let { if (turn == null) it else it * turn }
         val bottom = viewBottom?.let { b -> projection * turnOnly(b).let { if (turn == null) it else it * turn } }
         if (l is WallpaperLoader.Loaded.Painted) {
-            if (stillShown) drawStill(l, top, bottom) else drawLive(l, top, bottom, Wallpaper.Live.eyeAt(if (turn == null) view else view * turn, eye))
+            if (stillShown) drawStill(l, stillTex, top, bottom, fadeIn())
+            else if (firstTex != 0 && stillProg != 0) drawStill(l, firstTex, top, bottom, 1f)
+            else drawLive(l, top, bottom, Wallpaper.Live.eyeAt(if (turn == null) view else view * turn, eye))
             return
         }
         if (texture == 0) return
@@ -272,19 +282,21 @@ class WallpaperGl {
 
     /** How far a scene has come up out of the dark since it was first shown, 0 to 1. */
     private fun fadeIn(): Float {
+        // It took over from its own first picture: nothing goes dark in between.
+        if (firstShown) return 1f
         val up = ((android.os.SystemClock.uptimeMillis() - shownMs) / 1000f / Wallpaper.Live.FADE_S).coerceIn(0f, 1f)
         return up * up * (3f - 2f * up)
     }
 
-    /** A scene too heavy to move: its still picture over the eye. */
-    private fun drawStill(l: WallpaperLoader.Loaded.Painted, top: Mat4, bottom: Mat4?) {
+    /** A whole picture of the scene over the eye: the still one of a scene too heavy to move, or the first one. */
+    private fun drawStill(l: WallpaperLoader.Loaded.Painted, tex: Int, top: Mat4, bottom: Mat4?, up: Float) {
         GLES30.glUseProgram(stillProg)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, stillTex)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex)
         GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(stillProg, "uInvTop"), 1, false, top.inverse().m, 0)
         GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(stillProg, "uInvBottom"), 1, false, (bottom ?: top).inverse().m, 0)
         GLES30.glUniform1f(GLES30.glGetUniformLocation(stillProg, "uRowBlend"), if (bottom != null) 1f else 0f)
-        GLES30.glUniform1f(GLES30.glGetUniformLocation(stillProg, "uGain"), l.gain * fadeIn())
+        GLES30.glUniform1f(GLES30.glGetUniformLocation(stillProg, "uGain"), l.gain * up)
         GlKit.drawQuad()
     }
 
@@ -482,11 +494,40 @@ class WallpaperGl {
             bakeStartMs = android.os.SystemClock.uptimeMillis()
             steppedMs = bakeStartMs
             shownMs = 0L
-            "${l.line}; compiled in ${bakeStartMs - start} ms, baking"
+            showFirst(src)
+            "${l.line}; compiled in ${bakeStartMs - start} ms, baking" + if (firstTex != 0) ", its first picture shown until then" else ""
         } catch (e: Exception) {
             freeLive()
             "${l.line}; not drawn, the room shows instead: ${e.message}"
         }
+    }
+
+    /** The scene's picture made beforehand on the GPU, to show until the scene is ready. Without it nothing shows until then. */
+    private fun showFirst(src: WallpaperLoader.Sources) {
+        val bmp = src.first ?: return
+        try {
+            stillProg = link(src.liveVertex, src.still).also(::units)
+            val id = IntArray(1).also { GLES30.glGenTextures(1, it, 0) }[0]
+            firstTex = id
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, id)
+            GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bmp, 0)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_REPEAT)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+            val err = GLES30.glGetError()
+            check(err == GLES30.GL_NO_ERROR) { "GL error 0x${Integer.toHexString(err)}" }
+            firstShown = true
+        } catch (e: Exception) {
+            freeFirst()
+            com.hayeco.flipspaces.Log.w("FlipSpaces/Space", "wallpaper: its first picture not shown: ${e.message}")
+        }
+    }
+
+    private fun freeFirst() {
+        if (firstTex != 0) GlKit.deleteTexture(firstTex)
+        firstTex = 0
     }
 
     /** Which texture unit each of [prog]'s samplers reads, the same in every pass; [prog] is left in use. */
@@ -549,6 +590,8 @@ class WallpaperGl {
     private fun freeLive() {
         freeMoving()
         freeStill()
+        freeFirst()
+        firstShown = false
         shownMs = 0L
         wantStill = false
         stillFailed = false

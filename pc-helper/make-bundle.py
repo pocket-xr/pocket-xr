@@ -2,10 +2,8 @@
 
     python pc-helper/make-bundle.py <ALVR streamer folder> [settings to seed from] [--sign]
 
---sign signs the helper with Mike's Azure Artifact Signing account (account "pocketxr", East US), so Windows names the
-publisher instead of warning about an unknown one. It needs: the identity validation passed and a certificate profile
-named "pocketxr-helper" in the account; Microsoft's Artifact Signing client tools (signtool and its Azure library) and
-the Azure CLI, signed in with `az login` as a user with the account's Certificate Profile Signer role.
+--sign signs every program in it that its maker left unsigned with Mike's Certum certificate, so Windows names a publisher
+and Smart App Control has a signature to check (sign-bundle.ps1). Log in to SimplySign Desktop with the phone's code first.
 
 The zip holds:
 - PocketXrPcHelper.exe (built here with Windows' own C# compiler);
@@ -26,6 +24,7 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VERSION = "21.0.0-dev14"
+FFMPEG = "n8.1.3-32-g760d10603e-20261103"
 SKIP_EXT = (".pdb",)
 SKIP_NAMES = ("crash_log.txt", "session_log.txt")
 
@@ -38,40 +37,19 @@ def build_exe():
                            "PocketXrPcHelper.cs"], cwd=HERE)
 
 
-SIGNING = {
-    "Endpoint": "https://eus.codesigning.azure.net",
-    "CodeSigningAccountName": "pocketxr",
-    "CertificateProfileName": "pocketxr-helper",
-}
+def sign(folder):
+    subprocess.check_call(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                           os.path.join(HERE, "sign-bundle.ps1"), "-Folder", folder])
 
 
-def find_signing_tools():
-    """signtool and the Azure signing library from Microsoft's Artifact Signing client tools."""
-    roots = [os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\MicrosoftArtifactSigningClientTools"),
-             os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\MicrosoftTrustedSigningClientTools"),
-             r"C:\Program Files (x86)\Windows Kits\10\bin"]
-    signtool = dlib = None
-    for root in roots:
-        for d, _, files in os.walk(root):
-            for f in files:
-                low = f.lower()
-                if low == "signtool.exe" and ("x64" in d.lower() or signtool is None):
-                    signtool = os.path.join(d, f)
-                if low in ("azure.codesigning.dlib.dll",):
-                    dlib = os.path.join(d, f)
-    if not signtool or not dlib:
-        sys.exit("signing: Microsoft's Artifact Signing client tools are not installed (signtool %s, library %s)" % (signtool, dlib))
-    return signtool, dlib
-
-
-def sign(path):
-    signtool, dlib = find_signing_tools()
-    meta = os.path.join(HERE, "dist", "signing.json")
-    json.dump(SIGNING, open(meta, "w"))
-    subprocess.check_call([signtool, "sign", "/v", "/fd", "SHA256", "/tr", "http://timestamp.acs.microsoft.com", "/td", "SHA256",
-                           "/dlib", dlib, "/dmdf", meta, path])
-    subprocess.check_call([signtool, "verify", "/pa", path])
-    print("signed: " + path)
+def check_ffmpeg(dst):
+    """READ ME.txt says where this FFmpeg's source is, so it has to be the FFmpeg that is really in the folder."""
+    found = [f for f in os.listdir(os.path.join(dst, "bin", "win64")) if f.startswith("avutil-")]
+    if len(found) != 1:
+        sys.exit("expected one avutil DLL in the streamer, found %s" % found)
+    data = open(os.path.join(dst, "bin", "win64", found[0]), "rb").read()
+    if FFMPEG.encode("utf-16-le") not in data:
+        sys.exit("the streamer's FFmpeg isn't %s: update FFMPEG and its source link in READ ME.txt" % FFMPEG)
 
 
 def copy_streamer(src, dst):
@@ -111,8 +89,8 @@ README = """Pocket XR PC helper
 Lets Pocket XR on your phone start SteamVR on this PC, with nothing to do here after setup.
 
 1. Unzip this folder anywhere.
-2. Double-click PocketXrPcHelper.exe. (An unsigned test copy makes Windows say it protected your PC: choose More info,
-   then Run anyway. The signed one names Mike Haye as the publisher.)
+2. Double-click PocketXrPcHelper.exe. Windows may say it protected your PC: choose More info. The signed helper names
+   "Open Source Developer Michael Haye" as the publisher. If it does, choose Run anyway.
 3. When Windows asks to let the helper change your device, choose Yes. That lets SteamVR receive the picture from your
    phone through Windows Firewall. It only asks once.
 4. On your glasses, tap PC VR in Pocket XR. The first time, this PC asks whether your phone may start SteamVR: choose Yes.
@@ -120,7 +98,22 @@ Lets Pocket XR on your phone start SteamVR on this PC, with nothing to do here a
 The helper starts with Windows and sits in the tray, by the clock. It includes ALVR's streamer (MIT licence, see
 alvr_streamer_windows/licenses), the version Pocket XR speaks, and sets it up with SteamVR for you. You need Steam and
 SteamVR installed.
-"""
+
+Who made what
+
+Pocket XR made PocketXrPcHelper.exe. Everything in alvr_streamer_windows was made by others and is their work. The code in
+it is unchanged. Their licences are in alvr_streamer_windows/licenses:
+
+- ALVR %s, by polygraphene and the ALVR contributors. MIT licence. https://github.com/alvr-org/ALVR
+- FFmpeg %s, by the FFmpeg developers. GNU GPL version 3 or later.
+  Source: https://github.com/FFmpeg/FFmpeg/tree/%s
+  Its Windows build scripts: https://github.com/BtbN/FFmpeg-Builds
+- OpenVR, by Valve. BSD licence. https://github.com/ValveSoftware/openvr
+- libvpl, by Intel. MIT licence. https://github.com/intel/libvpl
+
+In a signed copy, Pocket XR's signature on ALVR's, FFmpeg's and Intel's files says who put this download together and that
+nothing changed since. It doesn't mean Pocket XR wrote them.
+""" % (VERSION, FFMPEG, FFMPEG.split("-g")[1].split("-")[0])
 
 
 def main():
@@ -131,16 +124,16 @@ def main():
     src = args[0]
     seed = args[1] if len(args) > 1 else os.path.join(src, "session.json")
     build_exe()
-    if signing:
-        os.makedirs(os.path.join(HERE, "dist"), exist_ok=True)
-        sign(os.path.join(HERE, "PocketXrPcHelper.exe"))
     out = os.path.join(HERE, "dist", "PocketXR-PC-Setup")
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     shutil.copy2(os.path.join(HERE, "PocketXrPcHelper.exe"), out)
     copy_streamer(src, os.path.join(out, "alvr_streamer_windows"))
+    check_ffmpeg(os.path.join(out, "alvr_streamer_windows"))
     seed_settings(seed, os.path.join(out, "alvr_streamer_windows"))
     open(os.path.join(out, "READ ME.txt"), "w", encoding="utf-8").write(README)
+    if signing:
+        sign(out)
     zpath = os.path.join(HERE, "dist", "PocketXR-PC-Setup.zip")
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for root, _, files in os.walk(out):

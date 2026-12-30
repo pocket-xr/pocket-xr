@@ -1,0 +1,10 @@
+[
+ {"scene": "night_sky", "out": "app/src/main/assets/wallpaper/first/night_sky.jpg", "kind": "first", "w": 3072, "h": 672, "time": 0},
+ {"scene": "dusk", "out": "app/src/main/assets/wallpaper/first/dusk.jpg", "kind": "first", "w": 3072, "h": 672, "time": 0},
+ {"scene": "aurora", "out": "app/src/main/assets/wallpaper/first/aurora.jpg", "kind": "first", "w": 3072, "h": 672, "time": 0},
+ {"scene": "studio", "out": "app/src/main/assets/wallpaper/first/studio.jpg", "kind": "first", "w": 3072, "h": 672, "time": 0},
+ {"scene": "ringed_planet", "out": "app/src/main/assets/wallpaper/first/ringed_planet.jpg", "kind": "first", "w": 3072, "h": 672, "time": 0},
+ {"scene": "cloud_sea", "out": "app/src/main/assets/wallpaper/first/cloud_sea.jpg", "kind": "first", "w": 3072, "h": 672, "time": 0},
+ {"scene": "moonlit_sea", "out": "app/src/main/assets/wallpaper/first/moonlit_sea.jpg", "kind": "first", "w": 3072, "h": 672, "time": 0},
+ {"scene": "silk", "out": "app/src/main/assets/wallpaper/first/silk.jpg", "kind": "first", "w": 3072, "h": 672, "time": 0}
+]

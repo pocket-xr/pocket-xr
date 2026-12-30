@@ -60,6 +60,7 @@
     <string name="helper_setup_next_developer">設定の「デバイス情報」が開きます。「ビルド番号」を 7 回タップしてください。Galaxy では「ソフトウェア情報」の中にあります。あとは Pocket XR が自動で進めます。</string>
     <string name="helper_setup_next_pair_wireless_off">設定の「ワイヤレスデバッグ」が開きます。オンにして「ワイヤレスデバッグ」の文字をタップし、「ペア設定コードによるデバイスのペア設定」をタップしてください。コードは Pocket XR の通知に入力します。</string>
     <string name="helper_setup_next_pair">設定の「ワイヤレスデバッグ」が開きます。「ワイヤレスデバッグ」の文字をタップし、「ペア設定コードによるデバイスのペア設定」をタップしてください。コードは Pocket XR の通知に入力します。</string>
+    <string name="helper_setup_code_closed">設定から離れるとコードは閉じてしまうため、ここでは入力できません。コードが表示されている間に画面の上端から下にスワイプし、Pocket XR の通知の「コードを入力」をタップして、そこに入力してください。</string>
     <string name="helper_setup_next_wireless">設定の「ワイヤレスデバッグ」が開きます。オンにすると、ヘルパーが自動で起動します。</string>
     <string name="helper_setup_next_start">ヘルパーは数秒で起動します。Wi-Fi がオンである必要があります。</string>
     <string name="helper_setup_wireless_off">ヘルパーがワイヤレスデバッグに接続できませんでした。スマホを Wi-Fi につないだままオンにすると、ヘルパーが自動で起動します。</string>
