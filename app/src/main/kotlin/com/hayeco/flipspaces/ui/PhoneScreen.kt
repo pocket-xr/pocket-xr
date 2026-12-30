@@ -126,13 +126,12 @@ fun PhoneScreen(
     // XREAL Eye on, where the user turns 6DoF on in the glasses' menu.
     var steadySixDof by remember { mutableStateOf(com.hayeco.flipspaces.spatial.SpaceStore(context).steadySixDof) }
     val glassesModel = remember { com.hayeco.flipspaces.spatial.SpaceStore(context).model }
-    val sixDofGlasses = remember {
-        com.hayeco.flipspaces.core.spatial.SteadyMode.sixDofOn(glassesModel, com.hayeco.flipspaces.spatial.SpaceStore(context).eyeKnown(com.hayeco.flipspaces.spatial.GlassesUsbList.read(context)))
-    }
-    // 6doftest4: the One series with the Eye is set by Pocket XR too, so only glasses without a known Eye are left to the user.
-    val sixDofByUser = remember {
-        !com.hayeco.flipspaces.core.spatial.SteadyMode.appAnchor(glassesModel, com.hayeco.flipspaces.spatial.SpaceStore(context).eyeKnown(com.hayeco.flipspaces.spatial.GlassesUsbList.read(context)))
-    }
+    // 6doftest6: shown on every One series, as the Eye is on USB only once hand tracking powers it. Until an Eye is known the
+    // switch reads off and says what it needs; turning it on is the user saying they have one.
+    var eyeKnown by remember { mutableStateOf(com.hayeco.flipspaces.spatial.SpaceStore(context).eyeKnown(com.hayeco.flipspaces.spatial.GlassesUsbList.read(context))) }
+    val oneSeries = com.hayeco.flipspaces.core.spatial.XrealEye.oneFamily(glassesModel)
+    val sixDofGlasses = oneSeries || com.hayeco.flipspaces.core.spatial.SteadyMode.sixDofOn(glassesModel)
+    val sixDofShownOn = steadySixDof && (eyeKnown || !oneSeries)
     // 1.6.70: whether to show [DesktopModeOffCard] this visit (it stays once shown, to say what came of turning off).
     val desktopModeCard = remember {
         !com.hayeco.flipspaces.platform.WindowingProbe.dexInstalled(context) && com.hayeco.flipspaces.platform.WindowingProbe.desktopModeOn(context)
@@ -264,14 +263,18 @@ fun PhoneScreen(
                         stringResource(R.string.home_steady_6dof),
                         LabelWords.withoutState(
                             when {
-                                !steadySixDof -> stringResource(R.string.home_steady_6dof_off)
-                                sixDofByUser -> stringResource(R.string.home_steady_6dof_on_user)
+                                !sixDofShownOn && oneSeries -> stringResource(R.string.home_steady_6dof_needs_eye)
+                                !sixDofShownOn -> stringResource(R.string.home_steady_6dof_off)
                                 else -> stringResource(R.string.home_steady_6dof_on)
                             },
                         ),
-                        steadySixDof,
+                        sixDofShownOn,
                     ) {
                         steadySixDof = it
+                        if (it && oneSeries) {
+                            com.hayeco.flipspaces.spatial.SpaceStore(context).eyeSaidByUser()
+                            eyeKnown = true
+                        }
                         com.hayeco.flipspaces.spatial.SpaceStore(context).steadySixDof = it
                     }
                 }

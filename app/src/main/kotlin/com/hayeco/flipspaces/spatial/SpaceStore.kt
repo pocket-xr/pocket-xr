@@ -763,6 +763,16 @@ class SpaceStore(context: Context) {
         return com.hayeco.flipspaces.core.spatial.XrealEye.known(m, now, after)
     }
 
+    /**
+     * 6doftest6: the user turned Steady mode in 6DoF on, on One series glasses whose Eye was never seen on USB: their word
+     * is taken, so a new user need not start hand tracking once first. Glasses without an Eye refuse 6DoF and say so.
+     */
+    fun eyeSaidByUser() {
+        val before = eyeModels
+        val after = com.hayeco.flipspaces.core.spatial.XrealEye.remember(model, true, before)
+        if (after != before) eyeModels = after
+    }
+
     /** 0.5.64: the drawn orientation's One Euro filter (Developer); on by default. */
     var drawSmoothing: Boolean
         get() = prefs.getBoolean(KEY_DRAW_SMOOTHING, true)

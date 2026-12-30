@@ -456,6 +456,13 @@ object GlassesDisplayControl {
         ensureLoop()
     }
 
+    /** 6doftest6: Pocket XR was opened again: what Exit was still putting back is dropped, so it does not undo the new Space. */
+    fun exitRestoreCancelled() {
+        if (exitRestoringMs == null) return
+        exitRestoringMs = null
+        Log.i(TAG, "Exit: Pocket XR opened again, so nothing more is put back")
+    }
+
     fun steady(context: Context, on: Boolean) {
         app = context.applicationContext
         steadyWant = on
@@ -764,6 +771,12 @@ object GlassesDisplayControl {
     private fun run() {
         while (true) {
             val now = SystemClock.elapsedRealtime()
+            // 6doftest6: with the glasses unplugged there is no link to finish the Exit put-back on, and this loop would
+            // look for one until the app's process ended.
+            if (link == null && exitRestoringMs?.let { now - it > com.hayeco.flipspaces.core.spatial.ExitRestore.GIVE_UP_MS } == true) {
+                exitRestoringMs = null
+                Log.i(TAG, "Exit: no link to the glasses for ${com.hayeco.flipspaces.core.spatial.ExitRestore.GIVE_UP_MS / 1000} s, so nothing more is put back")
+            }
             val want = wanted()
             val l = link
             when {
@@ -835,6 +848,10 @@ object GlassesDisplayControl {
                                 steadyHeld = on
                                 // 1.4.1: on the One series the user turns the glasses' 6DoF on and off; the glasses say when.
                                 if (steadySixDof && !steadyAppAnchor) GlassesNotice.post(if (on) com.hayeco.flipspaces.core.spatial.SteadyMode.TURN_ON_6DOF else com.hayeco.flipspaces.core.spatial.SteadyMode.TURN_OFF_6DOF, 10_000L)
+                                if (on && com.hayeco.flipspaces.core.spatial.SteadyMode.sixDofNotSaid(steadySixDof, steadyAppAnchor, app?.let { com.hayeco.flipspaces.core.spatial.XrealEye.oneFamily(SpaceStore(it).model) } == true, commands.spatialAnchor)) {
+                                    GlassesNotice.post(com.hayeco.flipspaces.core.spatial.SteadyMode.SIX_DOF_NOT_SAID, 10_000L)
+                                    Log.i(TAG, "Steady mode in 6DoF: the glasses still read their 6DoF as ${commands.spatialAnchor} (10404) after Pocket XR turned it on; no Eye, refused, or not reported")
+                                }
                                 if (!on) steadySixDof = false
                                 if (on) steadyOffMs = null else if (steadyOffMs == null || lateUltrawideFixes == 0) steadyOffMs = now
                                 Log.i(TAG, "Steady mode ${if (on) "on" else "off"}: done (Ultrawide ${commands.ultrawide}, screen size ${commands.screenSize}, Spatial Anchor ${commands.spatialAnchor})")

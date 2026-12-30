@@ -61,6 +61,15 @@ class SixDofTest3Test {
     }
 
     @Test
+    fun aRefused6DofIsSaidOnTheOneSeriesOnly() {
+        assertTrue(SteadyMode.sixDofNotSaid(sixDof = true, appAnchor = true, oneFamily = true, anchor = 0))
+        assertTrue(SteadyMode.sixDofNotSaid(sixDof = true, appAnchor = true, oneFamily = true, anchor = null))
+        assertFalse(SteadyMode.sixDofNotSaid(sixDof = true, appAnchor = true, oneFamily = true, anchor = 1))
+        assertFalse(SteadyMode.sixDofNotSaid(sixDof = false, appAnchor = true, oneFamily = true, anchor = 0))
+        assertFalse(SteadyMode.sixDofNotSaid(sixDof = true, appAnchor = true, oneFamily = false, anchor = 0))
+    }
+
+    @Test
     fun exitPutsBack2dThenUltrawide() {
         // Never read: nothing to put back.
         assertEquals(Step.DONE, ExitRestore.next(null, null, 1, 0))

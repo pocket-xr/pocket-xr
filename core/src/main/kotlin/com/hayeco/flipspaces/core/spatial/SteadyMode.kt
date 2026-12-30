@@ -69,9 +69,8 @@ object SteadyMode {
 
     /**
      * Glasses whose 6DoF hold Pocket XR turns on and off itself (Spatial Anchor, 10405): the Aura, and 6doftest4 the One
-     * series with the XREAL Eye ([eye]). On the One series 10404 / 10405 are the glasses' 6DoF switch ("translation
-     * enable"), read back on a 1S with the Eye and refused without a camera (pablo-collantes/xreal-spatial-desk,
-     * docs/research/notes-xreal-usb-protocol.md, 30 November 2026). Untested on a One here: Steady mode reads the
+     * series with the XREAL Eye ([eye]). The same setting is reported to be a 1S's 6DoF switch, refused with no camera
+     * fitted (docs/6DOF-PLAN.md, section 8). Untested on a One here: Steady mode reads the
      * anchor back and gives up on it after [GlassesDisplayCommands.ANCHOR_TRIES], so glasses that ignore it still finish.
      */
     fun appAnchor(model: GlassesModel?, eye: Boolean = false): Boolean =
@@ -92,6 +91,16 @@ object SteadyMode {
 
     /** 6doftest3: said on the glasses when Steady mode steps aside for their own 6DoF ([ownAnchor]). */
     val OWN_ANCHOR: String get() = UiText.get("spatial_steady_own_anchor", "Steady mode is off: your glasses' own 6DoF (Spatial Anchor) is on, so Pocket XR leaves it to them")
+
+    /**
+     * 6doftest6: Steady mode in 6DoF finished, but the glasses do not read their 6DoF as on ([anchor] is not 1): refused
+     * (no Eye fitted), or not said. Only on glasses whose 6DoF Pocket XR sets on the user's word that an Eye is there.
+     */
+    fun sixDofNotSaid(sixDof: Boolean, appAnchor: Boolean, oneFamily: Boolean, anchor: Int?): Boolean =
+        sixDof && appAnchor && oneFamily && anchor != 1
+
+    /** 6doftest6: said on the glasses for [sixDofNotSaid]. */
+    val SIX_DOF_NOT_SAID: String get() = UiText.get("spatial_steady_6dof_refused", "Steady mode is on, but your glasses did not say that 6DoF is on. It needs the XREAL Eye fitted")
 
     /** 1.4.1: said on the glasses when Steady mode in 6DoF is ready on glasses where the user turns 6DoF on. */
     val TURN_ON_6DOF: String get() = UiText.get("spatial_steady_turn_on_6dof", "Steady mode in 6DoF: turn on 6DoF in your glasses' menu (Spatial Display) so the screen stays put as you move")

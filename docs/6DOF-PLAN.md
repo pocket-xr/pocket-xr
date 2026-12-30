@@ -366,3 +366,18 @@ ship it on Linux, uxspace (Apache-2.0) on Windows and Android, with no public re
 other model as 3DoF. VITURE's FAQ says Beast 6DoF "will be added through future software and firmware updates"; not
 shipped. The front camera (0C45:636B, 0C45:6368) is a plain UVC camera, but DroidDeck found reading it on Android
 unreliable (frames once, then none; libusb ENOMEM on isochronous transfers). Nobody uses it for tracking.
+
+## 9. The One series with the Eye, on 1.9.9 (30 December 2026, untested on glasses)
+
+The One and Eye work of 6doftest3 to 6doftest5 is brought onto main for a new test build, 6doftest6. It is canvas 6DoF
+only (section 7): Steady mode's wide screen stays put in the room. The normal Space with windows all around stays 3DoF.
+
+- Steady mode in 6DoF turns the glasses' own 6DoF on last (10405 = 1) and off first, and reads it back (10404).
+- The Eye is on USB only once hand tracking powers it, so a new user never saw the switch. Settings now shows it on every
+  One series, off until an Eye is known. Turning it on is the user saying they have one.
+- Glasses that do not read their 6DoF as on afterwards say so on the glasses, and the log has what they answered. In a
+  tester's log 10404 read 0 all session (9 December), so this message may show while 6DoF works. That is still open.
+- Exit's put-back ends after 15 seconds without a link, and when Pocket XR is opened again.
+
+What a tester's log has to answer: whether 10405 is taken, what 10404 reads after it, whether Ultrawide keeps 6DoF through
+the display's re-plug, and whether it still holds while hand tracking has the Eye's camera on.

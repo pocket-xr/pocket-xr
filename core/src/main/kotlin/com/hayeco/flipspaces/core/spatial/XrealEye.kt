@@ -35,8 +35,8 @@ object XrealEye {
     /** One line for the Glasses report on One series glasses, else null. */
     fun reportLine(model: GlassesModel?, usb: List<GlassesReport.Usb>, remembered: Boolean = false): String? {
         if (!oneFamily(model)) return null
-        val cam = camera(usb) ?: return if (remembered) "XREAL Eye: not on USB now (it is powered by hand tracking), seen before on these glasses, so Steady mode in 6DoF is offered"
-            else "XREAL Eye: not seen (no camera on the glasses' USB), so Steady mode in 6DoF is not offered"
+        val cam = camera(usb) ?: return if (remembered) "XREAL Eye: not on USB now (it is powered by hand tracking), seen before or switched on in Settings on these glasses, so Steady mode in 6DoF is offered"
+            else "XREAL Eye: not seen (no camera on the glasses' USB), so Steady mode in 6DoF waits for its switch in Settings"
         return "XREAL Eye: seen (a camera on USB %04X:%04X \"%s\"), so Steady mode in 6DoF is offered".format(java.util.Locale.ROOT, cam.vendorId, cam.productId, cam.name)
     }
 }
