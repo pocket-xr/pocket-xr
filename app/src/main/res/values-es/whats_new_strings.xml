@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">Los Flip plegados se quedan en el Space</string>
     <string name="whats_new_folded_flip_body">En un teléfono plegado que solo duplica, abrir una app ya no devuelve las gafas a la duplicación. Si el seguimiento de cabeza necesita acceso USB, ahora hay un botón para ello.</string>
     <string name="whats_new_folded_flip_tried">Informado por un tester con un Galaxy Z Flip 6. Aún no probado en ese teléfono.</string>
+    <string name="whats_new_wallpaper_first_look_title">Los fondos aparecen al instante</string>
+    <string name="whats_new_wallpaper_first_look_body">En algunos teléfonos, una escena en movimiento tarda un rato en estar lista. Ahora se ve una imagen de ella hasta entonces.</string>
+    <string name="whats_new_wallpaper_first_look_tried">Pedido por un tester con unas VITURE Luma y un Galaxy S20. Aún no se ha probado en un teléfono.</string>
+    <string name="whats_new_pairing_code_closed_title">Ayuda cuando se cierra un código de vinculación</string>
+    <string name="whats_new_pairing_code_closed_body">Android cierra el código de vinculación cuando sales de su página. La configuración del asistente ahora te avisa si ha pasado, y te dice que escribas el código en la notificación.</string>
+    <string name="whats_new_pairing_code_closed_tried">Detectado en los registros de un Galaxy S23 Ultra. Aún no se ha probado en un teléfono.</string>
+    <string name="whats_new_protected_video_dex_title">Qué hacer si un vídeo se ve negro</string>
+    <string name="whats_new_protected_video_dex_body">En un teléfono con Samsung DeX, Pocket XR ahora te dice que actives DeX para apps como Disney+ y Plex. Antes decía que tu teléfono no puede mostrarlas.</string>
+    <string name="whats_new_protected_video_dex_tried">Informado desde un Galaxy S24+. Aún no probado en ese teléfono.</string>
     <string name="whats_new_one_usb_network_title">Seguimiento de cabeza en más gafas XREAL One</string>
     <string name="whats_new_one_usb_network_body">Algunas gafas One arrancan con la red USB apagada, así que las ventanas giraban con tu cabeza. Ahora Pocket XR les pide que la activen cada vez que las conectas. Permite el acceso USB cuando Android lo pida.</string>
     <string name="whats_new_one_usb_network_tried">Funcionó en una versión de prueba con un tester con un Pixel 9 Pro y unas One. Pedirlo en cada conexión aún no se ha probado en las gafas.</string>

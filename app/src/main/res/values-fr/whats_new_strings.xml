@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">Les Flip pliés restent dans le Space</string>
     <string name="whats_new_folded_flip_body">Sur un téléphone plié qui ne fait que dupliquer, ouvrir une app ne renvoie plus les lunettes à la duplication. Si le suivi de la tête a besoin de l\'accès USB, il y a maintenant un bouton pour cela.</string>
     <string name="whats_new_folded_flip_tried">Signalé par un testeur avec un Galaxy Z Flip 6. Pas encore essayé sur ce téléphone.</string>
+    <string name="whats_new_wallpaper_first_look_title">Les fonds s\'affichent tout de suite</string>
+    <string name="whats_new_wallpaper_first_look_body">Sur certains téléphones, une scène animée met un moment à être prête. Une image de la scène s\'affiche maintenant en attendant.</string>
+    <string name="whats_new_wallpaper_first_look_tried">Demandé par un testeur avec des VITURE Luma et un Galaxy S20. Pas encore essayé sur un téléphone.</string>
+    <string name="whats_new_pairing_code_closed_title">De l\'aide quand un code d\'association se ferme</string>
+    <string name="whats_new_pairing_code_closed_body">Android ferme le code d\'association quand vous quittez sa page. La configuration de l\'assistant vous le dit maintenant, et vous demande de saisir le code dans la notification.</string>
+    <string name="whats_new_pairing_code_closed_tried">Trouvé dans les journaux d\'un Galaxy S23 Ultra. Pas encore essayé sur un téléphone.</string>
+    <string name="whats_new_protected_video_dex_title">Que faire quand une vidéo est noire</string>
+    <string name="whats_new_protected_video_dex_body">Sur un téléphone avec Samsung DeX, Pocket XR vous dit maintenant d\'activer DeX pour des apps comme Disney+ et Plex. Avant, il disait que votre téléphone ne peut pas les afficher.</string>
+    <string name="whats_new_protected_video_dex_tried">Signalé depuis un Galaxy S24+. Pas encore essayé sur ce téléphone.</string>
     <string name="whats_new_one_usb_network_title">Le suivi de la tête sur plus de lunettes XREAL One</string>
     <string name="whats_new_one_usb_network_body">Certaines lunettes One démarrent avec leur réseau USB désactivé, donc les fenêtres tournaient avec votre tête. Pocket XR leur demande maintenant de l\'activer à chaque branchement. Autorisez l\'accès USB quand Android le demande.</string>
     <string name="whats_new_one_usb_network_tried">A fonctionné dans une version de test chez un testeur avec un Pixel 9 Pro et des One. La demande à chaque branchement n\'a pas encore été essayée sur des lunettes.</string>

@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">Celulares Flip dobrados continuam no Space</string>
     <string name="whats_new_folded_flip_body">Em um celular dobrado que só espelha, abrir um app não manda mais os óculos de volta para o espelhamento. Se o rastreamento de cabeça precisar de acesso USB, agora há um botão para isso.</string>
     <string name="whats_new_folded_flip_tried">Relatado por um testador com um Galaxy Z Flip 6. Ainda não testado nesse celular.</string>
+    <string name="whats_new_wallpaper_first_look_title">Os papéis de parede aparecem na hora</string>
+    <string name="whats_new_wallpaper_first_look_body">Em alguns celulares, uma cena animada demora um pouco para ficar pronta. Agora uma imagem dela aparece enquanto isso.</string>
+    <string name="whats_new_wallpaper_first_look_tried">Pedido por um testador com um VITURE Luma e um Galaxy S20. Ainda não testado em um celular.</string>
+    <string name="whats_new_pairing_code_closed_title">Ajuda quando um código de pareamento fecha</string>
+    <string name="whats_new_pairing_code_closed_body">O Android fecha o código de pareamento quando você sai da página dele. A configuração do auxiliar agora avisa quando isso aconteceu e pede para digitar o código na notificação.</string>
+    <string name="whats_new_pairing_code_closed_tried">Encontrado nos registros de um Galaxy S23 Ultra. Ainda não testado em um celular.</string>
+    <string name="whats_new_protected_video_dex_title">O que fazer quando um vídeo fica preto</string>
+    <string name="whats_new_protected_video_dex_body">Em um celular com Samsung DeX, o Pocket XR agora diz para ativar o DeX em apps como Disney+ e Plex. Antes dizia que o seu celular não consegue mostrá-los.</string>
+    <string name="whats_new_protected_video_dex_tried">Relatado em um Galaxy S24+. Ainda não testado nesse celular.</string>
     <string name="whats_new_one_usb_network_title">Rastreamento de cabeça em mais óculos XREAL One</string>
     <string name="whats_new_one_usb_network_body">Alguns óculos One começam com a rede USB desligada, então as janelas giravam com a sua cabeça. Agora o Pocket XR pede para ligá-la sempre que você conecta os óculos. Permita o acesso USB quando o Android pedir.</string>
     <string name="whats_new_one_usb_network_tried">Funcionou em uma versão de teste para um testador com um Pixel 9 Pro e os One. Pedir a cada conexão ainda não foi testado nos óculos.</string>

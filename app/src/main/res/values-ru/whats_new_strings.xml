@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">Сложенные Flip остаются в Space</string>
     <string name="whats_new_folded_flip_body">На сложенном телефоне, который только дублирует экран, открытие приложения больше не возвращает очки к дублированию. Если отслеживанию головы нужен доступ по USB, теперь для этого есть кнопка.</string>
     <string name="whats_new_folded_flip_tried">Сообщил тестер с Galaxy Z Flip 6. На этом телефоне ещё не проверено.</string>
+    <string name="whats_new_wallpaper_first_look_title">Обои появляются сразу</string>
+    <string name="whats_new_wallpaper_first_look_body">На некоторых телефонах живая сцена готовится не сразу. Теперь до этого показывается её картинка.</string>
+    <string name="whats_new_wallpaper_first_look_tried">Попросил тестер с VITURE Luma и Galaxy S20. На телефоне ещё не проверено.</string>
+    <string name="whats_new_pairing_code_closed_title">Подсказка, если код сопряжения закрылся</string>
+    <string name="whats_new_pairing_code_closed_body">Android закрывает код сопряжения, когда вы уходите с его страницы. Настройка помощника теперь сообщает об этом и просит ввести код в уведомлении.</string>
+    <string name="whats_new_pairing_code_closed_tried">Найдено в журналах Galaxy S23 Ultra. На телефоне ещё не проверено.</string>
+    <string name="whats_new_protected_video_dex_title">Что делать, если видео чёрное</string>
+    <string name="whats_new_protected_video_dex_body">На телефоне с Samsung DeX Pocket XR теперь советует включить DeX для таких приложений, как Disney+ и Plex. Раньше он писал, что телефон не может их показать.</string>
+    <string name="whats_new_protected_video_dex_tried">Сообщили с Galaxy S24+. На этом телефоне ещё не проверено.</string>
     <string name="whats_new_one_usb_network_title">Отслеживание головы на большем числе очков XREAL One</string>
     <string name="whats_new_one_usb_network_body">Некоторые очки One запускаются с выключенной USB-сетью, поэтому окна поворачивались вместе с головой. Теперь Pocket XR просит включить её при каждом подключении. Разрешите доступ к USB, когда Android спросит.</string>
     <string name="whats_new_one_usb_network_tried">В тестовой сборке заработало у тестировщика с Pixel 9 Pro и One. Запрос при каждом подключении на очках ещё не проверен.</string>

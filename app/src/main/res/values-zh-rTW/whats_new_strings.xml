@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">摺疊的 Flip 手機會留在 Space 中</string>
     <string name="whats_new_folded_flip_body">在摺疊且只能鏡像的手機上，開啟 App 不再讓眼鏡回到鏡像。如果頭部追蹤需要 USB 存取權限，現在會有一個按鈕。</string>
     <string name="whats_new_folded_flip_tried">由一位 Galaxy Z Flip 6 測試者回報。尚未在該手機上試過。</string>
+    <string name="whats_new_wallpaper_first_look_title">桌布會立即顯示</string>
+    <string name="whats_new_wallpaper_first_look_body">在某些手機上，動態場景需要一段時間才能準備好。現在在此之前會先顯示它的圖片。</string>
+    <string name="whats_new_wallpaper_first_look_tried">由一位使用 VITURE Luma 和 Galaxy S20 的測試者提出。尚未在手機上試過。</string>
+    <string name="whats_new_pairing_code_closed_title">配對碼關閉時會有提示</string>
+    <string name="whats_new_pairing_code_closed_body">離開配對碼頁面後，Android 會關閉配對碼。小幫手設定現在會告訴你發生了這種情況，並提示你在通知中輸入配對碼。</string>
+    <string name="whats_new_pairing_code_closed_tried">在 Galaxy S23 Ultra 的記錄中發現。尚未在手機上試過。</string>
+    <string name="whats_new_protected_video_dex_title">影片黑畫面時該怎麼辦</string>
+    <string name="whats_new_protected_video_dex_body">在支援 Samsung DeX 的手機上，Pocket XR 現在會提示你為 Disney+ 和 Plex 等 App 開啟 DeX。以前它會說你的手機無法顯示它們。</string>
+    <string name="whats_new_protected_video_dex_tried">由 Galaxy S24+ 使用者回報。尚未在該手機上試過。</string>
     <string name="whats_new_one_usb_network_title">更多 XREAL One 眼鏡支援頭部追蹤</string>
     <string name="whats_new_one_usb_network_body">有些 One 眼鏡啟動時 USB 網路是關閉的，所以視窗會隨頭部轉動。現在每次插上眼鏡時，Pocket XR 都會要求開啟它。Android 詢問時請允許 USB 存取。</string>
     <string name="whats_new_one_usb_network_tried">一位使用 Pixel 9 Pro 和 One 的測試者在測試版中試過有效。每次插上都要求的做法尚未在眼鏡上試過。</string>

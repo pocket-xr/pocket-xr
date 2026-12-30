@@ -103,6 +103,15 @@
     <string name="whats_new_folded_flip_title">Folded Flip phones stay in the Space</string>
     <string name="whats_new_folded_flip_body">On a folded phone that only mirrors, opening an app no longer sends the glasses back to mirroring. If head tracking needs USB access, there is now a button for it.</string>
     <string name="whats_new_folded_flip_tried">Reported by a Galaxy Z Flip 6 tester. Not tried on that phone yet.</string>
+    <string name="whats_new_wallpaper_first_look_title">Wallpapers show at once</string>
+    <string name="whats_new_wallpaper_first_look_body">A moving scene takes a while to get ready on some phones. A picture of it now shows until then.</string>
+    <string name="whats_new_wallpaper_first_look_tried">Asked for by a VITURE Luma tester with a Galaxy S20. Not tried on a phone yet.</string>
+    <string name="whats_new_pairing_code_closed_title">Help when a pairing code closes</string>
+    <string name="whats_new_pairing_code_closed_body">Android closes the pairing code when you leave its page. Helper setup now tells you when that happened, and to type the code into the notification.</string>
+    <string name="whats_new_pairing_code_closed_tried">Found in logs from a Galaxy S23 Ultra. Not tried on a phone yet.</string>
+    <string name="whats_new_protected_video_dex_title">What to do when a video is black</string>
+    <string name="whats_new_protected_video_dex_body">On a phone with Samsung DeX, Pocket XR now says to turn DeX on for apps like Disney+ and Plex. It used to say your phone can\'t show them.</string>
+    <string name="whats_new_protected_video_dex_tried">Reported from a Galaxy S24+. Not tried on that phone yet.</string>
     <string name="whats_new_one_usb_network_title">Head tracking on more XREAL One glasses</string>
     <string name="whats_new_one_usb_network_body">Some One glasses start with their USB network off, so the windows turned with your head. Pocket XR now asks them to turn it on each time you plug them in. Allow USB access when Android asks.</string>
     <string name="whats_new_one_usb_network_tried">Worked in a test build for a tester with a Pixel 9 Pro and a One. Asking on every plug-in is not tried on glasses yet.</string>

@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">I Flip chiusi restano nello Space</string>
     <string name="whats_new_folded_flip_body">Su un telefono chiuso che duplica soltanto, aprire un\'app non riporta più gli occhiali alla duplicazione. Se il tracciamento della testa ha bisogno dell\'accesso USB, ora c\'è un pulsante apposito.</string>
     <string name="whats_new_folded_flip_tried">Segnalato da un tester con un Galaxy Z Flip 6. Non ancora provato su quel telefono.</string>
+    <string name="whats_new_wallpaper_first_look_title">Gli sfondi appaiono subito</string>
+    <string name="whats_new_wallpaper_first_look_body">Su alcuni telefoni una scena animata impiega un po\' a essere pronta. Ora nel frattempo se ne vede un\'immagine.</string>
+    <string name="whats_new_wallpaper_first_look_tried">Richiesto da un tester con VITURE Luma e un Galaxy S20. Non ancora provato su un telefono.</string>
+    <string name="whats_new_pairing_code_closed_title">Aiuto quando un codice di accoppiamento si chiude</string>
+    <string name="whats_new_pairing_code_closed_body">Android chiude il codice di accoppiamento quando esci dalla sua pagina. La configurazione dell\'helper ora ti dice quando è successo, e di scrivere il codice nella notifica.</string>
+    <string name="whats_new_pairing_code_closed_tried">Trovato nei log di un Galaxy S23 Ultra. Non ancora provato su un telefono.</string>
+    <string name="whats_new_protected_video_dex_title">Cosa fare quando un video è nero</string>
+    <string name="whats_new_protected_video_dex_body">Su un telefono con Samsung DeX, Pocket XR ora ti dice di attivare DeX per app come Disney+ e Plex. Prima diceva che il tuo telefono non può mostrarle.</string>
+    <string name="whats_new_protected_video_dex_tried">Segnalato da un Galaxy S24+. Non ancora provato su quel telefono.</string>
     <string name="whats_new_one_usb_network_title">Tracciamento della testa su più occhiali XREAL One</string>
     <string name="whats_new_one_usb_network_body">Alcuni occhiali One partono con la rete USB disattivata, quindi le finestre giravano con la testa. Ora Pocket XR chiede loro di attivarla ogni volta che li colleghi. Consenti l\'accesso USB quando Android lo chiede.</string>
     <string name="whats_new_one_usb_network_tried">Ha funzionato in una build di prova per un tester con un Pixel 9 Pro e gli One. La richiesta a ogni collegamento non è ancora stata provata sugli occhiali.</string>

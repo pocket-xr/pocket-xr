@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">Zugeklappte Flip-Handys bleiben im Space</string>
     <string name="whats_new_folded_flip_body">Auf einem zugeklappten Handy, das nur spiegelt, schickt das Öffnen einer App die Brille nicht mehr zurück zum Spiegeln. Braucht das Head-Tracking USB-Zugriff, gibt es jetzt eine Taste dafür.</string>
     <string name="whats_new_folded_flip_tried">Gemeldet von einem Tester mit Galaxy Z Flip 6. Auf diesem Handy noch nicht getestet.</string>
+    <string name="whats_new_wallpaper_first_look_title">Hintergründe erscheinen sofort</string>
+    <string name="whats_new_wallpaper_first_look_body">Eine bewegte Szene braucht auf manchen Handys eine Weile, bis sie bereit ist. Bis dahin ist jetzt ein Bild davon zu sehen.</string>
+    <string name="whats_new_wallpaper_first_look_tried">Gewünscht von einem Tester mit VITURE Luma und Galaxy S20. Noch nicht auf einem Handy getestet.</string>
+    <string name="whats_new_pairing_code_closed_title">Hilfe, wenn sich ein Kopplungscode schließt</string>
+    <string name="whats_new_pairing_code_closed_body">Android schließt den Kopplungscode, sobald du seine Seite verlässt. Die Helfer-Einrichtung sagt dir jetzt, wenn das passiert ist und dass du den Code in die Benachrichtigung eingeben sollst.</string>
+    <string name="whats_new_pairing_code_closed_tried">Gefunden in Logs von einem Galaxy S23 Ultra. Noch nicht auf einem Handy getestet.</string>
+    <string name="whats_new_protected_video_dex_title">Was tun, wenn ein Video schwarz ist</string>
+    <string name="whats_new_protected_video_dex_body">Auf einem Handy mit Samsung DeX sagt Pocket XR jetzt, dass du DeX für Apps wie Disney+ und Plex einschalten sollst. Bisher hieß es, dein Handy könne sie nicht zeigen.</string>
+    <string name="whats_new_protected_video_dex_tried">Gemeldet von einem Galaxy S24+. Auf diesem Handy noch nicht getestet.</string>
     <string name="whats_new_one_usb_network_title">Kopf-Tracking auf mehr XREAL One Brillen</string>
     <string name="whats_new_one_usb_network_body">Manche One Brillen starten mit ausgeschaltetem USB-Netzwerk, daher drehten sich die Fenster mit deinem Kopf. Pocket XR bittet sie jetzt bei jedem Anschließen, es einzuschalten. Erlaube den USB-Zugriff, wenn Android fragt.</string>
     <string name="whats_new_one_usb_network_tried">Funktionierte in einem Test-Build bei einem Tester mit Pixel 9 Pro und One. Das Einschalten bei jedem Anschließen ist noch nicht auf einer Brille getestet.</string>

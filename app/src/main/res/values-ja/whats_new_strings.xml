@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">閉じた Flip でも Space のまま</string>
     <string name="whats_new_folded_flip_body">ミラーリングのみのスマホを閉じた状態でアプリを開いても、グラスがミラーリングに戻らなくなりました。ヘッドトラッキングに USB アクセスが必要なときは、専用のボタンが出ます。</string>
     <string name="whats_new_folded_flip_tried">Galaxy Z Flip 6 のテスターからの報告。その機種ではまだ試していません。</string>
+    <string name="whats_new_wallpaper_first_look_title">壁紙がすぐに表示されます</string>
+    <string name="whats_new_wallpaper_first_look_body">動く壁紙は、スマートフォンによっては準備に時間がかかります。準備ができるまで、その壁紙の画像が表示されるようになりました。</string>
+    <string name="whats_new_wallpaper_first_look_tried">VITURE Luma と Galaxy S20 を使うテスターからの要望。スマートフォンではまだ試していません。</string>
+    <string name="whats_new_pairing_code_closed_title">ペア設定コードが閉じたときの案内</string>
+    <string name="whats_new_pairing_code_closed_body">ペア設定コードのページを離れると、Android はコードを閉じます。ヘルパーの設定で、そうなったことと、コードを通知に入力することをお知らせするようになりました。</string>
+    <string name="whats_new_pairing_code_closed_tried">Galaxy S23 Ultra のログで見つかりました。スマートフォンではまだ試していません。</string>
+    <string name="whats_new_protected_video_dex_title">動画が真っ黒なときの対処法</string>
+    <string name="whats_new_protected_video_dex_body">Samsung DeX 対応のスマートフォンでは、Disney+ や Plex などのアプリには DeX をオンにするようお知らせします。以前は、このスマートフォンでは表示できないと表示していました。</string>
+    <string name="whats_new_protected_video_dex_tried">Galaxy S24+ からの報告。その機種ではまだ試していません。</string>
     <string name="whats_new_one_usb_network_title">より多くの XREAL One でヘッドトラッキング</string>
     <string name="whats_new_one_usb_network_body">一部の One グラスは USB ネットワークがオフの状態で起動するため、ウィンドウが頭と一緒に動いていました。今後は接続するたびに、Pocket XR がオンにするよう求めます。Android に確認されたら USB アクセスを許可してください。</string>
     <string name="whats_new_one_usb_network_tried">Pixel 9 Pro と One を使うテスターのテスト版では動作しました。接続のたびに求める動作は、グラスではまだ試していません。</string>
