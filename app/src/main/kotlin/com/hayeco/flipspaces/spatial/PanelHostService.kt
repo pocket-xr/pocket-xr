@@ -694,7 +694,7 @@ class PanelHostService : IPanelHost.Stub() {
     }
 
     override fun injectTouch(displayId: Int, action: Int, x: Float, y: Float, downTime: Long): String? =
-        injectMotion(displayId, action, floatArrayOf(x), floatArrayOf(y), InputDevice.SOURCE_TOUCHSCREEN, 0f, 0f, downTime)
+        injectMotion(displayId, action, floatArrayOf(x), floatArrayOf(y), InputDevice.SOURCE_TOUCHSCREEN, 0f, 0f, downTime, 0L)
 
     override fun injectMotion(
         displayId: Int,
@@ -705,10 +705,11 @@ class PanelHostService : IPanelHost.Stub() {
         vScroll: Float,
         hScroll: Float,
         downTime: Long,
+        eventTime: Long,
     ): String? = guardText {
         val n = minOf(xs.size, ys.size)
         if (n == 0) return@guardText "No pointers"
-        val now = SystemClock.uptimeMillis()
+        val now = SystemClock.uptimeMillis().let { if (eventTime in 1..it) eventTime else it }
         val mouse = source == InputDevice.SOURCE_MOUSE
         val props = Array(n) { i ->
             MotionEvent.PointerProperties().apply {

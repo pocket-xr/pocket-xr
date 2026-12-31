@@ -82,7 +82,8 @@ object PanelHost {
     // 1.6.45: 18, removeTasks; and every service started since 1.2.3 had kept 17 though 1.6.16 to 1.6.44 added calls.
     // Bridge test 11: 19, launchFullScreen.
     // Unreleased: 20, phoneKeyboard and textField (the spatial keyboard).
-    private const val SERVICE_VERSION = 20
+    // Unreleased: 21, injectMotion with the time the input happened.
+    private const val SERVICE_VERSION = 21
 
     /**
      * 0.5.52: window displays on the shell's virtual device (Developer: "Windows stay awake when the phone sleeps (test)"),
@@ -92,6 +93,9 @@ object PanelHost {
 
     /** 0.5.21: how long the service stays bound after a Space closes, for one that comes straight back. */
     private const val KEEP_BOUND_MS = 5_000L
+
+    /** Two frames: a touch event sent this late would have bunched with the next ones. */
+    private const val LATE_MS = 32L
 
     sealed interface State {
         data object Off : State
@@ -652,16 +656,40 @@ object PanelHost {
      */
     fun motion(displayId: Int, m: PanelMotion, downTime: Long, result: ((String?) -> Unit)? = null, problem: (String) -> Unit) {
         val send = Runnable {
+            // The time it happened, not the time the shell gets to it: moves that waited behind another call and went out
+            // together would read to the app as a leap, and fling its page.
+            val at = SystemClock.uptimeMillis()
             calls.execute {
+                if (m.source == PanelMotion.SOURCE_TOUCHSCREEN) noteLate(displayId, m.action, SystemClock.uptimeMillis() - at)
                 val h = host ?: return@execute result?.invoke(notConnected()) ?: Unit
                 val err = runCatching {
-                    h.injectMotion(displayId, m.action, m.xs.toFloatArray(), m.ys.toFloatArray(), m.source, m.vScroll, m.hScroll, downTime)
+                    h.injectMotion(displayId, m.action, m.xs.toFloatArray(), m.ys.toFloatArray(), m.source, m.vScroll, m.hScroll, downTime, at)
                 }.getOrElse { "${it.javaClass.simpleName}: ${it.message}" }
                 result?.invoke(err)
                 if (err != null) main.post { problem(err) }
             }
         }
         if (m.delayMs > 0) main.postDelayed(send, m.delayMs) else send.run()
+    }
+
+    /** The touch going on: its events, those sent late and the longest wait, ms. Only on the panel-host thread. */
+    private var touchEvents = 0
+    private var touchLate = 0
+    private var touchWaitMs = 0L
+
+    /** Logs a touch whose events waited [LATE_MS] or more behind other calls, once it lifts. */
+    private fun noteLate(displayId: Int, action: Int, waitMs: Long) {
+        if (action == PanelMotion.ACTION_DOWN) {
+            touchEvents = 0
+            touchLate = 0
+            touchWaitMs = 0L
+        }
+        touchEvents++
+        if (waitMs >= LATE_MS) touchLate++
+        touchWaitMs = maxOf(touchWaitMs, waitMs)
+        if ((action == PanelMotion.ACTION_UP || action == PanelMotion.ACTION_CANCEL) && touchLate > 0) {
+            Log.i(PANEL_TAG, "touch on display $displayId: $touchLate of its $touchEvents events waited $LATE_MS ms or more to be sent, $touchWaitMs ms at most")
+        }
     }
 
     /** Unreleased: whether a text field on [displayId] brings up the phone's keyboard ([IPanelHost.phoneKeyboard]). */
