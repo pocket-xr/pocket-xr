@@ -19,10 +19,22 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   Why it happens isn't known. The message has not been seen in use yet.
 - **Windows close properly when Pocket XR is force stopped.** The helper kept them open on displays nobody could see. Not
   tried on a phone yet.
+
+## 1.9.11: Windows that hold still after a replug, and side cameras for hands on the Luma Ultra
+
 - **Windows should no longer shake violently after you unplug the glasses and plug them in again.** Pocket XR could be left
   reading the glasses' head movement twice, and each window jumped between the two. The old reader now always stops. Found
   on an XREAL Aura with a Galaxy Z Flip 7, where the window stayed still after replugging in a test build. Not tried on
   other glasses.
+- **Hands can use a side camera on the VITURE Luma Ultra.** The Hands screen lets you choose the normal, left or right
+  camera. A side camera may see your hands better in some places. It needs
+  [Pocket XR Glasses Bridge 0.3.0](https://github.com/pocket-xr/pocket-xr/releases/tag/bridge-v0.3.0), and the choice shows
+  only with that installed and the glasses plugged in. Touch with your finger stays off with a side camera. Suggested by a
+  tester with a Luma Ultra and a Galaxy S23 Ultra, who tried both side cameras in test builds. The choice is in English
+  only for now.
+- **Letting go of a hand scroll should throw the page to the top or bottom less often.** Pocket XR could misread how fast
+  your hand was moving as your fingers opened. The same tester found scrolling a bit steadier in a test build, but still
+  jerky with a few jumps, so there is more to do. This is for every camera.
 
 ## 1.9.10: Wallpapers that are kept, and PC screens that stay open
 

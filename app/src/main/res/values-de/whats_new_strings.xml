@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">Zugeklappte Flip-Handys bleiben im Space</string>
     <string name="whats_new_folded_flip_body">Auf einem zugeklappten Handy, das nur spiegelt, schickt das Öffnen einer App die Brille nicht mehr zurück zum Spiegeln. Braucht das Head-Tracking USB-Zugriff, gibt es jetzt eine Taste dafür.</string>
     <string name="whats_new_folded_flip_tried">Gemeldet von einem Tester mit Galaxy Z Flip 6. Auf diesem Handy noch nicht getestet.</string>
+    <string name="whats_new_replug_shake_title">Fenster sollten nach dem Neuanstecken nicht mehr wackeln</string>
+    <string name="whats_new_replug_shake_body">Wenn du die Brille abgezogen und wieder angesteckt hast, konnten alle Fenster stark wackeln. Sie sollten jetzt ruhig bleiben.</string>
+    <string name="whats_new_replug_shake_tried">Auf einer XREAL Aura mit einem Galaxy Z Flip 7 blieb das Fenster in einem Test-Build ruhig. Auf anderen Brillen nicht getestet.</string>
+    <string name="whats_new_side_cameras_title">Seitenkameras für Hände auf der VITURE Luma Ultra</string>
+    <string name="whats_new_side_cameras_body">Auf der Seite „Hände“ kannst du deine Hände jetzt über die linke oder rechte Seitenkamera erkennen lassen. Dafür brauchst du die Pocket XR Glasses Bridge 0.3.0.</string>
+    <string name="whats_new_side_cameras_tried">Getestet von einem Tester mit einer VITURE Luma Ultra und einem Galaxy S23 Ultra.</string>
+    <string name="whats_new_hand_scroll_title">Ruhigeres Scrollen mit der Hand</string>
+    <string name="whats_new_hand_scroll_body">Beim Loslassen konnte die Seite ganz nach oben oder unten springen. Das sollte seltener passieren, aber das Scrollen kann noch ungleichmäßig sein.</string>
+    <string name="whats_new_hand_scroll_tried">Ein Tester mit einer VITURE Luma Ultra fand es besser, aber noch ruckelig mit ein paar Sprüngen.</string>
     <string name="whats_new_wallpaper_kept_title">Schneller zwischen Hintergründen wechseln</string>
     <string name="whats_new_wallpaper_kept_body">Eine fertige Szene bleibt ein paar Minuten erhalten, falls du zurückwechselst. Während dein Handy eine neue erstellt, zeigt eine Zeile unter der Ansicht, wie weit es ist.</string>
     <string name="whats_new_wallpaper_kept_tried">Gewünscht von einem Tester mit VITURE Luma und Galaxy S20. Noch nicht auf einem Handy getestet.</string>

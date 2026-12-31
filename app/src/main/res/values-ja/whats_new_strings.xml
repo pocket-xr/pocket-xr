@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">閉じた Flip でも Space のまま</string>
     <string name="whats_new_folded_flip_body">ミラーリングのみのスマホを閉じた状態でアプリを開いても、グラスがミラーリングに戻らなくなりました。ヘッドトラッキングに USB アクセスが必要なときは、専用のボタンが出ます。</string>
     <string name="whats_new_folded_flip_tried">Galaxy Z Flip 6 のテスターからの報告。その機種ではまだ試していません。</string>
+    <string name="whats_new_replug_shake_title">つなぎ直してもウィンドウが揺れないように</string>
+    <string name="whats_new_replug_shake_body">グラスを抜いてつなぎ直すと、すべてのウィンドウが激しく揺れることがありました。これからは静止したままになるはずです。</string>
+    <string name="whats_new_replug_shake_tried">テスト版では、Galaxy Z Flip 7 と XREAL Aura でウィンドウは静止したままでした。ほかのグラスでは試していません。</string>
+    <string name="whats_new_side_cameras_title">VITURE Luma Ultra の側面カメラでハンド</string>
+    <string name="whats_new_side_cameras_body">「ハンド」画面で、手の検出に左または右の側面カメラを選べるようになりました。Pocket XR Glasses Bridge 0.3.0 が必要です。</string>
+    <string name="whats_new_side_cameras_tried">VITURE Luma Ultra と Galaxy S23 Ultra を使うテスターが試しました。</string>
+    <string name="whats_new_hand_scroll_title">手でのスクロールがより安定</string>
+    <string name="whats_new_hand_scroll_body">手を離すと、ページが一番上や一番下まで飛ぶことがありました。減るはずですが、スクロールはまだ不安定なことがあります。</string>
+    <string name="whats_new_hand_scroll_tried">VITURE Luma Ultra のテスターによると、良くなったものの、まだカクつきと数回のジャンプがあります。</string>
     <string name="whats_new_wallpaper_kept_title">壁紙の切り替えがより速く</string>
     <string name="whats_new_wallpaper_kept_body">完成したシーンは、戻ったときのために数分間保持されます。新しいシーンの作成中は、視界の下に進み具合が表示されます。</string>
     <string name="whats_new_wallpaper_kept_tried">Galaxy S20 と VITURE Luma を使うテスターの要望です。スマホではまだ試していません。</string>

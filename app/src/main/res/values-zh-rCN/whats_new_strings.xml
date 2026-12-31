@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">折叠的 Flip 手机会留在 Space 中</string>
     <string name="whats_new_folded_flip_body">在折叠且只能镜像的手机上，打开应用不再让眼镜回到镜像。如果头部追踪需要 USB 访问权限，现在会有一个按钮。</string>
     <string name="whats_new_folded_flip_tried">由一位 Galaxy Z Flip 6 测试者报告。尚未在该手机上试过。</string>
+    <string name="whats_new_replug_shake_title">重新插上眼镜后窗口不应再抖动</string>
+    <string name="whats_new_replug_shake_body">拔下眼镜再插上后，所有窗口可能会剧烈抖动。现在它们应该会保持不动。</string>
+    <string name="whats_new_replug_shake_tried">在测试版中，窗口在搭配 Galaxy Z Flip 7 的 XREAL Aura 上保持不动。尚未在其他眼镜上试过。</string>
+    <string name="whats_new_side_cameras_title">VITURE Luma Ultra 可用侧面摄像头识别手部</string>
+    <string name="whats_new_side_cameras_body">现在可以在“手部”页面选择用左侧或右侧摄像头识别双手。需要 Pocket XR Glasses Bridge 0.3.0。</string>
+    <string name="whats_new_side_cameras_tried">由一位使用 VITURE Luma Ultra 和 Galaxy S23 Ultra 的测试者试过。</string>
+    <string name="whats_new_hand_scroll_title">用手滚动更稳定</string>
+    <string name="whats_new_hand_scroll_body">松手时页面可能会跳到最顶部或最底部。现在应该会减少，但滚动仍可能不均匀。</string>
+    <string name="whats_new_hand_scroll_tried">一位 VITURE Luma Ultra 测试者觉得有改善，但仍不流畅，偶尔会跳动。</string>
     <string name="whats_new_wallpaper_kept_title">切换壁纸更快</string>
     <string name="whats_new_wallpaper_kept_body">您切换回来时，已完成的场景会保留几分钟。手机制作新场景时，视野下方会有一行字显示进度。</string>
     <string name="whats_new_wallpaper_kept_tried">由一位使用 Galaxy S20 的 VITURE Luma 测试者提出。尚未在手机上试过。</string>

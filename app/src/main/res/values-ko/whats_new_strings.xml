@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">접은 Flip에서도 Space 유지</string>
     <string name="whats_new_folded_flip_body">미러링만 되는 휴대폰을 접은 상태에서 앱을 열어도 안경이 더 이상 미러링으로 돌아가지 않습니다. 머리 추적에 USB 접근이 필요하면 이제 버튼이 나옵니다.</string>
     <string name="whats_new_folded_flip_tried">Galaxy Z Flip 6 테스터가 보고했습니다. 해당 휴대폰에서는 아직 시험하지 않았습니다.</string>
+    <string name="whats_new_replug_shake_title">다시 연결해도 창이 흔들리지 않음</string>
+    <string name="whats_new_replug_shake_body">안경을 뽑았다가 다시 연결하면 모든 창이 심하게 흔들릴 수 있었습니다. 이제 가만히 있어야 합니다.</string>
+    <string name="whats_new_replug_shake_tried">테스트 버전에서 Galaxy Z Flip 7과 XREAL Aura로 창이 가만히 있었습니다. 다른 안경에서는 시험하지 않았습니다.</string>
+    <string name="whats_new_side_cameras_title">VITURE Luma Ultra의 측면 카메라로 손 인식</string>
+    <string name="whats_new_side_cameras_body">이제 손 화면에서 손을 인식할 왼쪽 또는 오른쪽 측면 카메라를 고를 수 있습니다. Pocket XR Glasses Bridge 0.3.0이 필요합니다.</string>
+    <string name="whats_new_side_cameras_tried">VITURE Luma Ultra와 Galaxy S23 Ultra를 쓰는 테스터가 시험했습니다.</string>
+    <string name="whats_new_hand_scroll_title">더 안정적인 손 스크롤</string>
+    <string name="whats_new_hand_scroll_body">손을 놓으면 페이지가 맨 위나 맨 아래로 튈 수 있었습니다. 이제 덜하겠지만 스크롤이 아직 고르지 않을 수 있습니다.</string>
+    <string name="whats_new_hand_scroll_tried">VITURE Luma Ultra 테스터는 나아졌지만 아직 끊기고 몇 번 튄다고 했습니다.</string>
     <string name="whats_new_wallpaper_kept_title">더 빠른 배경 전환</string>
     <string name="whats_new_wallpaper_kept_body">완성된 장면은 다시 돌아올 때를 위해 몇 분 동안 보관됩니다. 휴대전화가 새 장면을 만드는 동안 시야 아래에 진행 상황이 표시됩니다.</string>
     <string name="whats_new_wallpaper_kept_tried">Galaxy S20과 VITURE Luma를 쓰는 테스터의 요청입니다. 아직 휴대전화에서 시험하지 않았습니다.</string>

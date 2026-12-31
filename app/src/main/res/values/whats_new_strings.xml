@@ -103,6 +103,15 @@
     <string name="whats_new_folded_flip_title">Folded Flip phones stay in the Space</string>
     <string name="whats_new_folded_flip_body">On a folded phone that only mirrors, opening an app no longer sends the glasses back to mirroring. If head tracking needs USB access, there is now a button for it.</string>
     <string name="whats_new_folded_flip_tried">Reported by a Galaxy Z Flip 6 tester. Not tried on that phone yet.</string>
+    <string name="whats_new_replug_shake_title">Windows should no longer shake after a replug</string>
+    <string name="whats_new_replug_shake_body">Unplugging your glasses and plugging them in again could leave every window shaking hard. They should now hold still.</string>
+    <string name="whats_new_replug_shake_tried">The window stayed still on an XREAL Aura with a Galaxy Z Flip 7 in a test build. Not tried on other glasses.</string>
+    <string name="whats_new_side_cameras_title">Side cameras for hands on the VITURE Luma Ultra</string>
+    <string name="whats_new_side_cameras_body">On the Hands screen you can now read your hands from the left or right side camera. It needs Pocket XR Glasses Bridge 0.3.0.</string>
+    <string name="whats_new_side_cameras_tried">Tried by a tester with a VITURE Luma Ultra and a Galaxy S23 Ultra.</string>
+    <string name="whats_new_hand_scroll_title">Steadier scrolling with your hand</string>
+    <string name="whats_new_hand_scroll_body">Letting go of a scroll could throw the page to the top or bottom. That should happen less, but scrolling can still be uneven.</string>
+    <string name="whats_new_hand_scroll_tried">A tester with a VITURE Luma Ultra found it better, but still jerky with a few jumps.</string>
     <string name="whats_new_wallpaper_kept_title">Switch wallpapers faster</string>
     <string name="whats_new_wallpaper_kept_body">A finished scene is kept for a few minutes in case you switch back. While your phone makes a new one, a line under the view shows how far it has got.</string>
     <string name="whats_new_wallpaper_kept_tried">Asked for by a VITURE Luma tester with a Galaxy S20. Not tried on a phone yet.</string>

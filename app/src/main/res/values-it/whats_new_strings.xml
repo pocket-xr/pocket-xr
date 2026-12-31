@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">I Flip chiusi restano nello Space</string>
     <string name="whats_new_folded_flip_body">Su un telefono chiuso che duplica soltanto, aprire un\'app non riporta più gli occhiali alla duplicazione. Se il tracciamento della testa ha bisogno dell\'accesso USB, ora c\'è un pulsante apposito.</string>
     <string name="whats_new_folded_flip_tried">Segnalato da un tester con un Galaxy Z Flip 6. Non ancora provato su quel telefono.</string>
+    <string name="whats_new_replug_shake_title">Le finestre non dovrebbero più tremare dopo il ricollegamento</string>
+    <string name="whats_new_replug_shake_body">Scollegando e ricollegando gli occhiali, tutte le finestre potevano tremare forte. Ora dovrebbero restare ferme.</string>
+    <string name="whats_new_replug_shake_tried">La finestra è rimasta ferma su XREAL Aura con un Galaxy Z Flip 7 in una versione di prova. Non provato su altri occhiali.</string>
+    <string name="whats_new_side_cameras_title">Fotocamere laterali per le mani sui VITURE Luma Ultra</string>
+    <string name="whats_new_side_cameras_body">Nella schermata Mani ora puoi scegliere la fotocamera laterale sinistra o destra per rilevare le mani. Serve Pocket XR Glasses Bridge 0.3.0.</string>
+    <string name="whats_new_side_cameras_tried">Provato da un tester con VITURE Luma Ultra e un Galaxy S23 Ultra.</string>
+    <string name="whats_new_hand_scroll_title">Scorrimento con la mano più stabile</string>
+    <string name="whats_new_hand_scroll_body">Al rilascio la pagina poteva saltare in cima o in fondo. Dovrebbe succedere meno, ma lo scorrimento può essere ancora irregolare.</string>
+    <string name="whats_new_hand_scroll_tried">Un tester con VITURE Luma Ultra lo ha trovato migliore, ma ancora a scatti e con qualche salto.</string>
     <string name="whats_new_wallpaper_kept_title">Cambia sfondo più in fretta</string>
     <string name="whats_new_wallpaper_kept_body">Una scena finita viene conservata per qualche minuto nel caso tu ci torni. Mentre il telefono ne crea una nuova, una riga sotto la vista mostra a che punto è.</string>
     <string name="whats_new_wallpaper_kept_tried">Richiesto da un tester con VITURE Luma e un Galaxy S20. Non ancora provato su un telefono.</string>

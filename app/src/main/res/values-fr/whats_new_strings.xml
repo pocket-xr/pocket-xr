@@ -89,6 +89,15 @@
     <string name="whats_new_folded_flip_title">Les Flip pliés restent dans le Space</string>
     <string name="whats_new_folded_flip_body">Sur un téléphone plié qui ne fait que dupliquer, ouvrir une app ne renvoie plus les lunettes à la duplication. Si le suivi de la tête a besoin de l\'accès USB, il y a maintenant un bouton pour cela.</string>
     <string name="whats_new_folded_flip_tried">Signalé par un testeur avec un Galaxy Z Flip 6. Pas encore essayé sur ce téléphone.</string>
+    <string name="whats_new_replug_shake_title">Les fenêtres ne devraient plus trembler après un rebranchement</string>
+    <string name="whats_new_replug_shake_body">Débrancher puis rebrancher les lunettes pouvait faire trembler fortement toutes les fenêtres. Elles devraient maintenant rester immobiles.</string>
+    <string name="whats_new_replug_shake_tried">La fenêtre est restée immobile sur des XREAL Aura avec un Galaxy Z Flip 7 dans une version de test. Pas essayé sur d\'autres lunettes.</string>
+    <string name="whats_new_side_cameras_title">Caméras latérales pour les mains sur les VITURE Luma Ultra</string>
+    <string name="whats_new_side_cameras_body">Sur l\'écran Mains, vous pouvez maintenant choisir la caméra latérale gauche ou droite pour détecter vos mains. Il faut Pocket XR Glasses Bridge 0.3.0.</string>
+    <string name="whats_new_side_cameras_tried">Essayé par un testeur avec des VITURE Luma Ultra et un Galaxy S23 Ultra.</string>
+    <string name="whats_new_hand_scroll_title">Défilement à la main plus stable</string>
+    <string name="whats_new_hand_scroll_body">En relâchant, la page pouvait sauter tout en haut ou tout en bas. Cela devrait arriver moins souvent, mais le défilement peut encore être irrégulier.</string>
+    <string name="whats_new_hand_scroll_tried">Un testeur avec des VITURE Luma Ultra l\'a trouvé meilleur, mais encore saccadé avec quelques sauts.</string>
     <string name="whats_new_wallpaper_kept_title">Changez de fond plus vite</string>
     <string name="whats_new_wallpaper_kept_body">Une scène terminée est gardée quelques minutes au cas où vous y revenez. Pendant que votre téléphone en prépare une nouvelle, une ligne sous la vue indique où il en est.</string>
     <string name="whats_new_wallpaper_kept_tried">Demandé par un testeur avec des VITURE Luma et un Galaxy S20. Pas encore essayé sur un téléphone.</string>
