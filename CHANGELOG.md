@@ -19,6 +19,10 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   Why it happens isn't known. The message has not been seen in use yet.
 - **Windows close properly when Pocket XR is force stopped.** The helper kept them open on displays nobody could see. Not
   tried on a phone yet.
+- **Windows should no longer shake violently after you unplug the glasses and plug them in again.** Pocket XR could be left
+  reading the glasses' head movement twice, and each window jumped between the two. The old reader now always stops. Found
+  on an XREAL Aura with a Galaxy Z Flip 7, where the window stayed still after replugging in a test build. Not tried on
+  other glasses.
 
 ## 1.9.10: Wallpapers that are kept, and PC screens that stay open
 

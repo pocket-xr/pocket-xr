@@ -12,6 +12,7 @@ package com.hayeco.pocketxr.bridge;
 
 import android.os.Bundle;
 import com.hayeco.pocketxr.bridge.IGlassesBridgeCallback;
+import com.hayeco.pocketxr.bridge.IGlassesBridgeCamera;
 
 /**
  * The Pocket XR Glasses Bridge's link: what Pocket XR calls. The bridge reads glasses through their maker's SDK and sends
@@ -19,7 +20,7 @@ import com.hayeco.pocketxr.bridge.IGlassesBridgeCallback;
  * manifest). This file is copied unchanged into Pocket XR; a new call raises VERSION and goes at the end.
  */
 interface IGlassesBridge {
-    /** 1: the first link. 2: setStereo and display. */
+    /** 1: the first link. 2: setStereo and display. 3: one side camera, for hand tracking. */
     int version();
 
     /**
@@ -66,4 +67,26 @@ interface IGlassesBridge {
      * "state" (String: why it could not be read, "" when it was).
      */
     Bundle display();
+
+    // ---- Version 3: one of the Luma Ultra's two side cameras, for hand tracking ----
+
+    /**
+     * Whether the next start() should also ask the glasses for their side cameras' pictures. Off until called, and off
+     * again when Pocket XR lets go. No picture is copied until openSideCamera.
+     */
+    void wantSideCameras(boolean wanted);
+
+    /**
+     * Starts one side camera ([eye] 1 left, 2 right), beside the head tracking already running, replacing any earlier
+     * one. Keys: "state" (String: "" when started, else why not, word for word), and when started "memory"
+     * (SharedMemory, read only: a new one each time), "slots" and "slotBytes" (int), "headerBytes" (int: 64).
+     * A slot is a header, then the picture: one byte of grey a pixel. The header, little endian: int64 sequence (from 1
+     * up; 0 while the slot is written), int64 System.nanoTime() when the SDK handed the picture over, int64 the SDK's own
+     * stamp in nanoseconds, int32 width, int32 height, int32 bytes a row, int32 eye. The bridge writes over the oldest
+     * slot: read the sequence, copy, and read it again; a picture whose sequence changed is to be dropped.
+     */
+    Bundle openSideCamera(IGlassesBridgeCamera callback, int eye);
+
+    /** Stops the side camera and wipes its memory. Head tracking goes on. */
+    void closeSideCamera();
 }

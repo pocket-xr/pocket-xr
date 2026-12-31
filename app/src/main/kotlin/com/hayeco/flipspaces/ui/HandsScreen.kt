@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hayeco.flipspaces.R
+import com.hayeco.flipspaces.core.hands.HandCamera
 import com.hayeco.flipspaces.core.hands.HandProviderKind
 import com.hayeco.flipspaces.core.hands.ProviderStatus
 import com.hayeco.flipspaces.hands.GlassesCameraProvider
@@ -62,6 +63,11 @@ data class HandsSetup(
     val shoulderRay: Boolean = false,
     /** 12 December 2026: point and push to touch ([com.hayeco.flipspaces.hands.HandsPrefs.fingerTouch]). */
     val fingerTouch: Boolean = false,
+    /** Unreleased: the Luma Ultra's side cameras can be chosen (the Glasses Bridge offers them), and the camera chosen. */
+    val sideCameras: Boolean = false,
+    val camera: HandCamera = HandCamera.NORMAL,
+    /** Unreleased: hands are read from [camera], a side camera, so the normal camera and its USB access do not matter. */
+    val sideInUse: Boolean = false,
     /** 0.5.4: track two hands (slower) instead of one. */
     val twoHands: Boolean = false,
     /** 0.5.0: show the one time "Always open Pocket XR" hint. */
@@ -90,6 +96,7 @@ fun HandsScreen(
     onAutoStartChange: (Boolean) -> Unit = {},
     onShoulderRayChange: (Boolean) -> Unit = {},
     onFingerTouchChange: (Boolean) -> Unit = {},
+    onCameraChange: (HandCamera) -> Unit = {},
     onAllowMic: () -> Unit = {},
     onUsbHintDone: () -> Unit = {},
     onResetAll: () -> Unit = {},
@@ -116,6 +123,12 @@ fun HandsScreen(
                 row { ToggleRow(R.drawable.ic_set_glasses, stringResource(R.string.hands_start_with_glasses), stringResource(R.string.hands_auto_note), setup.autoStart, onChange = onAutoStartChange) }
                 // 12 December 2026: touch the windows with a pointing finger (Mike, after Android XR on the Aura's puck).
                 row { ToggleRow(R.drawable.ic_gesture_on, stringResource(R.string.hands_finger_touch), stringResource(R.string.hands_finger_touch_note), setup.fingerTouch, onChange = onFingerTouchChange) }
+            }
+        }
+        // Unreleased: only for a Luma Ultra with a Glasses Bridge that has them; nobody else sees the choice.
+        if (setup.sideCameras) item {
+            Group(stringResource(R.string.hands_which_camera), stringResource(R.string.hands_which_camera_note)) {
+                for ((camera, title) in CAMERAS) row { ChoiceRow(null, stringResource(title), null, setup.camera == camera) { onCameraChange(camera) } }
             }
         }
         item { GesturesCard() }
@@ -214,11 +227,15 @@ private fun GlassesCameraCard(
     GlassCard {
         CardText(stringResource(R.string.hands_camera_title), stringResource(R.string.hands_camera_explain))
         StatusLine(describe(status), running || status == ProviderStatus.Ready)
-        Small(stringResource(R.string.hands_usb_camera, setup.usbDevice ?: stringResource(R.string.hands_not_found)))
+        if (setup.sideInUse) {
+            Small(stringResource(R.string.hands_camera_in_use, stringResource(CAMERAS.first { it.first == setup.camera }.second)))
+        } else {
+            Small(stringResource(R.string.hands_usb_camera, setup.usbDevice ?: stringResource(R.string.hands_not_found)))
+        }
         // What is missing, in the order it is needed: the first is the one to tap.
         val missing = buildList {
             if (!setup.cameraAllowed) add(Triple(stringResource(R.string.hands_allow_camera), true, onAskCamera))
-            if (setup.usbDevice != null && !setup.usbAllowed) add(Triple(stringResource(R.string.hands_allow_usb), true, onAskUsb))
+            if (!setup.sideInUse && setup.usbDevice != null && !setup.usbAllowed) add(Triple(stringResource(R.string.hands_allow_usb), true, onAskUsb))
             if (!setup.modelReady) add(Triple(stringResource(if (setup.downloading) R.string.hands_downloading else R.string.hands_download_model), !setup.downloading, onDownloadModel))
         }
         missing.forEachIndexed { i, (words, can, tap) ->
@@ -270,6 +287,12 @@ private fun GesturesCard() {
         }
     }
 }
+
+private val CAMERAS = listOf(
+    HandCamera.NORMAL to R.string.hands_camera_normal,
+    HandCamera.LEFT to R.string.hands_camera_left,
+    HandCamera.RIGHT to R.string.hands_camera_right,
+)
 
 internal val GESTURES = listOf(
     R.string.hands_gesture_point,

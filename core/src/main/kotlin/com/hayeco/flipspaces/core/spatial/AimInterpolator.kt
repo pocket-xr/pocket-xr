@@ -238,8 +238,10 @@ class AimInterpolator(
         val target = when {
             t <= first.first -> first.second
             t >= newest.first -> {
-                val before = if (buffer.size >= 2) buffer.elementAt(buffer.size - 2) else null
-                if (before == null || newest.first == before.first) {
+                // The speed over a real stretch of time. The recognizer's lead shrinks as a hand slows or lets go, so two
+                // pictures 40 ms apart can stand for moments 3 ms apart: read as a speed, that threw scrolls back.
+                val before = buffer.lastOrNull { newest.first - it.first >= MIN_SPEED_SPAN_MS }
+                if (before == null) {
                     newest.second
                 } else {
                     val ahead = (t - newest.first).coerceAtMost(maxAheadMs)
@@ -351,5 +353,8 @@ class AimInterpolator(
 
         /** 0.5.46: samples kept before the shown moment, ms. */
         private const val BUFFER_KEEP_MS = 100L
+
+        /** The least time between the two samples a speed is taken from, ms: half a picture at 25 a second. */
+        private const val MIN_SPEED_SPAN_MS = 20L
     }
 }

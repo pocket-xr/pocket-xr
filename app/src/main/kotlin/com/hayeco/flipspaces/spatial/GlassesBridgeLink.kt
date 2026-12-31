@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
 import com.hayeco.flipspaces.Log
+import com.hayeco.flipspaces.core.hands.HandCamera
+import com.hayeco.flipspaces.core.hands.SideCamera
 import com.hayeco.flipspaces.core.spatial.FramerCounts
 import com.hayeco.flipspaces.core.spatial.ImuReport
 import com.hayeco.flipspaces.core.spatial.ImuAxisFit
@@ -15,6 +17,7 @@ import com.hayeco.flipspaces.core.spatial.Quat
 import com.hayeco.flipspaces.core.spatial.SourceYawAlign
 import com.hayeco.flipspaces.core.spatial.Vec3
 import com.hayeco.flipspaces.core.spatial.VitureAxes
+import com.hayeco.flipspaces.hands.HandsPrefs
 import com.hayeco.pocketxr.bridge.IGlassesBridge
 import com.hayeco.pocketxr.bridge.IGlassesBridgeCallback
 import java.io.IOException
@@ -49,6 +52,8 @@ class GlassesBridgeLink private constructor(
     /** Unreleased: the Luma Ultra's motion sensor mounting found on an earlier run, if any ([ImuAxisFit.Mapping.key]). */
     storedMapping: ImuAxisFit.Mapping? = null,
     private val onMappingFound: (ImuAxisFit.Mapping) -> Unit = {},
+    /** The bridge's link version. */
+    private val version: Int = 1,
 ) : VitureLink {
     /** Capped, so a stalled reader never lets batches pile up without bound; a full queue drops the new batch. */
     private val queue = LinkedBlockingQueue<List<ImuReport>>(QUEUE_BATCHES)
@@ -276,9 +281,29 @@ class GlassesBridgeLink private constructor(
         )
     }
 
+    // ---- Unreleased: a side camera for hands (link version 3) ----
+
+    /** Starts side camera [eye] beside this head tracking; the answer is IGlassesBridge.openSideCamera's. */
+    fun openSideCamera(callback: com.hayeco.pocketxr.bridge.IGlassesBridgeCamera, eye: Int): android.os.Bundle {
+        val no = { why: String -> android.os.Bundle().apply { putString("state", why) } }
+        if (closed.get()) throw IOException("head tracking through the Pocket XR Glasses Bridge has stopped")
+        // An older bridge does not know the call, and an unknown binder call looks like an empty answer.
+        if (version < SideCamera.LINK_VERSION) return no("This Pocket XR Glasses Bridge (link version $version) has no side cameras: update it")
+        return try {
+            bridge.openSideCamera(callback, eye) ?: no("The Pocket XR Glasses Bridge gave no answer")
+        } catch (e: android.os.RemoteException) {
+            throw IOException("the Pocket XR Glasses Bridge failed: ${e.javaClass.simpleName}: ${e.message}")
+        }
+    }
+
+    fun closeSideCamera() {
+        if (!closed.get()) runCatching { bridge.closeSideCamera() }
+    }
+
     /** Stops the bridge's stream and unbinds. Once; any thread. */
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        if (live === this) live = null
         Log.i(TAG, "bridge closed: $nReports samples; ${delayLine()}" + (ended?.let { "; it said: $it" } ?: ""))
         if (carina) {
             // A log line must never stop the stream from closing.
@@ -394,6 +419,19 @@ class GlassesBridgeLink private constructor(
 
         @Volatile private var untrustedLogged = false
 
+        /** Unreleased: the link streaming now, for the side cameras, which come with head tracking. */
+        @Volatile var live: GlassesBridgeLink? = null
+            private set
+
+        /** Unreleased: a Luma Ultra is on USB and the bridge installed can pass on its side cameras. */
+        fun offersSideCameras(context: Context): Boolean = !unusable && lumaUltraOnUsb(context) && installed(context) &&
+            runCatching { context.packageManager.getPackageInfo(PACKAGE, 0).longVersionCode >= SideCamera.BRIDGE_VERSION_CODE }.getOrDefault(false)
+
+        private fun lumaUltraOnUsb(context: Context): Boolean = runCatching {
+            context.getSystemService(android.hardware.usb.UsbManager::class.java).deviceList.values
+                .any { it.vendorId == com.hayeco.flipspaces.core.spatial.VitureImuProtocol.VENDOR && it.productId in LUMA_ULTRA }
+        }.getOrDefault(false)
+
         /** True when the bridge should read [productId]: it is installed with the SDK. Unreleased: the Luma Ultra too, in 6DoF. */
         fun takes(context: Context, productId: Int): Boolean = !unusable && installed(context)
 
@@ -435,8 +473,15 @@ class GlassesBridgeLink private constructor(
                 val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 val stored = if (carina) ImuAxisFit.Mapping.parse(prefs.getString(KEY_CARINA_MAPPING, null)) else null
                 if (carina) Log.i(TAG, "bridge: a Luma Ultra, started in 6DoF; its motion sensor's axes " + (stored?.let { "from an earlier run: ${it.key()}" } ?: "not known yet: the turn comes from the pose until they are read off it"))
-                val link = GlassesBridgeLink(app, connection, bridge, axes, readTimeoutMs, carina, stored) { m ->
+                val link = GlassesBridgeLink(app, connection, bridge, axes, readTimeoutMs, carina, stored, { m ->
                     prefs.edit().putString(KEY_CARINA_MAPPING, m.key()).apply()
+                }, version)
+                // Unreleased: the SDK takes the side cameras only at its start, so they are asked for here, and only when
+                // chosen for hands: anyone else's head tracking opens exactly as before.
+                if (version >= SideCamera.LINK_VERSION) {
+                    val wanted = carina && HandsPrefs(app).camera != HandCamera.NORMAL
+                    bridge.wantSideCameras(wanted)
+                    if (wanted) Log.i(TAG, "bridge: asked for the side cameras too, for hands")
                 }
                 val refused = bridge.start(link.callback, IMU_HZ, carina)
                 if (refused != null) {
@@ -445,6 +490,7 @@ class GlassesBridgeLink private constructor(
                     throw IOException(refused)
                 }
                 link.startLine = "started by the bridge"
+                live = link
                 return link
             } catch (e: android.os.RemoteException) {
                 runCatching { app.unbindService(connection) }

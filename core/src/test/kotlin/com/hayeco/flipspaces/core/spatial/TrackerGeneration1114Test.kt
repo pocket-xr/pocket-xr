@@ -64,4 +64,17 @@ class TrackerGeneration1114Test {
             assertEquals("TurnedOff", status.get())
         }
     }
+
+    /** Mike, 30 December 2026: a stopped reader went on beside the new one, and the window jumped between them. */
+    @Test
+    fun onlyTheNewestReaderIsLive() {
+        val g = TrackerGeneration()
+        val old = g.start()
+        assertEquals(true, g.isLive(old))
+        g.stop { }
+        assertFalse(g.isLive(old))
+        val new = g.start()
+        assertFalse("the old one stays ended", g.isLive(old))
+        assertEquals(true, g.isLive(new))
+    }
 }
