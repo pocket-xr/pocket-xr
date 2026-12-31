@@ -92,12 +92,12 @@ object MouseRoute {
      * the Space's window on the glasses' display and were dropped). A touchscreen's finger there moves the Space's pointer
      * and a tap clicks. True when taken.
      */
-    fun onSpaceTouch(event: MotionEvent): Boolean {
+    fun onSpaceTouch(event: MotionEvent, displayId: Int?): Boolean {
         if (!SpaceSession.routesToSpace || isMouse(event)) return false
         if (!event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN) && !event.isFromSource(InputDevice.SOURCE_TOUCHPAD)) return false
         val device = event.device?.name ?: "device ${event.deviceId}"
         if (touchLogged.size < 8 && touchLogged.add(device)) {
-            Log.i(TAG, "a touch on the Space's own window (display ${event.displayId}, source 0x${Integer.toHexString(event.source)}, tool ${event.getToolType(0)}, from $device): it moves the Space's pointer, a tap clicks")
+            Log.i(TAG, "a touch on the Space's own window (display $displayId, source 0x${Integer.toHexString(event.source)}, tool ${event.getToolType(0)}, from $device): it moves the Space's pointer, a tap clicks")
         }
         val reports = when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> touch.onDown(event.x, event.y, event.eventTime)
@@ -168,7 +168,7 @@ object MouseRoute {
         view.isFocusableInTouchMode = true
         view.setOnCapturedPointerListener { _, e -> onMotion(e) }
         view.setOnGenericMotionListener { _, e -> onMotion(e) }
-        view.setOnTouchListener { _, e -> onMotion(e) || (touchMoves && onSpaceTouch(e)) }
+        view.setOnTouchListener { v, e -> onMotion(e) || (touchMoves && onSpaceTouch(e, v.display?.displayId)) }
         val focus = ViewTreeObserver.OnWindowFocusChangeListener { has -> if (has) capture(view) else cancelIfHeld() }
         view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
