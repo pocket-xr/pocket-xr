@@ -55,8 +55,9 @@ interface IPanelHost {
      * 0.4.1: any MotionEvent (touch with several pointers, mouse hover, mouse wheel) on the
      * display. [action] carries the pointer index for pointer down and up; [source] is the
      * InputDevice source; [vScroll] and [hScroll] are wheel notches for ACTION_SCROLL.
+     * [eventTime] is when it happened (uptime), which the app reads a scroll's speed from; 0: when it is injected.
      */
-    String injectMotion(int displayId, int action, in float[] xs, in float[] ys, int source, float vScroll, float hScroll, long downTime) = 8;
+    String injectMotion(int displayId, int action, in float[] xs, in float[] ys, int source, float vScroll, float hScroll, long downTime, long eventTime) = 8;
 
     /** 0.4.1: a key event (down 0, up 1) from a keyboard, on the display. */
     String injectKey(int displayId, int action, int keyCode, int metaState, int repeat, long downTime) = 9;
