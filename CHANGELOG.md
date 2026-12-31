@@ -2,6 +2,79 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+- **Netflix plays on the XREAL Aura.** Open it from the launcher and it fills the glasses' screen in full HD, held in place
+  by the glasses' own anchor. The trackpad has Bigger, Smaller, Closer, Further, Bring here and Ultrawide, and Home takes
+  you back to your Space. The film can't be curved. Tried on an Aura with a Galaxy Z Flip 7. Other glasses, other phones
+  and other apps that protect their video, such as Disney+, have not been tried.
+- **Netflix next to your other windows in Steady mode.** It opens beside them, moves with Head scroll, and the cursor
+  crosses between them by itself. Close it with the X above it, or make it bigger or fill the screen from the trackpad. A
+  mouse still needs the button on the trackpad to cross. Needs the Pocket XR add-on. Tried on the same Aura and phone.
+- **Opening Netflix no longer hides your other windows.** Pocket XR turns Steady mode on by itself, so Netflix opens beside
+  them. Steady mode stays on after you close Netflix, until you press Steady mode, and your windows then go back where they
+  were. The picture goes dark for a moment at each change, and there is no 3D depth in Steady mode. Where it can't be used,
+  Netflix fills the glasses' screen as described above. Opening Netflix this way worked on an Aura with a Galaxy Z Flip 7.
+  Steady mode staying on has not been tried yet.
+- **A window left open by another app no longer comes up in front of your windows when Netflix opens in Steady mode.** An old
+  Google sign-in question did. Not tried on glasses yet.
+- **Google's "Are you trying to sign in?" question should move to your phone's screen if it opens on the glasses.** Pocket XR
+  never answers or closes it. Not tried on glasses yet.
+- **Apps in your windows should stay open when Steady mode or 3D turns on or off.** Android started them again each time, so
+  a video could lose its place. On a Galaxy Z Flip 7 YouTube stayed open.
+- **Sound pauses for a few seconds while Steady mode or 3D turns on or off.** With YouTube playing through an XREAL Aura,
+  turning on Steady mode went wrong twice out of two: the glasses stopped sending head movement, then lost their picture.
+  With nothing playing it was fine. The sound should go on by itself afterwards. Opening Netflix with sound playing worked
+  the one time it was tried on that Aura with a Galaxy Z Flip 7. Turning Steady mode off with sound playing isn't confirmed.
+- **Steady mode's windows keep the same gap between them however many are open.** It was wide between two windows and
+  narrow between three. The gap is now easier to see too. Settings has the Screen gap as before. Tried on the Aura with two
+  windows, not yet with more.
+- **The add-on installs from the phone while an app is full screen on the glasses.** Android's install page opened on the
+  glasses, where nothing could press it.
+- **The trackpad's Steady mode button shows what the glasses are doing after plugging in,** and one missed 3D picture no
+  longer turns 3D off for good. Tried on an Aura; what causes the missed picture isn't known.
+- **XREAL Aura and One windows should no longer stick to your head after plugging in.** Pocket XR started talking to the
+  glasses while they were still starting up, and they then sent no head movement until they were plugged in again. It now
+  waits 5 seconds first, so the windows follow your head for that long. On an Aura with a Galaxy Z Flip 7 all 5 plug-ins
+  with a picture worked in test builds. Not tried on a One yet.
+- **Windows should no longer drift out of view when the glasses stop sending head movement.** Head scroll and Recentre used the
+  last head position they had. The glasses now also show a message to unplug them and plug them back in when they accept a
+  connection but send nothing. Why an XREAL Aura stopped isn't known. Not tried yet.
+- **3D on the XREAL Aura is asked for a little later after plugging in,** because the glasses could drop it or lose their
+  picture when it came too soon. Expect it about 8 seconds after the picture. Tried in the same test builds.
+- **The phone says what to do when XREAL glasses get no picture.** Unplug them, wait 5 seconds, then plug them in again.
+  Why it happens isn't known. The message has not been seen in use yet.
+- **Windows close properly when Pocket XR is force stopped.** The helper kept them open on displays nobody could see. Not
+  tried on a phone yet.
+
+## 1.9.11: Windows that hold still after a replug, and side cameras for hands on the Luma Ultra
+
+- **Windows should no longer shake violently after you unplug the glasses and plug them in again.** Pocket XR could be left
+  reading the glasses' head movement twice, and each window jumped between the two. The old reader now always stops. Found
+  on an XREAL Aura with a Galaxy Z Flip 7, where the window stayed still after replugging in a test build. Not tried on
+  other glasses.
+- **Hands can use a side camera on the VITURE Luma Ultra.** The Hands screen lets you choose the normal, left or right
+  camera. A side camera may see your hands better in some places. It needs
+  [Pocket XR Glasses Bridge 0.3.0](https://github.com/pocket-xr/pocket-xr/releases/tag/bridge-v0.3.0), and the choice shows
+  only with that installed and the glasses plugged in. Touch with your finger stays off with a side camera. Suggested by a
+  tester with a Luma Ultra and a Galaxy S23 Ultra, who tried both side cameras in test builds. The choice is in English
+  only for now.
+- **Letting go of a hand scroll should throw the page to the top or bottom less often.** Pocket XR could misread how fast
+  your hand was moving as your fingers opened. The same tester found scrolling a bit steadier in a test build, but still
+  jerky with a few jumps, so there is more to do. This is for every camera.
+
+## 1.9.10: Wallpapers that are kept, and PC screens that stay open
+
+- **Going back to a wallpaper you just had should be instant.** Every scene started over each time you switched to it. A
+  finished one is now kept for 5 minutes. To save memory a phone sold with 8 GB keeps one moving scene or four still ones,
+  one with 6 GB keeps two still ones and smaller phones keep none. Asked for by a tester with a Galaxy S20 and a VITURE
+  Luma. Not tried on a phone yet.
+- **You can see that a wallpaper is still being made.** A line under the view says how far it has got. Asked for by the same
+  tester. Not tried on glasses yet.
+- **A PC screen should stay open when its window changes size.** On phones that lock when a window changes size, Pocket XR
+  gives the window a new display instead. Since 1.9.4 a PC screen closed itself when that happened. Found in logs from a
+  vivo phone. Not tried on that phone yet.
+
 ## 1.9.9: Wallpapers that show at once
 
 - **A wallpaper should show as soon as you pick it.** Every scene but Studio took 10 to 30 seconds to appear on a Galaxy

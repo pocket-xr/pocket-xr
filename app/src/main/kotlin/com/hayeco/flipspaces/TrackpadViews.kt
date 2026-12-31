@@ -2447,7 +2447,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
     /** What the open Menu's This window and Arrange were built from ([refreshDrawerForFocus]). */
     private var builtFor: Any? = null
 
-    private fun focusInputs(): Any = listOf(host.focusedTextSize(), host.focusedAi3d(), host.focusedSideBySide(), host.focusedSwipeScroll(), host.windowCount(), host.textSizeBusy())
+    private fun focusInputs(): Any = listOf(host.focusedTextSize(), host.focusedAi3d(), host.focusedSideBySide(), host.focusedSwipeScroll(), host.windowCount(), host.textSizeBusy(), host.steadyOn())
 
     /**
      * 1.2.6 (Mike: the Menu "has become congested and feels like too much"): built from [TrackpadMenu], which picks the

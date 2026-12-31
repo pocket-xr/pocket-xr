@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.MotionEvent
 import com.hayeco.flipspaces.Log
 import com.hayeco.flipspaces.GlassesHomeActivity
 import com.hayeco.flipspaces.R
@@ -27,6 +28,7 @@ import com.hayeco.flipspaces.core.pointer.PointerAction
 import com.hayeco.flipspaces.core.pointer.PointerController
 import com.hayeco.flipspaces.core.pointer.PointerSignal
 import com.hayeco.flipspaces.core.pointer.PressKind
+import com.hayeco.flipspaces.core.spatial.FilmCrossing
 import com.hayeco.flipspaces.core.windows.WindowChrome
 import com.hayeco.flipspaces.core.windows.WindowFrame
 import com.hayeco.flipspaces.core.windows.WindowLimits
@@ -35,6 +37,7 @@ import com.hayeco.flipspaces.platform.AppLauncher
 import com.hayeco.flipspaces.platform.DisplayMonitor
 import com.hayeco.flipspaces.platform.InstalledApps
 import com.hayeco.flipspaces.platform.WindowingProbe
+import com.hayeco.flipspaces.spatial.PanelHost
 import com.hayeco.flipspaces.spatial.SpaceSession
 import kotlin.math.roundToInt
 
@@ -114,7 +117,8 @@ class PointerSession(private val context: Context) {
      * [CURSOR_IDLE_MS], as a mouse arrow does; the next move brings it back where it was.
      */
     private val hideIdleCursor = Runnable {
-        val over = SpaceSession.protectedOver ?: return@Runnable
+        val over = SpaceSession.protectedOver ?: SpaceSession.filmBeside?.packageName?.takeIf { it == SpaceSession.dexWindowOver } ?: return@Runnable
+        ringShown = false
         AddonLink.call(Unit) { it.cursor(OFF_SCREEN, OFF_SCREEN, -1, false) }
         Log.i(TAG, "Cursor hidden over $over: no pointer move for $CURSOR_IDLE_MS ms")
     }
@@ -181,6 +185,7 @@ class PointerSession(private val context: Context) {
         SpaceSession.dexListeners -= dexListener
         runCatching { context.getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener) }
         main.removeCallbacksAndMessages(null)
+        touch?.let { touchTo(MotionEvent.ACTION_UP, it.last) }
         glasses = null
         controller = null
         dock = emptyList()
@@ -193,6 +198,17 @@ class PointerSession(private val context: Context) {
             return
         }
         source = from
+        // The cursor is over the Space's own windows (the film slid from under it): what begins there is the Space's.
+        if (FilmCrossing.begins(signal) && leavesFilm(c)) {
+            SpaceSession.filmButtons?.pointer(false, c.cursor)
+            SpaceSession.submit(signal)
+            return
+        }
+        // A pinch there gives the Space the pointer; the hand's next one clicks, aimed by the Space.
+        if (FilmCrossing.pinches(signal) && c.dexHand == (signal as PointerSignal.ForHand).hand && leavesFilm(c)) {
+            SpaceSession.filmButtons?.pointer(false, c.cursor)
+            return
+        }
         val actions = c.handle(signal, SystemClock.uptimeMillis(), windows())
         if (quietCursor && movesCursor(signal)) quietCursor = false
         perform(if (quietCursor) actions.filterNot { it is PointerAction.Cursor } else actions)
@@ -200,6 +216,37 @@ class PointerSession(private val context: Context) {
             main.removeCallbacks(ticker)
             main.postDelayed(ticker, TICK_MS)
         }
+        if (FilmCrossing.moves(signal) && leavesFilm(c)) SpaceSession.filmButtons?.pointer(false, c.cursor)
+    }
+
+    /** The cursor is out of the film's window beside the Space's, with nothing held: the Space takes it on from there. */
+    private fun leavesFilm(c: PointerController): Boolean {
+        if (c.busy || !SpaceSession.filmHasPointer || SpaceSession.filmFilled || !SpaceSession.active) return false
+        return SpaceSession.filmNow?.let { FilmCrossing.leaves(c.cursor, it) } == true
+    }
+
+    /** The cursor over the film's window, at [at]; without it where it is, or the middle when it is not over the window. */
+    fun cursorOntoFilm(at: Point?) {
+        val c = controller ?: return
+        val film = SpaceSession.filmNow ?: return
+        val to = at ?: c.cursor.takeIf { FilmCrossing.enters(it, film) } ?: Point((film.left + film.right) / 2f, (film.top + film.bottom) / 2f)
+        if (c.place(to)) drawResting(c)
+    }
+
+    /** As the Space's own cursor held in the room goes along with its windows. A cursor hidden at rest stays hidden. */
+    fun cursorSlides(dx: Float) {
+        val c = controller ?: return
+        if (!c.place(c.cursor + Point(dx, 0f)) || !ringShown) return
+        AddonLink.call(Unit) { it.cursor(c.cursor.x, c.cursor.y, -1, false) }
+    }
+
+    private var ringShown = false
+
+    private fun drawResting(c: PointerController) {
+        ringShown = true
+        AddonLink.call(Unit) { it.cursor(c.cursor.x, c.cursor.y, -1, false) }
+        main.removeCallbacks(hideIdleCursor)
+        main.postDelayed(hideIdleCursor, CURSOR_IDLE_MS)
     }
 
     fun onHandStatus(status: HandStatus?, from: HandProviderKind) {
@@ -210,17 +257,23 @@ class PointerSession(private val context: Context) {
 
     private fun perform(actions: List<PointerAction>) {
         val displayId = glasses?.id ?: return
+        // A film's window beside the Space's has no edges to drag: the trackpad's Bigger and Smaller size it, and a drag of
+        // its corner would only scroll the app.
+        val film = SpaceSession.filmBeside != null && SpaceSession.filmBeside?.packageName == SpaceSession.dexWindowOver
         for (action in actions) {
+            if (film && (action is PointerAction.Preview || action is PointerAction.Commit)) continue
             when (action) {
                 is PointerAction.Cursor -> {
+                    ringShown = true
+                    if (film) SpaceSession.filmTouchedMs = SystemClock.uptimeMillis()
                     AddonLink.call(Unit) { it.cursor(action.at.x, action.at.y, action.hover?.zone?.ordinal ?: -1, action.pressed) }
                     main.removeCallbacks(hideIdleCursor)
-                    if (SpaceSession.protectedOver != null && !action.pressed) main.postDelayed(hideIdleCursor, CURSOR_IDLE_MS)
+                    if ((SpaceSession.protectedOver != null || SpaceSession.filmBeside != null) && !action.pressed) main.postDelayed(hideIdleCursor, CURSOR_IDLE_MS)
                 }
                 is PointerAction.Tap -> tap(action)
-                is PointerAction.DragStart -> AddonLink.call(Unit) { it.dragStart(displayId, action.at.x, action.at.y) }
-                is PointerAction.DragTo -> AddonLink.call(Unit) { it.dragTo(action.at.x, action.at.y) }
-                is PointerAction.DragEnd -> AddonLink.call(Unit) { it.dragEnd(action.at.x, action.at.y) }
+                is PointerAction.DragStart -> if (!touchStart(displayId, action.at)) AddonLink.call(Unit) { it.dragStart(displayId, action.at.x, action.at.y) }
+                is PointerAction.DragTo -> if (!touchTo(MotionEvent.ACTION_MOVE, action.at)) AddonLink.call(Unit) { it.dragTo(action.at.x, action.at.y) }
+                is PointerAction.DragEnd -> if (!touchTo(MotionEvent.ACTION_UP, action.at)) AddonLink.call(Unit) { it.dragEnd(action.at.x, action.at.y) }
                 is PointerAction.Preview -> AddonLink.call(Unit) { it.preview(true, action.bounds.left, action.bounds.top, action.bounds.right, action.bounds.bottom) }
                 PointerAction.ClearPreview -> AddonLink.call(Unit) { it.preview(false, 0, 0, 0, 0) }
                 is PointerAction.Commit -> {
@@ -242,6 +295,42 @@ class PointerSession(private val context: Context) {
             }
         }
     }
+
+    /** The touch the panel service holds down for a drag, null while there is none or the add-on makes it. */
+    private class Touch(val displayId: Int, val downMs: Long, var last: Point)
+    private var touch: Touch? = null
+
+    /** The panel service refused a touch on the glasses' display: the add-on makes the drags again. */
+    @Volatile private var touchRefused = false
+
+    /**
+     * A drag over an app that has the glasses' pointer (Netflix), as one touch from the panel service, as in the Space's
+     * own windows. The add-on makes a drag of many short gestures joined up, which Android kept cancelling as Netflix was
+     * scrolled, each time with a message over the film (Mike, 30 December 2026). False: the add-on makes it, as before.
+     */
+    private fun touchStart(displayId: Int, at: Point): Boolean {
+        touch?.let { touchTo(MotionEvent.ACTION_UP, it.last) }
+        if (touchRefused || !PanelHost.ready || (SpaceSession.protectedOver == null && SpaceSession.dexWindowOver == null)) return false
+        val t = Touch(displayId, SystemClock.uptimeMillis(), at)
+        touch = t
+        send(t, MotionEvent.ACTION_DOWN, at)
+        return true
+    }
+
+    private fun touchTo(action: Int, at: Point): Boolean {
+        val t = touch ?: return false
+        if (action == MotionEvent.ACTION_UP) touch = null
+        t.last = at
+        send(t, action, at)
+        return true
+    }
+
+    private fun send(t: Touch, action: Int, at: Point) =
+        PanelHost.touches(t.displayId, action, intArrayOf(0), floatArrayOf(at.x), floatArrayOf(at.y), t.downMs) { why ->
+            if (!touchRefused) Log.w(TAG, "The panel service's touch on display ${t.displayId} was refused ($why): the add-on makes the drags again")
+            touchRefused = true
+            if (touch === t) touch = null
+        }
 
     private fun tap(action: PointerAction.Tap) {
         val displayId = glasses?.id ?: return

@@ -109,6 +109,7 @@ object GlassesAutoOpen {
         override fun onDisplayAdded(displayId: Int) {
             if (ownPanel(displayId, "added")) return
             DisplayMonitor.noteHotplug(displayId)
+            appContext?.let { com.hayeco.flipspaces.spatial.GlassesNoPicture.over(it) }
             // 0.5.6: a plug-in starts the head tracker's backoff over (3 s, not up to 60 s).
             HeadTracker.kick("display $displayId added")
             // 0.5.14: the panel service is bound as soon as a display appears, so
@@ -274,6 +275,9 @@ object GlassesAutoOpen {
 
     /** 0.5.17 cover screen: the glasses' display, so the fold watcher never takes it for a phone screen. */
     fun glassesDisplayId(): Int? = glassesId()
+
+    /** Whether the phone has a screen from the glasses; null when the displays aren't watched (Android XR, not started). */
+    fun glassesScreen(): Boolean? = if (androidXr || monitor == null) null else glassesId() != null
 
     /**
      * Unreleased (Presentation mode): whether the hosting assessment calls display [displayId] mirror only. Read from a
@@ -604,7 +608,7 @@ object GlassesAutoOpen {
         val running = if (surface == GlassesSurface.SPACE) SpaceActivity.runningOn(display.id) else null
         if (running != null) {
             ModeLog.decided(where, choice, "the Space is already up; brought to the front, not started again")
-            running.bringForward("plug-in check")
+            running.bringForward("plug-in check", auto = true)
             return
         }
         Thread {

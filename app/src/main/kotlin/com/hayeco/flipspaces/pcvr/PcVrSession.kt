@@ -127,7 +127,8 @@ object PcVrSession {
                 Log.i(TAG, "PC VR: Steady mode is on; leaving it first, as PC VR needs the glasses in 3D")
                 com.hayeco.flipspaces.spatial.GlassesNotice.post(FlipSpacesApp.text(R.string.sys_pcvr_leaving_steady), 8_000L)
                 control.steady(ctx, false)
-                steadyBack = true
+                // Steady mode that came on for Netflix has nothing to come back for: PC VR closed the app.
+                steadyBack = !com.hayeco.flipspaces.spatial.SpaceSession.steadyForFilm
                 steadyWaitSinceMs = SystemClock.elapsedRealtime()
                 threeDSinceMs = 0L
                 main.postDelayed({ openWhenThreeD(why) }, 500L)

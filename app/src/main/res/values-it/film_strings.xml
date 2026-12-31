@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: the trackpad's card for an app that protects its video (FilmBar). Ultrawide is the glasses' own name for it. -->
+<resources>
+    <string name="film_beside">%1$s accanto alle tue finestre</string>
+    <string name="film_fills">%1$s riempie la vista</string>
+    <string name="film_crosses">Il cursore passa da solo dall\'uno alle altre.</string>
+    <string name="film_press_beside">Premi Accanto per usare le tue finestre.</string>
+    <string name="film_mouse_film">Il mouse controlla %1$s.</string>
+    <string name="film_mouse_windows">Il mouse controlla le tue finestre.</string>
+    <string name="film_use_windows">Usa finestre</string>
+    <string name="film_use_film">Usa film</string>
+    <string name="film_fill">Riempi vista</string>
+    <string name="film_beside_button">Accanto</string>
+    <string name="film_close">Chiudi</string>
+    <string name="film_smaller">Più piccolo</string>
+    <string name="film_bigger">Più grande</string>
+    <string name="film_closer">Più vicino</string>
+    <string name="film_further">Più lontano</string>
+    <string name="film_here">Porta qui</string>
+    <string name="film_cinema">Modalità cinema: %1$s\nPremi Home per tornare al tuo Space.</string>
+    <string name="film_opening">%1$s si apre accanto alle tue finestre. L\'immagine si oscura per un momento.</string>
+    <string name="film_space_back">Ritorno al tuo Space. L\'immagine si oscura per un momento.</string>
+    <string name="film_prompt_phone">Google chiede di un accesso. La domanda è sul telefono.</string>
+    <string name="film_steady_stays">%1$s è ancora attiva. Premi %1$s sul trackpad per tornare al tuo Space.</string>
+    <string name="glasses_sound_pause">L’audio va in pausa mentre cambia la vista</string>
+</resources>

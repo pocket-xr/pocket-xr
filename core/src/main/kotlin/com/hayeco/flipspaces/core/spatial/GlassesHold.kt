@@ -16,7 +16,8 @@ import com.hayeco.flipspaces.core.UiText
  *   as if its steady mode because i cant put the floating app windows all around me".
  * - Moving the glasses' screen after big head turns with their recenter (anchortest3) "feels terrible and not seemless".
  * Mike chose Pocket XR's own tracking with windows all around, as before, and the glasses' anchor only when he presses
- * their button. So Pocket XR never turns the hold on. It reads both settings every [POLL_MS] while a Space is up; hover
+ * their button. So Pocket XR never turns the hold on for the Space's windows (only for an app full screen over the
+ * Space, [CinemaHold]). It reads both settings every [POLL_MS] while a Space is up; hover
  * that appears while the link is settled ([userChose]) is the user's button, and is left alone (no follow sent) while
  * the Space draws head locked. Hover found when a link opens, or left by Steady mode or a 2D / 3D change, is still put
  * back to follow as before.

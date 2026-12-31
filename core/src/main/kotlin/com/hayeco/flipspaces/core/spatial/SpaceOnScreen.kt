@@ -113,6 +113,58 @@ object SurfaceFlingerLayers {
         return out
     }
 
+    /** What [dump] says of where [packageName]'s layers are drawn: each name with its table row or display frame. */
+    fun rows(dump: String, packageName: String, most: Int = 3): List<String> {
+        val lines = dump.lines()
+        return lines.indices.asSequence().filter { packageName in lines[it] }.mapNotNull { i ->
+            val row = lines.getOrNull(i + 1)?.takeIf { "|" in it }
+                ?: lines.subList(i + 1, minOf(i + 12, lines.size)).firstOrNull { "displayFrame" in it }
+            row?.let { "${lines[i].trim().take(70)}: ${it.trim().replace(SPACES, " ").take(160)}" }
+        }.distinct().take(most).toList()
+    }
+
+    private val SPACES = Regex("\\s+")
+
+    /** Whether any display composes a layer of [packageName] (a name cut at `[...]` counts by its start); null when [dump] has no table. */
+    fun composes(dump: String, packageName: String): Boolean? {
+        val tables = composedLayers(dump).ifEmpty { return null }
+        return tables.values.any { layers ->
+            layers.any { layer ->
+                val cut = layer.indexOf("[...]")
+                val head = if (cut < 0) "" else layer.substring(0, cut).takeLastWhile { it !in "[ /(-" }
+                packageName in layer || head.length >= 8 && packageName.startsWith(head)
+            }
+        }
+    }
+
+    /**
+     * The task whose layer holds task [taskId]'s in the dump's "Layer Hierarchy" (`│  └─ Task=23655#47556 pid=...`, three
+     * characters a level); [NO_TASK] when it is in none, null when the tree or the task is not there. Android's task list
+     * can name another one (Mike's Netflix, 31 December 2026).
+     */
+    fun taskAbove(dump: String, taskId: Int): Int? {
+        val above = ArrayList<Pair<Int, Int>>()
+        var inTree = false
+        for (line in dump.lineSequence()) {
+            if (!inTree) {
+                inTree = line.trim() == "Layer Hierarchy"
+                continue
+            }
+            // The next heading: the layers after it are drawn nowhere.
+            if (line.isNotEmpty() && line[0] != ' ') return null
+            val task = TREE_TASK.find(line) ?: continue
+            val depth = task.groupValues[1].length
+            val id = task.groupValues[2].toInt()
+            while (above.isNotEmpty() && above.last().first >= depth) above.removeAt(above.lastIndex)
+            if (id == taskId) return above.lastOrNull()?.second ?: NO_TASK
+            above += depth to id
+        }
+        return null
+    }
+
+    const val NO_TASK = -1
+    private val TREE_TASK = Regex("""^([ │]*[├└]─ )Task=(\d+)(?=[(#])""")
+
     /** 0.5.10: the HWC tables, else CompositionEngine's output lists; empty when the dump has neither. */
     fun composedLayers(dump: String): Map<String, List<String>> = hwcLayers(dump).ifEmpty { outputLayers(dump) }
 

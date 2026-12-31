@@ -773,6 +773,19 @@ class SpaceStore(context: Context) {
         if (after != before) eyeModels = after
     }
 
+    /** Steady mode is on for a protected app only ([SpaceSession.steadyForFilm]), kept for a start after a force stop. */
+    var steadyForFilm: Boolean
+        get() = prefs.getBoolean(KEY_STEADY_FOR_FILM, false)
+        set(value) = prefs.edit().putBoolean(KEY_STEADY_FOR_FILM, value).apply()
+
+    /**
+     * The glasses' wide picture (3D or Ultrawide) was kept on this phone before, and how many times in a row it has not come
+     * up since ([com.hayeco.flipspaces.core.spatial.StereoNotShown.forget]); -1 before it was ever kept.
+     */
+    var wideMisses: Int
+        get() = prefs.getInt("wide_misses", -1)
+        set(value) = prefs.edit().putInt("wide_misses", value).apply()
+
     /** 0.5.64: the drawn orientation's One Euro filter (Developer); on by default. */
     var drawSmoothing: Boolean
         get() = prefs.getBoolean(KEY_DRAW_SMOOTHING, true)
@@ -1054,6 +1067,7 @@ class SpaceStore(context: Context) {
         private const val KEY_STEADY_SCREEN_GAP = "steady_screen_gap"
         private const val KEY_STEADY_REMEMBERED = "steady_remembered"
         private const val KEY_EYE_MODELS = "eye_models"
+        private const val KEY_STEADY_FOR_FILM = "steady_for_film"
         // 0.5.96: the key keeps its saved name, so the setting carries over.
         private const val KEY_WARP_NO_LSR = "warp_nebula_0532"
         private const val KEY_WARP_REENTER = "warp_reenter_0532"

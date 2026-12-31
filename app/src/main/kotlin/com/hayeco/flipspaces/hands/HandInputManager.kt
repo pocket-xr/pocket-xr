@@ -86,12 +86,14 @@ object HandInputManager {
     fun autoStart(context: Context, where: String, visible: Boolean = true) {
         refresh(context)
         val device = GlassesUsbAccess.find(context)
+        // A side camera comes through the Glasses Bridge: the normal camera and its USB access are not needed.
+        val side = GlassesCameraProvider.sideCamera(context) != null
         val facts = AutoStartFacts(
             wanted = HandsPrefs(context).autoStart,
             pausedThisPlug = pausedThisPlug,
             cameraGranted = context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
-            usbPresent = device != null,
-            usbGranted = device != null && GlassesUsbAccess.hasPermission(context, device),
+            usbPresent = side || device != null,
+            usbGranted = side || device != null && GlassesUsbAccess.hasPermission(context, device),
             modelReady = HandModelStore.available(context),
             running = HandTrackingService.isRunning(),
             visible = visible,
@@ -119,12 +121,14 @@ object HandInputManager {
         if (HandTrackingService.isRunning()) return false
         refresh(context)
         val device = GlassesUsbAccess.find(context)
+        // A side camera comes through the Glasses Bridge: the normal camera and its USB access are not needed.
+        val side = GlassesCameraProvider.sideCamera(context) != null
         val facts = AutoStartFacts(
             wanted = true,
             pausedThisPlug = false,
             cameraGranted = context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED,
-            usbPresent = device != null,
-            usbGranted = device != null && GlassesUsbAccess.hasPermission(context, device),
+            usbPresent = side || device != null,
+            usbGranted = side || device != null && GlassesUsbAccess.hasPermission(context, device),
             modelReady = HandModelStore.available(context),
             running = false,
             visible = true,
@@ -171,6 +175,7 @@ object HandInputManager {
      */
     private fun askUsbForTap(context: Context): Boolean {
         if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return false
+        if (GlassesCameraProvider.sideCamera(context) != null) return false
         val device = GlassesUsbAccess.findForHands(context) ?: return false
         if (GlassesUsbAccess.hasPermission(context, device)) return false
         val app = context.applicationContext

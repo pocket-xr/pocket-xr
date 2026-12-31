@@ -85,10 +85,14 @@ object GlassesNetwork {
         /** The app's own socket from [Network.socketFactory], which binds it to the network. */
         class Direct(val net: Network, override val iface: String, override val network: String, override val host: String = OneImuProtocol.HOST) : Route {
             override val kind = HeadRouteKind.DIRECT
-            override fun open(context: Context, host: String, port: Int, timeoutMs: Int, readTimeoutMs: Int): Link =
-                SocketLink(net.socketFactory.createSocket().apply { connect(InetSocketAddress(host, port), timeoutMs) }, readTimeoutMs)
-            override fun openDuplex(context: Context, host: String, port: Int, timeoutMs: Int, readTimeoutMs: Int): Duplex =
-                SocketLink(net.socketFactory.createSocket().apply { connect(InetSocketAddress(host, port), timeoutMs) }, readTimeoutMs)
+            override fun open(context: Context, host: String, port: Int, timeoutMs: Int, readTimeoutMs: Int): Link {
+                GlassesStart.await(context)
+                return SocketLink(net.socketFactory.createSocket().apply { connect(InetSocketAddress(host, port), timeoutMs) }, readTimeoutMs)
+            }
+            override fun openDuplex(context: Context, host: String, port: Int, timeoutMs: Int, readTimeoutMs: Int): Duplex {
+                GlassesStart.await(context)
+                return SocketLink(net.socketFactory.createSocket().apply { connect(InetSocketAddress(host, port), timeoutMs) }, readTimeoutMs)
+            }
         }
 
         /**
@@ -97,10 +101,14 @@ object GlassesNetwork {
          */
         class Shell(val net: Network, override val iface: String, override val network: String, override val host: String = OneImuProtocol.HOST) : Route {
             override val kind = HeadRouteKind.SHELL
-            override fun open(context: Context, host: String, port: Int, timeoutMs: Int, readTimeoutMs: Int): Link =
-                ShellHelper.connect(context, HeadShellCommand.Connect(net.networkHandle, iface, host, port, timeoutMs), readTimeoutMs)
-            override fun openDuplex(context: Context, host: String, port: Int, timeoutMs: Int, readTimeoutMs: Int): Duplex =
-                ShellHelper.connect(context, HeadShellCommand.Connect(net.networkHandle, iface, host, port, timeoutMs, duplex = true), readTimeoutMs, fresh = true) as Duplex
+            override fun open(context: Context, host: String, port: Int, timeoutMs: Int, readTimeoutMs: Int): Link {
+                GlassesStart.await(context)
+                return ShellHelper.connect(context, HeadShellCommand.Connect(net.networkHandle, iface, host, port, timeoutMs), readTimeoutMs)
+            }
+            override fun openDuplex(context: Context, host: String, port: Int, timeoutMs: Int, readTimeoutMs: Int): Duplex {
+                GlassesStart.await(context)
+                return ShellHelper.connect(context, HeadShellCommand.Connect(net.networkHandle, iface, host, port, timeoutMs, duplex = true), readTimeoutMs, fresh = true) as Duplex
+            }
         }
 
         /** The app's own socket bound to a link-local address Android made no Network for. */
@@ -108,13 +116,16 @@ object GlassesNetwork {
             override val kind = HeadRouteKind.ADDRESS
             override val network = "$iface (kernel interface, ${address.hostAddress})"
             override fun open(context: Context, host: String, port: Int, timeoutMs: Int, readTimeoutMs: Int): Link = openDuplex(context, host, port, timeoutMs, readTimeoutMs)
-            override fun openDuplex(context: Context, host: String, port: Int, timeoutMs: Int, readTimeoutMs: Int): Duplex = SocketLink(
-                Socket().apply {
-                    bind(InetSocketAddress(address, 0))
-                    connect(InetSocketAddress(host, port), timeoutMs)
-                },
-                readTimeoutMs,
-            )
+            override fun openDuplex(context: Context, host: String, port: Int, timeoutMs: Int, readTimeoutMs: Int): Duplex {
+                GlassesStart.await(context)
+                return SocketLink(
+                    Socket().apply {
+                        bind(InetSocketAddress(address, 0))
+                        connect(InetSocketAddress(host, port), timeoutMs)
+                    },
+                    readTimeoutMs,
+                )
+            }
         }
     }
 

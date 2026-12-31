@@ -92,7 +92,7 @@ object GlassesControl {
     /** RPC types whose replies are parsed as RPC replies (an id, then a protobuf). */
     val RPC_TYPES = setOf(SCENE_MODE, RECENTER, NET_LOG, DUTY_GET, DUTY_SET, EDID_GET, EDID_SET, DEPTH_GET, EC_COUNT, EC_GET, EC_SET,
         STEREO_GET, STEREO_SET, CALIBRATION_GET, SERIAL_GET, SPACE_MODE, ULTRAWIDE_GET, ULTRAWIDE_SET, SCREEN_SIZE_RANGE,
-        SCREEN_SIZE_GET, SCREEN_SIZE_SET, SPATIAL_ANCHOR_GET, SPATIAL_ANCHOR_SET, SPACE_MODE_GET)
+        SCREEN_SIZE_GET, SCREEN_SIZE_SET, SPATIAL_ANCHOR_GET, SPATIAL_ANCHOR_SET, SPACE_MODE_GET, DEPTH_RANGE, DEPTH_SET)
 
     /**
      * The glasses' own menu settings; each get is an empty request. 10277 Ultrawide answers { result 1, enable_value 2 } and
@@ -139,9 +139,12 @@ object GlassesControl {
     /**
      * 0.5.36 (Mike: the 3D distance should follow the glasses' own setting): the spatial screen's depth, read only, an
      * empty request; the reply's field 2 the canvas depth in metres (a float, inferred; a varint is taken too). 10399 is
-     * its range, 10401 the set (never sent).
+     * its range { min 2, max 3 } like the screen size's, 10401 the set, sent only for the trackpad's Closer and Further
+     * in Cinema mode; that both take the screen size's layout is inferred, so every answer is logged.
      */
+    const val DEPTH_RANGE = 10399
     const val DEPTH_GET = 10400
+    const val DEPTH_SET = 10401
 
     /**
      * 0.5.32 (Mike chose "lower persistence on turns"): the panel duty, a whole percent. Get 10065 answers
@@ -349,6 +352,7 @@ object ControlWire {
     fun settingGet(rpcId: Int, type: Int): ByteArray = rpc(type, rpcId, ByteArray(0))
     fun ultrawideSet(rpcId: Int, on: Boolean): ByteArray = rpc(GlassesControl.ULTRAWIDE_SET, rpcId, ProtoWriter().varint(1, if (on) 1L else 0L).bytes())
     fun spatialAnchorSet(rpcId: Int, on: Boolean): ByteArray = rpc(GlassesControl.SPATIAL_ANCHOR_SET, rpcId, ProtoWriter().varint(1, if (on) 1L else 0L).bytes())
+    fun depthSet(rpcId: Int, metres: Float): ByteArray = rpc(GlassesControl.DEPTH_SET, rpcId, ProtoWriter().float(1, metres).bytes())
     fun screenSizeSet(rpcId: Int, size: Float): ByteArray = rpc(GlassesControl.SCREEN_SIZE_SET, rpcId, ProtoWriter().float(1, size).bytes())
     fun edidSet(rpcId: Int, edid: Int): ByteArray = rpc(GlassesControl.EDID_SET, rpcId, ProtoWriter().varint(1, edid.toLong()).bytes())
 

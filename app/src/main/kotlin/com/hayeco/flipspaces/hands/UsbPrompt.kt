@@ -14,27 +14,25 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import com.hayeco.flipspaces.core.hands.GlassesUsb
 import com.hayeco.flipspaces.core.hands.UsbAsk
-import com.hayeco.flipspaces.core.hands.UsbAskFacts
 import com.hayeco.flipspaces.core.hands.UsbAskStep
+import com.hayeco.flipspaces.core.hands.UsbPlug
 
 /**
  * 0.5.1: the one place that asks for the glasses camera's USB access, after Android's own
- * "Open Pocket XR to handle XREAL Aura?" plug-in prompt ([UsbAsk]). A plug-in is a new USB
- * device name (Android numbers each attach afresh); its time comes from USB_DEVICE_ATTACHED,
- * received for the whole process ([register]), or from the first sight of the device.
+ * "Open Pocket XR to handle XREAL Aura?" plug-in prompt ([UsbAsk]). A plug-in ([UsbPlug]) starts with
+ * USB_DEVICE_ATTACHED, received for the whole process ([register]), or the first sight of the device, and ends
+ * with USB_DEVICE_DETACHED.
  */
 object UsbPrompt {
     private const val TAG = "FlipSpacesHands"
 
-    @Volatile private var plugDevice: String? = null
-    @Volatile private var attachedAtMs: Long? = null
-    @Volatile private var launchedByAttach = false
-    @Volatile private var askedThisPlug = false
+    private val plug = UsbPlug()
     @Volatile private var lastLine: String? = null
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val device = IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java) ?: return
+            if (intent.action == UsbManager.ACTION_USB_DEVICE_DETACHED) return detached(device.deviceName)
             if (!GlassesUsb.isXreal(device.vendorId) && !GlassesUsbAccess.hasVideo(device)) return
             // 1.1.12: Air family glasses stream head tracking over USB: the tracker looks at once.
             if (com.hayeco.flipspaces.core.spatial.AirImuProtocol.isAir(device.vendorId, device.productId)) {
@@ -49,7 +47,8 @@ object UsbPrompt {
     fun register(context: Context) {
         runCatching {
             ContextCompat.registerReceiver(
-                context.applicationContext, receiver, IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED), ContextCompat.RECEIVER_NOT_EXPORTED,
+                context.applicationContext, receiver, IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED).apply { addAction(UsbManager.ACTION_USB_DEVICE_DETACHED) },
+                ContextCompat.RECEIVER_NOT_EXPORTED,
             )
         }.onFailure { Log.w(TAG, "USB attach receiver: ${it.message}") }
     }
@@ -57,17 +56,23 @@ object UsbPrompt {
     /** The glasses (USB device [deviceName]) were plugged in now. */
     @Synchronized
     fun attached(deviceName: String) {
-        if (deviceName == plugDevice && attachedAtMs != null) return
-        newPlug(deviceName, SystemClock.uptimeMillis())
+        if (!plug.attached(deviceName, SystemClock.uptimeMillis())) return
+        lastLine = null
         Log.i(TAG, "Glasses plugged in on USB ($deviceName): the hand camera waits ${UsbAsk.ATTACH_PROMPT_MS / 1000} s for Android's plug-in prompt before asking for access")
+    }
+
+    /** USB device [deviceName] was unplugged: if it was the glasses, the next plug-in starts over, even under the same name. */
+    @Synchronized
+    private fun detached(deviceName: String) {
+        if (!plug.detached(deviceName)) return
+        lastLine = null
+        Log.i(TAG, "Glasses unplugged from USB ($deviceName): the next plug-in asks for access afresh")
     }
 
     /** MainActivity was opened by USB_DEVICE_ATTACHED for [deviceName]: its OK carried the grant. */
     @Synchronized
     fun openedByAttach(deviceName: String?) {
-        if (launchedByAttach && (deviceName == null || deviceName == plugDevice)) return
-        if (deviceName != null && deviceName != plugDevice) newPlug(deviceName, SystemClock.uptimeMillis())
-        launchedByAttach = true
+        if (!plug.openedByAttach(deviceName, SystemClock.uptimeMillis())) return
         Log.i(TAG, "Pocket XR was opened by the glasses' plug-in prompt: USB access comes with it, nothing more is asked")
     }
 
@@ -83,10 +88,7 @@ object UsbPrompt {
     }
 
     private fun newPlug(deviceName: String, nowMs: Long) {
-        plugDevice = deviceName
-        attachedAtMs = nowMs
-        launchedByAttach = false
-        askedThisPlug = false
+        plug.start(deviceName, nowMs)
         lastLine = null
     }
 
@@ -98,17 +100,11 @@ object UsbPrompt {
     fun askIfDue(context: Context, device: UsbDevice, where: String): UsbAskStep {
         val now = SystemClock.uptimeMillis()
         // Not heard plugging in (the process started after it): the plug counts from first sight.
-        if (device.deviceName != plugDevice) newPlug(device.deviceName, now)
-        val facts = UsbAskFacts(
-            granted = GlassesUsbAccess.hasPermission(context, device),
-            attachedAtMs = attachedAtMs,
-            launchedByAttach = launchedByAttach,
-            askedThisPlug = askedThisPlug,
-            nowMs = now,
-        )
+        if (device.deviceName != plug.device) newPlug(device.deviceName, now)
+        val facts = plug.facts(GlassesUsbAccess.hasPermission(context, device), now)
         val step = UsbAsk.decide(facts)
         if (step == UsbAskStep.ASK) {
-            askedThisPlug = true
+            plug.noteAsked()
             GlassesUsbAccess.requestPermission(context, device)
         }
         val line = UsbAsk.line(step, facts)
@@ -123,10 +119,7 @@ object UsbPrompt {
     /** The glasses were unplugged: the next plug-in starts over. */
     @Synchronized
     fun reset() {
-        plugDevice = null
-        attachedAtMs = null
-        launchedByAttach = false
-        askedThisPlug = false
+        plug.reset()
         lastLine = null
     }
 

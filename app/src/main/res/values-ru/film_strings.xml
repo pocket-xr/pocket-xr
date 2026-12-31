@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: the trackpad's card for an app that protects its video (FilmBar). Ultrawide is the glasses' own name for it. -->
+<resources>
+    <string name="film_beside">%1$s рядом с вашими окнами</string>
+    <string name="film_fills">%1$s на весь обзор</string>
+    <string name="film_crosses">Курсор сам переходит между ними.</string>
+    <string name="film_press_beside">Нажмите «Рядом», чтобы вернуться к окнам.</string>
+    <string name="film_mouse_film">Мышь управляет %1$s.</string>
+    <string name="film_mouse_windows">Мышь управляет вашими окнами.</string>
+    <string name="film_use_windows">К окнам</string>
+    <string name="film_use_film">К фильму</string>
+    <string name="film_fill">Заполнить</string>
+    <string name="film_beside_button">Рядом</string>
+    <string name="film_close">Закрыть</string>
+    <string name="film_smaller">Меньше</string>
+    <string name="film_bigger">Больше</string>
+    <string name="film_closer">Ближе</string>
+    <string name="film_further">Дальше</string>
+    <string name="film_here">Сюда</string>
+    <string name="film_cinema">Режим кино: %1$s\nНажмите «Домой», чтобы вернуться в Space.</string>
+    <string name="film_opening">%1$s откроется рядом с вашими окнами. Изображение ненадолго погаснет.</string>
+    <string name="film_space_back">Возврат в Space. Изображение ненадолго погаснет.</string>
+    <string name="film_prompt_phone">Google спрашивает о входе в аккаунт. Вопрос на экране телефона.</string>
+    <string name="film_steady_stays">%1$s: всё ещё включено. Нажмите «%1$s» на трекпаде, чтобы вернуться в Space.</string>
+    <string name="glasses_sound_pause">Звук приостановлен на время смены вида</string>
+</resources>

@@ -369,6 +369,98 @@ object SpaceSession {
      */
     val protectedTasks: MutableMap<String, Set<Int>> = java.util.concurrent.ConcurrentHashMap()
 
+    /** Cinema mode: the name of the app [protectedOver] stands for, for the trackpad's bar. */
+    @Volatile var protectedLabel: String? = null
+        internal set
+
+    /**
+     * Cinema mode's Ultrawide button: the app closed for the change, to open again once Steady mode is up. Kept here, as the
+     * glasses' display goes and comes back on the way and the Space with it.
+     */
+    data class WideFor(val app: AppEntry, val sinceMs: Long, val beside: Boolean = false)
+    @Volatile var wideFor: WideFor? = null
+        internal set
+    val wideWaiting: Boolean get() = wideFor?.let { android.os.SystemClock.elapsedRealtime() - it.sinceMs < WIDE_WAIT_MS } == true
+    const val WIDE_WAIT_MS = 30_000L
+
+    /**
+     * Steady mode is coming on by itself for a protected app opened from the normal Space
+     * ([com.hayeco.flipspaces.core.spatial.FilmSteady]). Over once the app opens beside the windows, or with the user's own
+     * Steady mode key: Steady mode is then theirs. An app that did not open there takes it with it.
+     */
+    @Volatile var steadyForFilm = false
+        internal set
+
+    /** When (elapsedRealtime) the app [steadyForFilm] is on for was last there. */
+    @Volatile var steadyFilmSeenMs = 0L
+        internal set
+
+    /** Steady mode came on by itself for [filmBeside]: once that closes, the user is told how to leave it. */
+    @Volatile var steadyHint = false
+        internal set
+
+    /** The wide picture did not come up for an app in this run, so the next one opens full screen at once. */
+    @Volatile var filmSteadyRefused = false
+        internal set
+
+    /**
+     * A protected app in a window of its own beside the Space's, in Steady mode ([com.hayeco.flipspaces.core.spatial.FilmBeside]),
+     * while it is open. The pointer is the Space's or the app's: the app's while [dexWindowOver] names it.
+     */
+    @Volatile var filmBeside: AppEntry? = null
+        internal set
+
+    /** Where [filmBeside]'s window is on the canvas once it is up, before Head scroll slides it; null until then. */
+    @Volatile var filmPlace: com.hayeco.flipspaces.core.spatial.FilmBeside.Box? = null
+        internal set
+
+    /** How far, pixels, [filmBeside]'s window is slid from [filmPlace] now. */
+    @Volatile var filmShift = 0f
+        internal set
+
+    /** Where [filmBeside]'s window is on the glasses now; null until it is up. */
+    val filmNow: com.hayeco.flipspaces.core.spatial.FilmBeside.Box? get() = filmPlace?.slid(filmShift)
+
+    /** [filmBeside]'s window has the pointer, not the Space. */
+    val filmHasPointer: Boolean get() = filmBeside?.packageName.let { it != null && it == dexWindowOver }
+
+    /** When (uptime) the cursor last moved over [filmBeside]'s window, or it opened: its X shows for a while after. */
+    @Volatile var filmTouchedMs = 0L
+        internal set
+
+    /** Until when (uptime) [filmBeside]'s window is closing: the cursor does not cross onto what is no longer there. */
+    @Volatile var filmClosingMs = 0L
+        internal set
+
+    /** Where the cursor left [filmBeside]'s window, display pixels, for the Space to put its own; taken once. */
+    @Volatile var pointerAt: com.hayeco.flipspaces.core.pointer.Point? = null
+        internal set
+
+    /** Counts the windows opened for [filmBeside]: the same app opened again is another window. */
+    @Volatile var filmOpened = 0
+        internal set
+
+    /** The [filmOpened] whose window stopped sliding, 0 for none: Head scroll rests while it is open. */
+    @Volatile var filmStuck = 0
+        internal set
+
+    /** [filmBeside] fills the view (Fill screen), over the Space's windows. */
+    @Volatile var filmFilled = false
+        internal set
+
+    /** The trackpad bar's buttons for [filmBeside], set by the Space; null without one. */
+    interface FilmButtons { fun pointer(toFilm: Boolean, at: com.hayeco.flipspaces.core.pointer.Point? = null, then: List<PointerSignal> = emptyList()); fun fill(); fun resize(bigger: Boolean); fun close() }
+    @Volatile var filmButtons: FilmButtons? = null
+        internal set
+
+    /** Cinema mode: the full screen app into Ultrawide, set by the Space as [closeProtected] is; null when it can't. */
+    @Volatile var filmWide: (() -> Unit)? = null
+        internal set
+
+    /** Cinema mode: the app that was over a Space which ended (the glasses dropped), for the next Space to close ([SpaceActivity]). */
+    @Volatile var filmLeft: String? = null
+        internal set
+
     @Volatile var protectedOver: String? = null
         internal set(value) {
             val changed = field != value

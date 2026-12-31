@@ -28,6 +28,12 @@ class SteadyRememberTest {
         assertTrue(SteadyRemember.settled(ready.copy(offered = false)))
     }
 
+    @Test fun itWaitsForTheDisplayToSettle() {
+        val early = ready.copy(displaySettled = false)
+        assertFalse(SteadyRemember.turnOn(early))
+        assertFalse("still to be done", SteadyRemember.settled(early))
+    }
+
     @Test fun onlyOnceAPlugIn() = assertFalse(SteadyRemember.turnOn(ready.copy(tried = true)))
 
     @Test fun theAuraWaitsForItsUltrawideAnswer() {

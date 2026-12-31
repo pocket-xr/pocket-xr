@@ -66,6 +66,14 @@ class HandsPrefs(context: Context) {
             HandFeed.fingerTouch = value
         }
 
+    /**
+     * Unreleased: which camera hands are read from ([com.hayeco.flipspaces.core.hands.HandCamera]). The glasses' own front
+     * camera unless a Luma Ultra's owner picks a side camera, which only the Glasses Bridge can give.
+     */
+    var camera: com.hayeco.flipspaces.core.hands.HandCamera
+        get() = com.hayeco.flipspaces.core.hands.HandCamera.of(prefs.getString(KEY_CAMERA, null))
+        set(value) = prefs.edit().putString(KEY_CAMERA, value.key).apply()
+
     /** The "tick Always open Pocket XR" hint was shown once. */
     var usbHintShown: Boolean
         get() = prefs.getBoolean(KEY_USB_HINT, false)
@@ -85,5 +93,6 @@ class HandsPrefs(context: Context) {
         const val KEY_TWO_HANDS = "two_hands"
         const val KEY_NPU_HANDS = "npu_hands"
         const val KEY_FINGER_TOUCH = "finger_touch"
+        const val KEY_CAMERA = "camera"
     }
 }

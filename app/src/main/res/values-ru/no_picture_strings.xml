@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: XREAL glasses on USB with no picture on them (GlassesNoPicture). -->
+<resources>
+    <string name="glasses_no_picture_title">На очках нет изображения</string>
+    <string name="glasses_no_picture_toast">На очках нет изображения. Отключите их, подождите 5 секунд и подключите снова.</string>
+    <string name="glasses_no_picture_text">Отключите их, подождите 5 секунд и подключите снова. Если это повторяется, перезагрузите телефон. Некоторые телефоны не могут передавать изображение по USB-C.</string>
+</resources>

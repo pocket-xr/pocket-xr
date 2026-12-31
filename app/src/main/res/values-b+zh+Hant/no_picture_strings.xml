@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: XREAL glasses on USB with no picture on them (GlassesNoPicture). -->
+<resources>
+    <string name="glasses_no_picture_title">眼鏡上沒有畫面</string>
+    <string name="glasses_no_picture_toast">眼鏡上沒有畫面。請拔下眼鏡，等 5 秒，再重新插上。</string>
+    <string name="glasses_no_picture_text">請拔下眼鏡，等 5 秒，再重新插上。如果一直發生，請重新啟動手機。有些手機無法透過 USB-C 輸出畫面。</string>
+</resources>

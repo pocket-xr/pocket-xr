@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: the trackpad's card for an app that protects its video (FilmBar). Ultrawide is the glasses' own name for it. -->
+<resources>
+    <string name="film_beside">%1$s beside your windows</string>
+    <string name="film_fills">%1$s fills the view</string>
+    <string name="film_crosses">The cursor crosses between them by itself.</string>
+    <string name="film_press_beside">Press Beside windows to use your windows.</string>
+    <string name="film_mouse_film">The mouse is for %1$s.</string>
+    <string name="film_mouse_windows">The mouse is for your windows.</string>
+    <string name="film_use_windows">Use windows</string>
+    <string name="film_use_film">Use film</string>
+    <string name="film_fill">Fill screen</string>
+    <string name="film_beside_button">Beside windows</string>
+    <string name="film_close">Close</string>
+    <string name="film_smaller">Smaller</string>
+    <string name="film_bigger">Bigger</string>
+    <string name="film_closer">Closer</string>
+    <string name="film_further">Further</string>
+    <string name="film_here">Bring here</string>
+    <string name="film_cinema">Cinema mode: %1$s\nPress Home to go back to your Space.</string>
+    <string name="film_ultrawide" translatable="false">Ultrawide</string>
+    <string name="film_opening">%1$s is opening beside your windows. The picture goes dark for a moment.</string>
+    <string name="film_space_back">Going back to your Space. The picture goes dark for a moment.</string>
+    <string name="film_prompt_phone">Google asks about a sign-in. The question is on your phone.</string>
+    <string name="film_steady_stays">%1$s is still on. Press %1$s on the trackpad to go back to your Space.</string>
+    <string name="glasses_sound_pause">Pausing your sound while the view changes</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: the trackpad's card for an app that protects its video (FilmBar). Ultrawide is the glasses' own name for it. -->
+<resources>
+    <string name="film_beside">%1$s ao lado das suas janelas</string>
+    <string name="film_fills">%1$s ocupa toda a visão</string>
+    <string name="film_crosses">O cursor passa sozinho de um para o outro.</string>
+    <string name="film_press_beside">Toque em Ao lado para usar suas janelas.</string>
+    <string name="film_mouse_film">O mouse controla %1$s.</string>
+    <string name="film_mouse_windows">O mouse controla suas janelas.</string>
+    <string name="film_use_windows">Usar janelas</string>
+    <string name="film_use_film">Usar filme</string>
+    <string name="film_fill">Preencher</string>
+    <string name="film_beside_button">Ao lado</string>
+    <string name="film_close">Fechar</string>
+    <string name="film_smaller">Menor</string>
+    <string name="film_bigger">Maior</string>
+    <string name="film_closer">Mais perto</string>
+    <string name="film_further">Mais longe</string>
+    <string name="film_here">Trazer aqui</string>
+    <string name="film_cinema">Modo cinema: %1$s\nPressione Início para voltar ao seu Space.</string>
+    <string name="film_opening">%1$s abre ao lado das suas janelas. A imagem escurece por um momento.</string>
+    <string name="film_space_back">Voltando ao seu Space. A imagem escurece por um momento.</string>
+    <string name="film_prompt_phone">O Google pergunta sobre um login. A pergunta está no celular.</string>
+    <string name="film_steady_stays">%1$s continua ligado. Toque em %1$s no trackpad para voltar ao seu Space.</string>
+    <string name="glasses_sound_pause">O som fica em pausa enquanto a visualização muda</string>
+</resources>

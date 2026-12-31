@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: XREAL glasses on USB with no picture on them (GlassesNoPicture). -->
+<resources>
+    <string name="glasses_no_picture_title">グラスに映像が出ていません</string>
+    <string name="glasses_no_picture_toast">グラスに映像が出ていません。ケーブルを抜いて 5 秒待ち、もう一度つないでください。</string>
+    <string name="glasses_no_picture_text">ケーブルを抜いて 5 秒待ち、もう一度つないでください。何度も起きる場合は、スマホを再起動してください。USB-C から映像を出力できないスマホもあります。</string>
+</resources>

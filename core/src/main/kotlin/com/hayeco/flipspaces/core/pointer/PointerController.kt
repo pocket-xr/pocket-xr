@@ -186,6 +186,13 @@ class PointerController(
         if (state !is Scrolling) out += handle(move, nowMs, windows)
     }
 
+    /** The cursor put at [to] ([com.hayeco.flipspaces.core.spatial.FilmCrossing]); it stays where it is while something is held. */
+    fun place(to: Point): Boolean {
+        if (busy) return false
+        cursor = clampToDisplay(to)
+        return true
+    }
+
     /** Called on a timer while pressed, so a press that is held still turns into a drag. */
     fun tick(nowMs: Long): List<PointerAction> {
         val pressed = state as? Pressed ?: return emptyList()

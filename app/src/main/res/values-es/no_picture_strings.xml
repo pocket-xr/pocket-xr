@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: XREAL glasses on USB with no picture on them (GlassesNoPicture). -->
+<resources>
+    <string name="glasses_no_picture_title">Las gafas no muestran imagen</string>
+    <string name="glasses_no_picture_toast">Las gafas no muestran imagen. Desconéctalas, espera 5 segundos y vuelve a conectarlas.</string>
+    <string name="glasses_no_picture_text">Desconéctalas, espera 5 segundos y vuelve a conectarlas. Si sigue pasando, reinicia el teléfono. Algunos teléfonos no pueden enviar imagen por USB-C.</string>
+</resources>

@@ -121,6 +121,23 @@ class PanelHostService : IPanelHost.Stub() {
         runCatching { joyCons.stop() }
     }
 
+    /** Pocket XR's process ended without letting go: its displays, gamepad and Joy-Cons go with it. */
+    private fun appGone(of: IPanelEvents) {
+        // A newer Pocket XR is connected already: what is here may be its own.
+        if (events?.asBinder() != of.asBinder()) return
+        events = null
+        val left = tokens.keys.toList()
+        logI("Pocket XR's process ended: releasing displays $left")
+        left.forEach { releaseDisplay(it) }
+        // The full screen task the Space was held in, or it stays on the glasses' display with nothing in it.
+        for (id in holders.keys.toList()) logI("full screen task on display $id: ${holdSpace(id, false, heldClass)}")
+        gamepadClose()
+        runCatching { joyCons.stop() }
+    }
+
+    /** The Space's class, from the last [holdSpace] that held it. */
+    @Volatile private var heldClass = ""
+
     override fun lastError(): String? = error
 
     private val joyCons = JoyConReader { hand, readNs, buttons, stickX, stickY, gx, gy, gz, ax, ay, az ->
@@ -179,7 +196,12 @@ class PanelHostService : IPanelHost.Stub() {
 
     override fun setEvents(events: IPanelEvents?) {
         this.events = events
-        if (events != null) startRelay()
+        if (events == null) return
+        startRelay()
+        // The built-in helper lives on when Pocket XR is force stopped or crashes, and its next start doesn't know the old
+        // displays, so the windows stayed open on displays nobody showed (29 December 2026).
+        runCatching { events.asBinder().linkToDeath({ appGone(events) }, 0) }
+            .onFailure { if (it is android.os.DeadObjectException) appGone(events) else logW("no notice when Pocket XR ends: ${describe(it)}") }
     }
 
     /**
@@ -693,6 +715,365 @@ class PanelHostService : IPanelHost.Stub() {
         ShellLaunch.failureIn(process.exitValue(), output)?.message
     }
 
+    /**
+     * Head scroll slides a film's window with the windows beside it (Mike, 30 December 2026: "its not moving with head
+     * scroll"). Moving the task itself takes Android most of a second, so the task goes into a root task of this service's
+     * own, whose layer it may move: only what is drawn slides, and the app never knows.
+     */
+    // Its layer is put over the Space's here too ([FILM_LAYER]), not left to Android. Android gives a new root task its place
+    // among the layers only as a transition runs, and none does once the app is up: Netflix was in front in the task list
+    // and drawn behind the Space, gone a second after it opened (Mike, 31 December 2026). Android's own order, when it
+    // comes, has it in front as well ([keepInFront]).
+    private class FilmSlide(val token: Any, val id: Int?, val leash: SurfaceControl, @Volatile var dx: Float)
+    private val filmSlide = ConcurrentHashMap<Int, FilmSlide>()
+
+    /** Sign-in questions already tried: one the user takes back to the glasses stays there. */
+    private val promptsTried = mutableSetOf<Int>()
+
+    override fun promptToPhone(displayId: Int): String = try {
+        val prompt = rootTasks(displayId)
+            .flatMap { root -> (field(root, "token")?.let { childTasks(it) }.orEmpty()).ifEmpty { listOf(root) } }
+            .firstOrNull { t ->
+                fun name(f: String) = (taskField(t, f) as? android.content.ComponentName)?.className
+                com.hayeco.flipspaces.core.spatial.AccountPrompt.isOne(name("baseActivity"), name("topActivity")) && taskField(t, "taskId") !in promptsTried
+            }
+        val id = prompt?.let { taskField(it, "taskId") as? Int }
+        if (id == null) "" else {
+            promptsTried += id
+            // A task inside DeX's Desk isn't a root task, so moveTaskToDisplay can't take it; Android's Recents way can.
+            val options = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(0)
+            val result = method(taskManager, "startActivityFromRecents") { it.parameterTypes.size == 2 && it.parameterTypes[0] == Int::class.javaPrimitiveType }
+                .invoke(taskManager, id, options.toBundle())
+            Thread.sleep(PROMPT_SETTLE_MS)
+            val there = rootTasks(0).any { r -> taskField(r, "taskId") == id || field(r, "token")?.let { childTasks(it) }.orEmpty().any { taskField(it, "taskId") == id } }
+            ("${if (there) "moved" else "failed"}: Google's sign-in question, task $id, from display $displayId to the phone's screen " +
+                "(startActivityFromRecents returned $result); display $displayId's z order now ${zOrder(displayId)}").also { logI(it) }
+        }
+    } catch (e: Throwable) {
+        "failed: ${describe(e)}".also { error = it; logW(it) }
+    }
+
+    override fun filmSlides(displayId: Int, packageName: String, on: Boolean): String = try {
+        if (on) slideDrawn(displayId, packageName, 0f) else dropSlide(displayId)
+    } catch (e: Throwable) {
+        "failed: ${describe(e)}".also { error = it; logW(it) }
+    }
+
+    /**
+     * [token]'s windows over the Space whichever has the focus. A click on one of the Space's windows brought the Space's
+     * whole task in front, and the film's window was gone behind it (Mike, 30 December 2026: "netflix closed").
+     */
+    private fun keepInFront(wct: Any, token: Any) {
+        runCatching {
+            method(wct, "setAlwaysOnTop") { it.parameterTypes.size == 2 && it.parameterTypes[1] == Boolean::class.javaPrimitiveType }.invoke(wct, token, true)
+        }.onFailure { logW("film window: this Android can't keep it in front: ${describe(it)}") }
+    }
+
+    /**
+     * [token]'s task no longer kept in front, before it moves to another root task. Android moves the task but leaves its
+     * layer behind while it is (Task.reparentSurfaceControl returns early when isAlwaysOnTop): Netflix was in our root task
+     * and drawn in DeX's Desk, so Head scroll moved the windows and not the film (Mike, 31 December 2026).
+     */
+    private fun letItMove(token: Any) {
+        runCatching {
+            val wct = Class.forName("android.window.WindowContainerTransaction").getConstructor().newInstance()
+            method(wct, "setAlwaysOnTop") { it.parameterTypes.size == 2 && it.parameterTypes[1] == Boolean::class.javaPrimitiveType }.invoke(wct, token, false)
+            method(windowOrganizer, "applyTransaction") { it.parameterTypes.size == 1 }.invoke(windowOrganizer, wct)
+        }.onFailure { logW("film window: its layer may stay behind as it moves: ${describe(it)}") }
+    }
+
+    /** Where the film's layer is when it is not in the root task that slides, from SurfaceFlinger; null when it is, or can't be told. */
+    private fun layerElsewhere(displayId: Int, pkg: String): String? {
+        val slide = filmSlide[displayId]?.id ?: return null
+        val id = leafTask(displayId, pkg)?.let { taskField(it, "taskId") as? Int } ?: return null
+        val above = runCatching { SurfaceFlingerLayers.taskAbove(dumpsys("SurfaceFlinger"), id) }.getOrNull() ?: return null
+        return if (above == slide) null else "its layer is in ${if (above == SurfaceFlingerLayers.NO_TASK) "no task" else "task $above"}, not $slide"
+    }
+
+    /**
+     * [makeSlide], and the picture looked at. Android said Netflix's task was in it and in front while the task's layer had
+     * stayed where it was, behind the Space, so nothing was seen (Mike, 30 December 2026: "it immediately disappeared"). The
+     * task had just opened, and a transition still running may put its layer back. Then it is taken out and tried again.
+     */
+    private fun slideDrawn(displayId: Int, pkg: String, dx: Float): String {
+        Thread.sleep(SLIDE_SETTLE_MS)
+        val tries = ArrayList<String>()
+        repeat(SLIDE_TRIES) {
+            val made = makeSlide(displayId, pkg, dx)
+            var elsewhere: String? = null
+            if (!made.startsWith("failed")) {
+                Thread.sleep(SLIDE_SETTLE_MS)
+                elsewhere = layerElsewhere(displayId, pkg)
+                if (elsewhere == null && !notDrawn(displayId, pkg)) return made + othersBehind(displayId) + if (tries.isEmpty()) "" else "; tries: ${tries.joinToString()}"
+            }
+            tries += if (made.startsWith("failed")) made else "in it, but ${elsewhere ?: "not drawn"}; ${dropSlide(displayId)}"
+            logW("film window slides, try ${tries.size}: ${tries.last()}")
+            Thread.sleep(SLIDE_SETTLE_MS * tries.size)
+        }
+        // On its own again, it is kept over the Space itself.
+        leafTask(displayId, pkg)?.let { field(it, "token") }?.let { token ->
+            runCatching {
+                val wct = Class.forName("android.window.WindowContainerTransaction").getConstructor().newInstance()
+                keepInFront(wct, token)
+                method(windowOrganizer, "applyTransaction") { it.parameterTypes.size == 1 }.invoke(windowOrganizer, wct)
+            }
+        }
+        return "failed: ${tries.joinToString()}; the film is ${if (notDrawn(displayId, pkg)) "not drawn" else "drawn"} on its own"
+    }
+
+    /**
+     * What stands between the Space and the film goes behind the Space. DeX opens the film in its Desk and brings the whole
+     * Desk forward for it, with any window left there: a Google sign-in question from an hour before came up over Steady
+     * mode's windows and stayed (Mike, 31 December 2026). Its task stays open, and its notification on the phone.
+     */
+    private fun othersBehind(displayId: Int): String = runCatching {
+        val space = holders[displayId] ?: return ""
+        val film = filmSlide[displayId]?.token ?: return ""
+        val spaceId = rootTaskInfo(space)?.let { taskField(it, "taskId") } ?: return ""
+        val front = rootTaskInfos(displayId).orEmpty().filterNotNull()
+        if (front.none { taskField(it, "taskId") == spaceId }) return ""
+        val over = front.takeWhile { taskField(it, "taskId") != spaceId }
+            .filter { taskField(it, "taskId") != filmSlide[displayId]?.id && taskField(it, "isVisible") as? Boolean != false }
+        if (over.isEmpty()) return ""
+        val wct = Class.forName("android.window.WindowContainerTransaction").getConstructor().newInstance()
+        val reorder = method(wct, "reorder") { it.parameterTypes.size == 2 && it.parameterTypes[1] == Boolean::class.javaPrimitiveType }
+        reorder.invoke(wct, space, true)
+        reorder.invoke(wct, film, true)
+        keepInFront(wct, film)
+        method(windowOrganizer, "applyTransaction") { it.parameterTypes.size == 1 }.invoke(windowOrganizer, wct)
+        filmSlide[displayId]?.leash?.takeIf { it.isValid }?.let { SurfaceControl.Transaction().setLayer(it, FILM_LAYER).apply() }
+        "; root task ${over.joinToString { "${taskField(it, "taskId")}" }} was over the Space and went behind it, z order now ${zOrder(displayId)}".also { logI("film window$it") }
+    }.getOrElse { "; windows over the Space not put behind it: ${describe(it)}".also { why -> logW("film window$why") } }
+
+    /** True only when the film's window is within the display and SurfaceFlinger composes nothing of it, seen twice. */
+    private fun notDrawn(displayId: Int, pkg: String): Boolean {
+        val leaf = leafTask(displayId, pkg) ?: return false
+        val at = BOUNDS_NUMBERS.findAll(boundsOf(leaf).orEmpty()).map { it.value.toInt() }.toList()
+        val width = displaySize(displayId)?.first ?: return false
+        val dx = filmSlide[displayId]?.dx ?: 0f
+        if (at.size == 4 && (at[0] + dx > width - 32 || at[2] + dx < 32)) return false
+        repeat(2) {
+            if (runCatching { SurfaceFlingerLayers.composes(dumpsys("SurfaceFlinger"), pkg) }.getOrNull() != false) return false
+            Thread.sleep(250)
+        }
+        return true
+    }
+
+    /** The film, in its place for Android, is drawn too; else what came of putting that right. Empty when all is well. */
+    private fun mendSlide(displayId: Int, pkg: String): String {
+        val slide = filmSlide[displayId] ?: return ""
+        val elsewhere = layerElsewhere(displayId, pkg)
+        if (elsewhere == null && !notDrawn(displayId, pkg)) return othersBehind(displayId)
+        val dropped = dropSlide(displayId)
+        val again = slideDrawn(displayId, pkg, slide.dx)
+        return "; ${elsewhere ?: "it was not drawn"} ($dropped), " + (if (again.startsWith("failed")) "${com.hayeco.flipspaces.core.spatial.FilmBeside.SLIDE_LOST}: " else "slides again: ") + again
+    }
+
+    private val BOUNDS_NUMBERS = Regex("-?\\d+")
+
+    private fun makeSlide(displayId: Int, pkg: String, dx: Float): String {
+        if (taskApi != TaskApi.CREATE_TASK) return "failed: this Android gives no layer to slide"
+        val leaf = leafTask(displayId, pkg) ?: return "failed: no task of $pkg on display $displayId"
+        val id = taskField(leaf, "taskId") as Int
+        val root = taskById(displayId, id)?.second
+        filmSlide[displayId]?.let { if (root != null && field(root, "token") == it.token) return "ready already" else dropSlide(displayId) }
+        // DeX can take a fresh app back into its Desk after it was placed: it is moved from there just the same.
+        val from = root?.let { " (from root task ${taskField(it, "taskId")})" }.orEmpty()
+        val token = field(leaf, "token") ?: return "failed: its task has no token"
+        val was = boundsOf(leaf)
+        val size = displaySize(displayId) ?: return "failed: display $displayId has no size"
+        val info = method(taskOrganizer, "createTask") { it.parameterTypes.size == 1 }.invoke(taskOrganizer, taskCreationParams(displayId, WINDOWING_MODE_MULTI_WINDOW))
+            ?: return "failed: createTask returned nothing"
+        val task = info.javaClass.getMethod("getTaskInfo").invoke(info) ?: return "failed: the new task has no info"
+        val holder = field(task, "token") ?: return "failed: the new task has no token"
+        val leash = runCatching { info.javaClass.getMethod("getLeash").invoke(info) as? SurfaceControl }.getOrNull()
+        if (leash == null) {
+            deleteRootTask(holder)
+            return "failed: the new task has no layer"
+        }
+        val slide = FilmSlide(holder, taskField(task, "taskId") as? Int, leash, dx)
+        slide.id?.let { created += it }
+        filmSlide[displayId] = slide
+        letItMove(token)
+        val wct = Class.forName("android.window.WindowContainerTransaction").getConstructor().newInstance()
+        // One line short of the display: a root task as large as it would count as covering the Space, which would then stop.
+        method(wct, "setBounds") { it.parameterTypes.size == 2 && it.parameterTypes[1] == android.graphics.Rect::class.java }
+            .invoke(wct, holder, android.graphics.Rect(0, 0, size.first, size.second - 1))
+        method(wct, "reparent") { it.parameterTypes.size == 3 && it.parameterTypes[2] == Boolean::class.javaPrimitiveType }.invoke(wct, token, holder, true)
+        val at = BOUNDS_NUMBERS.findAll(was.orEmpty()).map { it.value.toInt() }.toList()
+        if (root != null && at.size == 4) {
+            method(wct, "setWindowingMode") { it.parameterTypes.size == 2 && it.parameterTypes[1] == Int::class.javaPrimitiveType }.invoke(wct, token, WINDOWING_MODE_MULTI_WINDOW)
+            method(wct, "setBounds") { it.parameterTypes.size == 2 && it.parameterTypes[1] == android.graphics.Rect::class.java }
+                .invoke(wct, token, android.graphics.Rect(at[0], at[1], at[2], at[3]))
+        }
+        method(wct, "reorder") { it.parameterTypes.size == 2 && it.parameterTypes[1] == Boolean::class.javaPrimitiveType }.invoke(wct, holder, true)
+        keepInFront(wct, holder)
+        SurfaceControl.Transaction().setPosition(leash, dx, 0f).setLayer(leash, FILM_LAYER).setVisibility(leash, true).setAlpha(leash, 1f).apply()
+        method(windowOrganizer, "applyTransaction") { it.parameterTypes.size == 1 }.invoke(windowOrganizer, wct)
+        val until = SystemClock.uptimeMillis() + HOLD_WAIT_MS
+        while (childTasks(holder).none { taskField(it, "taskId") == id } && SystemClock.uptimeMillis() < until) Thread.sleep(40)
+        SurfaceControl.Transaction().setLayer(leash, FILM_LAYER).apply()
+        Thread.sleep(200)
+        val now = childTasks(holder).firstOrNull { taskField(it, "taskId") == id }
+        val space = holders[displayId]?.let { rootTaskInfo(it) }
+        val why = when {
+            now == null -> "task $id did not move into it"
+            boundsOf(now) != was -> "task $id is now ${placeOf(now)}, it was at $was"
+            taskField(now, "isVisible") as? Boolean == false -> "task $id is hidden in it"
+            space != null && taskField(space, "isVisible") as? Boolean == false -> "it hides the Space"
+            else -> null
+        }
+        if (why != null) return "failed: $why" + dropSlide(displayId).let { "; $it" }
+        val drawn = runCatching { SurfaceFlingerLayers.rows(dumpsys("SurfaceFlinger"), pkg) }.getOrDefault(emptyList()).joinToString(" / ")
+        return "$pkg's task $id$from at $was slides in root task ${slide.id}; z order ${zOrder(displayId)}; drawn: $drawn".also { logI(it) }
+    }
+
+    /** The film's task out of [makeSlide]'s root task, over the Space on its own again, and that root task gone. */
+    private fun dropSlide(displayId: Int): String {
+        val slide = filmSlide.remove(displayId) ?: return "nothing slides"
+        val left = runCatching {
+            val inside = childTasks(slide.token).mapNotNull { field(it, "token") }
+            if (inside.isNotEmpty()) {
+                val wct = Class.forName("android.window.WindowContainerTransaction").getConstructor().newInstance()
+                inside.forEach { t -> method(wct, "reparent") { it.parameterTypes.size == 3 && it.parameterTypes[2] == Boolean::class.javaPrimitiveType }.invoke(wct, t, null, true) }
+                method(windowOrganizer, "applyTransaction") { it.parameterTypes.size == 1 }.invoke(windowOrganizer, wct)
+                val until = SystemClock.uptimeMillis() + HOLD_WAIT_MS
+                while (childTasks(slide.token).isNotEmpty() && SystemClock.uptimeMillis() < until) Thread.sleep(40)
+            }
+            childTasks(slide.token).size
+        }.getOrDefault(0)
+        // Never deleted with the app still in it: that would end the app.
+        if (left > 0) return "failed: the app is still in root task ${slide.id}, which stays".also { filmSlide[displayId] = slide; logW(it) }
+        val gone = runCatching { deleteRootTask(slide.token) }.getOrDefault(false)
+        if (gone) slide.id?.let { created -= it }
+        runCatching {
+            if (slide.leash.isValid) SurfaceControl.Transaction().reparent(slide.leash, null).apply()
+            slide.leash.release()
+        }
+        return "root task ${slide.id} ${if (gone) "deleted" else "not deleted by Android"}".also { logI("film window no longer slides: $it") }
+    }
+
+    override fun slideFilm(displayId: Int, dx: Float) {
+        guard(Unit) {
+            val slide = filmSlide[displayId] ?: return@guard
+            if (dx.isFinite()) slide.dx = dx
+            val leash = slide.leash
+            if (leash.isValid && dx.isFinite()) SurfaceControl.Transaction().setPosition(leash, dx, 0f).setLayer(leash, FILM_LAYER).apply()
+        }
+    }
+
+    /** Tasks [filmWindow] gave bounds of their own; [fullScreenApp] takes them off again. */
+    private val filmTasks: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+
+    /** [pkg]'s own task on [displayId]: a child of another root task (DeX's Desk) before a root task itself. */
+    private fun leafTask(displayId: Int, pkg: String): Any? {
+        val roots = rootTasks(displayId)
+        for (r in roots) {
+            val children = field(r, "token")?.let { t -> runCatching { childTasks(t) }.getOrDefault(emptyList()) }.orEmpty()
+            children.firstOrNull { taskField(it, "taskId") != taskField(r, "taskId") && startedBy(it, pkg) }?.let { return it }
+            if (children.isEmpty() && startedBy(r, pkg)) return r
+        }
+        return null
+    }
+
+    /** Task [id] on [displayId] as it is now, and the root task it is in when it is not one itself. */
+    private fun taskById(displayId: Int, id: Int): Pair<Any, Any?>? {
+        for (r in rootTasks(displayId)) {
+            if (taskField(r, "taskId") == id) return r to null
+            val children = field(r, "token")?.let { t -> runCatching { childTasks(t) }.getOrDefault(emptyList()) }.orEmpty()
+            children.firstOrNull { taskField(it, "taskId") == id }?.let { return it to r }
+        }
+        return null
+    }
+
+    private fun boundsOf(info: Any): String? =
+        com.hayeco.flipspaces.core.spatial.FilmBeside.boundsIn((field(info, "configuration") as? android.content.res.Configuration)?.toString())
+
+    private fun placeOf(info: Any): String = "${modeName(windowingMode(info))} at ${boundsOf(info) ?: "unknown"}"
+
+    private fun placed(info: Any, want: android.graphics.Rect): Boolean = boundsOf(info) == "${want.left}, ${want.top} - ${want.right}, ${want.bottom}"
+
+    override fun filmWindow(displayId: Int, packageName: String, activityName: String, bounds: IntArray, start: Boolean): String = try {
+        if (start) {
+            val process = ProcessBuilder(PanelDisplays.fullScreenCommand(displayId, packageName, activityName, WINDOWING_MODE_MULTI_WINDOW)).redirectErrorStream(true).start()
+            val output = process.inputStream.bufferedReader().readText()
+            if (!process.waitFor(10, TimeUnit.SECONDS)) {
+                process.destroy()
+                error("am start did not finish in 10 seconds")
+            }
+            ShellLaunch.failureIn(process.exitValue(), output)?.message?.let { error(it) }
+        }
+        // The app's own task, not the root it is in: DeX starts apps inside its Desk, whose task names the app as its top
+        // one, and Mike's Netflix was cut off because only the Desk was moved (30 December 2026).
+        var found: Any? = null
+        val until = SystemClock.uptimeMillis() + if (start) 4_000L else 0L
+        while (true) {
+            found = leafTask(displayId, packageName)
+            if (found != null || SystemClock.uptimeMillis() >= until) break
+            Thread.sleep(40)
+        }
+        val leaf = found ?: error("no task of $packageName on display $displayId (z order ${zOrder(displayId)})")
+        val id = taskField(leaf, "taskId") as Int
+        val want = android.graphics.Rect(bounds[0], bounds[1], bounds[2], bounds[3])
+        // Only looked at again, and already in its place and shown: left alone.
+        if (!start && placed(leaf, want) && taskField(leaf, "isVisible") as? Boolean != false) return "$packageName's task $id is in its place (${placeOf(leaf)})" + mendSlide(displayId, packageName)
+        val before = "${zOrder(displayId)}; the app's task $id ${placeOf(leaf)}"
+        val tries = ArrayList<String>()
+        /** Moves the task there; [inDesk]: left in DeX's Desk as one of its windows, else out of it, over the Space. */
+        fun place(inDesk: Boolean): Boolean {
+            val now = taskById(displayId, id) ?: error("task $id is gone")
+            val (task, root) = now
+            val token = field(task, "token") ?: error("its task has no token")
+            val wct = Class.forName("android.window.WindowContainerTransaction").getConstructor().newInstance()
+            val slide = filmSlide[displayId]?.token?.takeIf { root != null && it == field(root, "token") }
+            if (root != null && !inDesk && slide == null) letItMove(token)
+            if (root != null && !inDesk && slide == null) {
+                method(wct, "reparent") { it.parameterTypes.size == 3 && it.parameterTypes[2] == Boolean::class.javaPrimitiveType }.invoke(wct, token, null, true)
+            }
+            method(wct, "setWindowingMode") { it.parameterTypes.size == 2 && it.parameterTypes[1] == Int::class.javaPrimitiveType }
+                .invoke(wct, token, if (inDesk) DesktopFullscreen.WINDOWING_MODE_FREEFORM else WINDOWING_MODE_MULTI_WINDOW)
+            val reorder = method(wct, "reorder") { it.parameterTypes.size == 2 && it.parameterTypes[1] == Boolean::class.javaPrimitiveType }
+            holders[displayId]?.let { reorder.invoke(wct, it, true) }
+            if (root != null && inDesk) reorder.invoke(wct, field(root, "token") ?: error("the Desk has no token"), true)
+            slide?.let { reorder.invoke(wct, it, true) }
+            if (!inDesk) keepInFront(wct, slide ?: token)
+            reorder.invoke(wct, token, true)
+            method(windowOrganizer, "applyTransaction") { it.parameterTypes.size == 1 }.invoke(windowOrganizer, wct)
+            // Android's own call for a window's size, which tells the desktop shell too: the shell places what is drawn, and
+            // bounds set in the transaction alone could leave the picture where it was.
+            val sized = runCatching {
+                method(taskManager, "resizeTask") { it.parameterTypes.size == 3 && it.parameterTypes[1] == android.graphics.Rect::class.java }.invoke(taskManager, id, want, 0)
+            }.exceptionOrNull()
+            Thread.sleep(150)
+            val at = taskById(displayId, id)?.first
+            if (at == null || !placed(at, want)) {
+                tries += "resizeTask gave ${at?.let(::placeOf) ?: "no task"}" + (sized?.let { " (${describe(it)})" }.orEmpty())
+                val again = Class.forName("android.window.WindowContainerTransaction").getConstructor().newInstance()
+                method(again, "setBounds") { it.parameterTypes.size == 2 && it.parameterTypes[1] == android.graphics.Rect::class.java }.invoke(again, token, want)
+                method(windowOrganizer, "applyTransaction") { it.parameterTypes.size == 1 }.invoke(windowOrganizer, again)
+            }
+            // Looked at more than once: DeX puts a window where it remembers it a moment after it opens.
+            for (wait in FILM_SETTLE_MS) {
+                Thread.sleep(wait)
+                val seen = taskById(displayId, id) ?: error("task $id went as it was placed")
+                if (!placed(seen.first, want)) {
+                    tries += "${if (inDesk) "in the Desk" else "on its own"}: ${placeOf(seen.first)} after $wait ms"
+                    return false
+                }
+            }
+            return true
+        }
+        val ok = place(inDesk = false) || run { dropSlide(displayId); place(inDesk = false) } || place(inDesk = true) || place(inDesk = true)
+        val end = taskById(displayId, id)
+        val root = end?.second?.let { " in root task ${taskField(it, "taskId")} ${placeOf(it)}" }.orEmpty()
+        if (ok) filmTasks += id
+        logI("film window, what is drawn: " + runCatching { SurfaceFlingerLayers.rows(dumpsys("SurfaceFlinger"), packageName) }.getOrDefault(emptyList()).joinToString(" / ").ifEmpty { "no layer of $packageName listed" })
+        ((if (ok) "" else "failed: ") + "$packageName's task $id on display $displayId is ${end?.first?.let(::placeOf) ?: "gone"}$root, wanted ${want.toShortString()}" +
+            (if (tries.isEmpty()) "" else "; tries: ${tries.joinToString()}") + "; it was $before, now ${zOrder(displayId)}" + (if (ok) mendSlide(displayId, packageName) else "")).also { logI(it) }
+    } catch (e: Throwable) {
+        "failed: ${describe(e)}".also { error = it; logW(it) }
+    }
+
     override fun injectTouch(displayId: Int, action: Int, x: Float, y: Float, downTime: Long): String? =
         injectMotion(displayId, action, floatArrayOf(x), floatArrayOf(y), InputDevice.SOURCE_TOUCHSCREEN, 0f, 0f, downTime)
 
@@ -821,6 +1202,13 @@ class PanelHostService : IPanelHost.Stub() {
                 .invoke(wct, token, WINDOWING_MODE_FULLSCREEN)
             method(wct, "setBounds") { it.parameterTypes.size == 2 && it.parameterTypes[1] == android.graphics.Rect::class.java }
                 .invoke(wct, token, android.graphics.Rect())
+            // Out of a film's window: the app's own task keeps that window's bounds when only the Desk round it is changed.
+            leafTask(displayId, packageName)?.takeIf { taskField(it, "taskId") in filmTasks && field(it, "token") != token }?.let { leaf ->
+                field(leaf, "token")?.let { t ->
+                    method(wct, "setWindowingMode") { it.parameterTypes.size == 2 && it.parameterTypes[1] == Int::class.javaPrimitiveType }.invoke(wct, t, WINDOWING_MODE_FULLSCREEN)
+                    method(wct, "setBounds") { it.parameterTypes.size == 2 && it.parameterTypes[1] == android.graphics.Rect::class.java }.invoke(wct, t, android.graphics.Rect())
+                }
+            }
             method(windowOrganizer, "applyTransaction") { it.parameterTypes.size == 1 }.invoke(windowOrganizer, wct)
             Thread.sleep(150)
             val after = rootTasks(displayId).firstOrNull { field(it, "taskId") == field(task, "taskId") }?.let { modeName(windowingMode(it)) } ?: "gone"
@@ -837,7 +1225,11 @@ class PanelHostService : IPanelHost.Stub() {
      */
     override fun closeApp(displayId: Int, packageName: String): String = try {
         // 1.6.43: the app's own root tasks, and its tasks inside another root task (DeX's Desk), never that other root.
-        val ids = rootTasks(displayId).flatMap { r -> appTaskIds(r, packageName) }.distinct()
+        // Nor the root task a film's window slides in, which names the app as its top one: the app's own inside it.
+        val slide = filmSlide[displayId]
+        val ids = rootTasks(displayId).flatMap { r ->
+            if (slide != null && field(r, "token") == slide.token) childTasks(slide.token).mapNotNull { taskField(it, "taskId") as? Int } else appTaskIds(r, packageName)
+        }.distinct()
         if (ids.isEmpty()) {
             "no task of $packageName on display $displayId to close (z order ${zOrder(displayId)})"
         } else {
@@ -879,7 +1271,7 @@ class PanelHostService : IPanelHost.Stub() {
     }
 
     override fun holdSpace(displayId: Int, hold: Boolean, spaceClass: String): String = try {
-        if (hold) hold(displayId, spaceClass) else release(displayId, spaceClass)
+        if (hold) { heldClass = spaceClass; hold(displayId, spaceClass) } else release(displayId, spaceClass)
     } catch (e: Throwable) {
         "failed: ${describe(e)}".also { error = it; logW(it) }
     }
@@ -1372,13 +1764,13 @@ class PanelHostService : IPanelHost.Stub() {
      * display instead of moving it to the phone (0.4.7's unplug hold) and keeps the desktop shell
      * from making its children freeform again.
      */
-    private fun taskCreationParams(displayId: Int): Any {
+    private fun taskCreationParams(displayId: Int, mode: Int = WINDOWING_MODE_FULLSCREEN): Any {
         val props = Class.forName("android.window.TaskPropertiesRequest").getConstructor().newInstance()
         call(props, "setReparentOnDisplayRemoval", false)
         call(props, "setDisallowOverrideWindowingModeForChildren", true)
         val builder = Class.forName("android.window.TaskCreationParams\$Builder").getConstructor().newInstance()
         call(builder, "setDisplayId", displayId)
-        call(builder, "setWindowingMode", WINDOWING_MODE_FULLSCREEN)
+        call(builder, "setWindowingMode", mode)
         call(builder, "setOnTop", true)
         runCatching { call(builder, "setName", "FlipSpaces Space") }
         call(builder, "setTaskPropertiesRequest", props)
@@ -1618,7 +2010,18 @@ class PanelHostService : IPanelHost.Stub() {
         const val INJECT_ASYNC = 0
         const val WINDOWING_MODE_UNDEFINED = 0
         const val WINDOWING_MODE_FULLSCREEN = 1
+
+        /** A task with bounds of its own that DeX gives no title bar. */
+        const val WINDOWING_MODE_MULTI_WINDOW = 6
+
+        /** When a film window just placed is looked at, each after the one before. */
+        private val FILM_SETTLE_MS = longArrayOf(200L, 500L)
         const val HOLD_WAIT_MS = 2_000L
+        /** Between a film window's changes and a look at what is drawn, and how often its slide is tried. */
+        private const val PROMPT_SETTLE_MS = 300L
+        private const val FILM_LAYER = 10_000
+        private const val SLIDE_SETTLE_MS = 400L
+        private const val SLIDE_TRIES = 3
         const val PHONE_DISPLAY = 0
     }
 }

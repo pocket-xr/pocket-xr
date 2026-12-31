@@ -129,6 +129,17 @@ class StereoNotShown {
          */
         const val DROPS = 3
 
+        /** The wide picture not coming up this many times in a row, on a phone that has shown it, counts as not coming up at all. */
+        const val MISSES = 3
+
+        /**
+         * Whether the user's 3D or Steady mode choice is dropped after a give up. Mike's Aura on the Flip 7, 30 December
+         * 2026: 3D, kept there many times, did not come up once, and Pocket XR stayed in 2D at every plug-in after it. So
+         * where it has been kept ([misses] is how often it has failed since, -1 for never kept) a single miss only ends it
+         * for this plug-in.
+         */
+        fun forget(misses: Int): Boolean = misses < 0 || misses + 1 >= MISSES
+
         val NOT_SHOWN: String get() = UiText.get(
             "spatial_3d_not_shown",
             "The glasses' 3D picture does not come up on this phone, so Pocket XR stays in 2D. The 3D button in the launcher tries again",

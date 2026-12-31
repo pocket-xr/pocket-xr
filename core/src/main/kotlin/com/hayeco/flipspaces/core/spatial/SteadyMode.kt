@@ -179,5 +179,16 @@ object SteadyMode {
     fun replugLoop(nowMs: Long, lastPutBackMs: Long?): Boolean =
         lastPutBackMs != null && nowMs - lastPutBackMs in 0 until REPLUG_LOOP_MS
 
+    /**
+     * Glasses that restart at Ultrawide leave USB within this long of it (his 1S was back after about 17 s). Leaving USB
+     * later than this is the user pulling the cable (Mike's Aura, 30 December 2026: re-plugged 39 s after Ultrawide, as
+     * Pocket XR had asked, and told that the glasses restart, with Steady mode forgotten).
+     */
+    const val RESTART_MS = 20_000L
+
+    /** The glasses left USB at [unpluggedMs] by the user's hand, not by restarting at Ultrawide turned on at [lastPutBackMs]. */
+    fun pulled(unpluggedMs: Long, lastPutBackMs: Long?): Boolean =
+        lastPutBackMs == null || unpluggedMs - lastPutBackMs >= RESTART_MS
+
     val NOT_KEPT: String get() = UiText.get("spatial_steady_not_kept", "Steady mode is off: these glasses restart when Ultrawide is turned on and come back without it")
 }

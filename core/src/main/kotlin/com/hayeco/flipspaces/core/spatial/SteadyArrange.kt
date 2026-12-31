@@ -28,6 +28,24 @@ object SteadyArrange {
 
     /** [gap] within the setting's range; a saved value that is not a number is the default. */
     fun clampGap(gap: Float): Float = if (gap.isNaN()) GAP_SHARE else gap.coerceIn(MIN_GAP, MAX_GAP)
+
+    /**
+     * The gap between neighbours in a row at [gapShare], degrees: the same however many windows are open, and between the
+     * last one and a film's window ([FilmBeside]). A share of each cell, it was about 8 degrees between two windows, which
+     * keep a screen's shape in the middle of their wide cells, and 1 or less between more (Mike, 31 December 2026: "when i
+     * added added more apps, the spacing gaps didnt stay gapped the same").
+     */
+    fun gapDeg(gapShare: Float): Float = GAP_DEG * clampGap(gapShare) / GAP_SHARE
+
+    /**
+     * At the setting's default. The Space's own 2 degrees is too little here: the log had two windows 2.0 degrees apart when
+     * they were seen as touching (Mike, 31 December 2026), the focused one's glow taking 0.7 of it. 4 was the gap before a
+     * film's window in the builds where it was seen as one.
+     */
+    const val GAP_DEG = 4f
+
+    /** A wide Screen gap never takes more than this of the row's narrowest cell, so many windows stay usable. */
+    private const val GAP_MOST = 0.35f
     const val ROW_LIMIT = 3
 
     /** The window shape aimed for, width over height. */
@@ -61,8 +79,8 @@ object SteadyArrange {
     }
 
     /**
-     * [layout]'s windows filling a [viewWDeg] by [viewHDeg] canvas centred on [yawDeg], [pitchDeg], with [gapShare] of each
-     * cell left between them ([clampGap]).
+     * [layout]'s windows filling a [viewWDeg] by [viewHDeg] canvas centred on [yawDeg], [pitchDeg], each row's side by side
+     * with the same gap ([gapDeg] of [gapShare]) and centred, and [gapShare] of the height left between rows.
      */
     fun arrange(layout: SpaceLayout, yawDeg: Float, pitchDeg: Float, viewWDeg: Float, viewHDeg: Float, gapShare: Float = GAP_SHARE): SpaceLayout {
         val rows = rows(layout.panels.size, viewWDeg, viewHDeg)
@@ -78,20 +96,21 @@ object SteadyArrange {
             val top = -edge(r, rows.size, tanH)
             val bottom = -edge(r + 1, rows.size, tanH)
             val cellH = (top - bottom) * (1f - gap)
+            val apart = minOf(gapDeg(gap), (edge(1, cols, tanW) - edge(0, cols, tanW)) * GAP_MOST)
+            val row = ArrayList<SpacePanel>(cols)
             for (c in 0 until cols) {
                 val left = edge(c, cols, tanW)
                 val right = edge(c + 1, cols, tanW)
                 var p = layout.panels[next++].copy(
-                    yawDeg = wrapDegrees(yawDeg + (left + right) / 2f),
                     pitchDeg = pitchDeg + (top + bottom) / 2f,
                     distanceM = PanelLimits.DEFAULT_DISTANCE,
-                    widthDeg = (right - left) * (1f - gap),
+                    widthDeg = right - left - apart,
                     heightDeg = cellH,
                     curve = 0f,
                 )
                 // Twice: the buttons' share grows a little as the window shrinks.
                 repeat(2) { p = p.copy(heightDeg = cellH / (1f + WindowControls.aboveShare(p) + WindowControls.belowShare(p))) }
-                // Never wider than a screen's shape: narrower, still centred in its cell.
+                // Never wider than a screen's shape: narrower, with its neighbours closing up.
                 repeat(2) {
                     val shape = PanelDisplaySize.aspect(p)
                     if (shape > WIDEST_SHAPE) p = p.copy(widthDeg = p.widthDeg * WIDEST_SHAPE / shape)
@@ -100,7 +119,12 @@ object SteadyArrange {
                 val above = WindowControls.aboveShare(p)
                 val below = WindowControls.belowShare(p)
                 p = p.copy(pitchDeg = p.pitchDeg - (above - below) * p.heightDeg / 2f)
-                out += p.sizedByUser()
+                row += p
+            }
+            var x = -(row.sumOf { it.widthDeg.toDouble() }.toFloat() + apart * (cols - 1)) / 2f
+            for (p in row) {
+                out += p.copy(yawDeg = wrapDegrees(yawDeg + x + p.widthDeg / 2f)).sizedByUser()
+                x += p.widthDeg + apart
             }
         }
         return layout.copy(panels = out, wrap = null)

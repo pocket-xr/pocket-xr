@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: the trackpad's card for an app that protects its video (FilmBar). Ultrawide is the glasses' own name for it. -->
+<resources>
+    <string name="film_beside">%1$s이(가) 창 옆에 있습니다</string>
+    <string name="film_fills">%1$s이(가) 화면을 채웁니다</string>
+    <string name="film_crosses">커서는 둘 사이를 자동으로 오갑니다.</string>
+    <string name="film_press_beside">창을 사용하려면 창 옆에를 누르세요.</string>
+    <string name="film_mouse_film">마우스가 %1$s을(를) 조작합니다.</string>
+    <string name="film_mouse_windows">마우스가 창을 조작합니다.</string>
+    <string name="film_use_windows">창 조작</string>
+    <string name="film_use_film">영상 조작</string>
+    <string name="film_fill">화면 채우기</string>
+    <string name="film_beside_button">창 옆에</string>
+    <string name="film_close">닫기</string>
+    <string name="film_smaller">작게</string>
+    <string name="film_bigger">크게</string>
+    <string name="film_closer">가까이</string>
+    <string name="film_further">멀리</string>
+    <string name="film_here">여기로</string>
+    <string name="film_cinema">시네마 모드: %1$s\n홈을 누르면 Space로 돌아갑니다.</string>
+    <string name="film_opening">%1$s이(가) 다른 창 옆에 열립니다. 화면이 잠시 어두워집니다.</string>
+    <string name="film_space_back">Space로 돌아갑니다. 화면이 잠시 어두워집니다.</string>
+    <string name="film_prompt_phone">Google에서 로그인을 확인하고 있습니다. 휴대전화 화면에서 확인하세요.</string>
+    <string name="film_steady_stays">%1$s이(가) 켜져 있습니다. Space로 돌아가려면 트랙패드에서 %1$s을(를) 누르세요.</string>
+    <string name="glasses_sound_pause">화면이 바뀌는 동안 소리를 일시정지합니다</string>
+</resources>

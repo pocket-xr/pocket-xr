@@ -34,6 +34,9 @@ class TrackerGeneration {
         true
     }
 
+    /** Whether [generation] is the one running now. */
+    fun isLive(generation: Long): Boolean = synchronized(lock) { running && generation == live }
+
     /** The generation running now, or null when stopped. */
     val current: Long? get() = synchronized(lock) { if (running) live else null }
 }

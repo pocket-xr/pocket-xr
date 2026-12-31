@@ -27,6 +27,11 @@ object SteadyRemember {
         val ultrawide: Int?,
         /** How long the control link has been open, ms. */
         val sinceLinkMs: Long,
+        /**
+         * The glasses' display has been up long enough for a mode change. Mike's Aura, 30 December 2026: Ultrawide sent 2.4 s
+         * after the Space came up took the picture away until a re-plug, as 3D sent that soon had.
+         */
+        val displaySettled: Boolean = true,
     )
 
     /**
@@ -36,7 +41,8 @@ object SteadyRemember {
     const val SETTLE_MS = 3_000L
 
     /** The control link is ready: the Aura's Ultrawide answer is in, others have had [SETTLE_MS]. */
-    fun linkReady(n: Now): Boolean = if (n.readsSettings) n.ultrawide != null else n.sinceLinkMs >= SETTLE_MS
+    fun linkReady(n: Now): Boolean =
+        n.displaySettled && if (n.readsSettings) n.ultrawide != null else n.sinceLinkMs >= SETTLE_MS
 
     /** Turn Steady mode on now, as the user's button would. */
     fun turnOn(n: Now): Boolean =

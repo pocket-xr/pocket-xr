@@ -91,12 +91,14 @@ object AddonInstaller {
             return
         }
         set(AddonSetup.Download.Running(null))
+        sayStep(app)
         Thread({
             val failed = runCatching { fetchAndOpen(app) }.exceptionOrNull()
             if (failed != null) {
                 val reason = (failed as? Failure)?.reason ?: AddonSetup.reason(0)
                 Log.i(TAG, "the add-on download did not work: ${failed.javaClass.simpleName}: ${failed.message}")
                 set(AddonSetup.Download.Failed(reason))
+                sayStep(app)
             }
         }, "addon-download").apply { isDaemon = true }.start()
     }
@@ -160,17 +162,18 @@ object AddonInstaller {
             val intent = Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            app.startActivity(intent)
+            startOnPhone(app, intent)
         }
         opened.onFailure { Log.i(TAG, "the install prompt did not open: ${it.javaClass.simpleName}: ${it.message}") }
         set(if (opened.isSuccess) AddonSetup.Download.Prompted else AddonSetup.Download.Failed(app.getString(R.string.sys_addon_prompt_not_opened)))
+        if (opened.isFailure) sayStep(app)
     }
 
     /** Opens Android's "Install unknown apps" setting for Pocket XR; the install goes on when the user comes back. */
     fun allowInstalls(context: Context) {
         waitingForPermission = true
         val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { context.startActivity(intent) }.onFailure {
+        runCatching { startOnPhone(context, intent) }.onFailure {
             Log.i(TAG, "the install unknown apps setting did not open: ${it.message}")
             waitingForPermission = false
             openReleases(context)
@@ -180,7 +183,7 @@ object AddonInstaller {
     /** The add-on's own setup for notification access; Android's notification access page for an add-on without it. */
     fun openSetup(context: Context) {
         if (AddonLink.openSetup(context, AddonLink.SETUP_NOTES)) return
-        runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        runCatching { startOnPhone(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onFailure { Log.i(TAG, "the notification access page did not open: ${it.message}") }
     }
 
@@ -194,8 +197,21 @@ object AddonInstaller {
             return
         }
         val url = if (selfInstall(context)) AddonSetup.RELEASES_PAGE else AddonLink.PLAY_URL
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        runCatching { startOnPhone(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onFailure { Log.i(TAG, "no browser for $url: ${it.message}") }
+    }
+
+    /**
+     * Unreleased (Mike's Flip 7 + Aura, 29 December 2026: Install add-on "doesnt install the addon"; his log: Android's
+     * page opened on the glasses, over the film, where nothing could click it): with an app in front on the glasses,
+     * Android opens a new screen beside it there. These screens are for the finger, so they open on the phone's own.
+     */
+    fun startOnPhone(context: Context, intent: Intent) =
+        context.startActivity(intent, android.app.ActivityOptions.makeBasic().setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY).toBundle())
+
+    /** Unreleased: what the download does, said on the phone where no add-on step is on show (the trackpad's card, the notification). */
+    private fun sayStep(app: Context) {
+        main.post { if (listeners.isEmpty()) android.widget.Toast.makeText(app, step(app).line, android.widget.Toast.LENGTH_LONG).show() }
     }
 
     private fun set(d: AddonSetup.Download) {

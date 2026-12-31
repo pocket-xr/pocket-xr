@@ -666,6 +666,44 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         outsideTravel = if (wasOutside) Pair(outsideTravel.first + dYaw, outsideTravel.second + dPitch) else Pair(0f, 0f)
     }
 
+    /** The display pixel the main ray is at from [head] (as [displayPixelOf]); null when it is behind the view. */
+    fun displayPixel(head: Quat): Point? = displayPixel(head, ray(main, head))
+
+    /** The display pixel [along] is at from [head]. */
+    fun displayPixel(head: Quat, along: Ray): Point? {
+        val (sx, sy) = frustum.pixelOf(head.conjugate().rotate(along.dir)) ?: return null
+        val (x, y) = viewport?.toInput(sx, sy) ?: (sx to sy)
+        return Point(x, y)
+    }
+
+    /**
+     * The main ray put on display pixel [at]: the cursor comes over from an app's window beside the Space's
+     * ([FilmCrossing]). Spatial Mouse aims on from there. Not while something is held.
+     */
+    fun placeAt(at: Point, head: Quat) {
+        if (main.grab != null) return
+        val (sx, sy) = viewport?.toSurface(at.x, at.y) ?: (at.x to at.y)
+        val to = Angles.of(frustum.rayThrough(sx, sy))
+        main.worldAim = null
+        main.worldOrigin = null
+        main.headOrigin = null
+        main.offsetYaw = to.yawDeg
+        main.offsetPitch = to.pitchDeg
+        clampOffset(main)
+        mouseRef = null
+        mouseRefFromPointer = true
+        laserPinnedSinceMs = Long.MIN_VALUE
+        outsideTravel = Pair(0f, 0f)
+        anchorIfFixed(head)
+        inputs++
+    }
+
+    /** The room's direction through display pixel [at], from [head]. */
+    fun directionOf(at: Point, head: Quat): Vec3 {
+        val (sx, sy) = viewport?.toSurface(at.x, at.y) ?: (at.x to at.y)
+        return head.rotate(frustum.rayThrough(sx, sy))
+    }
+
     /** Recentres the main ray on the head's forward. */
     fun centre() {
         main.worldAim = null

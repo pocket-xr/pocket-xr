@@ -134,6 +134,48 @@ class GlassesDisplayCommands(private val io: Io) {
         rpc({ ControlWire.spaceMode(it, GlassesControl.SPACE_FOLLOW) }, "space mode follow (10284 = 1), hover left over from before")
     }
 
+    /** Cinema mode ([CinemaHold]): the glasses' own anchor, for an app full screen on their display. */
+    fun cinemaAnchor() {
+        rpc({ ControlWire.spaceMode(it, GlassesControl.SPACE_HOVER) }, "space mode hover (10284 = 0), the glasses' own anchor for a full screen app")
+    }
+
+    /**
+     * Cinema mode: the glasses' screen size for the mode they are in. Taken as set once they answer: a read sent with it
+     * could answer first, with the old size, and the next press then changed nothing (Mike's Aura, 29 December 2026).
+     */
+    fun cinemaSize(size: Float) {
+        sizeAsked = size
+        rpc({ ControlWire.screenSizeSet(it, size) }, "screen size %.2f (10398), for a full screen app".format(java.util.Locale.ROOT, size))
+    }
+    private var sizeAsked: Float? = null
+
+    /** Cinema mode: the distance last asked for and taken, or last read during a film, metres; null before. */
+    @Volatile var cinemaDepth: Float? = null
+        private set
+    @Volatile var depthRangeMin: Float? = null
+        private set
+    @Volatile var depthRangeMax: Float? = null
+        private set
+    private var depthAsked: Float? = null
+
+    /** Cinema mode: the distance's range and value read as the glasses' anchor holds an app, so the first press starts from it. */
+    fun cinemaDepthRead() {
+        cinemaDepth = null
+        rpc({ ControlWire.settingGet(it, GlassesControl.DEPTH_RANGE) }, "screen distance range read (10399)")
+        rpc(ControlWire::depthGet, "screen distance read (10400)")
+    }
+
+    /** Cinema mode: the glasses' own screen distance, taken as set once they answer, as the size is ([cinemaSize]). */
+    fun cinemaDistance(metres: Float) {
+        depthAsked = metres
+        rpc({ ControlWire.depthSet(it, metres) }, "screen distance %.1f m (10401), for a full screen app".format(java.util.Locale.ROOT, metres))
+    }
+
+    private var recenterRefused = false
+
+    /** Whether the glasses refused the last recenter (10279); once. */
+    fun takeRecenterRefused(): Boolean = recenterRefused.also { recenterRefused = false }
+
     /** The glasses' menu settings as answered on this link, null before. Ultrawide and Spatial Anchor are 0 off, 1 on. */
     @Volatile var ultrawide: Int? = null
         private set
@@ -478,17 +520,39 @@ class GlassesDisplayCommands(private val io: Io) {
                 spaceMode = (m.value ?: 0L).toInt()
                 if (spaceMode == GlassesControl.SPACE_FOLLOW) followTries = 0
             }
-            GlassesControl.ULTRAWIDE_SET, GlassesControl.SPATIAL_ANCHOR_SET, GlassesControl.SCREEN_SIZE_SET ->
+            GlassesControl.RECENTER -> recenterRefused = m.result != null && m.result != 0L
+            GlassesControl.ULTRAWIDE_SET, GlassesControl.SPATIAL_ANCHOR_SET, GlassesControl.SCREEN_SIZE_SET -> {
+                if (m.type == GlassesControl.SCREEN_SIZE_SET) {
+                    sizeAsked?.takeIf { m.result == 0L }?.let { screenSize = it }
+                    sizeAsked = null
+                }
                 if (m.result != 0L) io.log("display control: the glasses did not take $what (result ${m.result})")
+            }
             GlassesControl.EDID_GET -> if (m.result == 0L) edid = m.value?.toInt()
             GlassesControl.EC_COUNT -> if (m.result == 0L) m.value?.toInt()?.takeIf { it in 2..16 }?.let { ecCount = it }
             GlassesControl.EC_GET -> if (m.result == 0L) m.value?.toInt()?.takeIf { it in 0..15 }?.let { ecLevel = it }
+            GlassesControl.DEPTH_RANGE -> {
+                io.log("display control: screen distance range reply (result ${m.result}): ${m.fieldsText ?: "none"}")
+                val low = m.valueFloat?.takeIf { it.isFinite() && it in DEPTH_MIN_M..DEPTH_MAX_M }
+                val high = m.field3Float?.takeIf { it.isFinite() && it in DEPTH_MIN_M..DEPTH_MAX_M }
+                if (m.result == 0L && low != null && high != null && low < high) {
+                    depthRangeMin = low
+                    depthRangeMax = high
+                }
+            }
+            GlassesControl.DEPTH_SET -> {
+                val asked = depthAsked
+                depthAsked = null
+                if (m.result == 0L && asked != null) cinemaDepth = asked
+                io.log("display control: screen distance ${asked ?: "?"} m: " + if (m.result == 0L) "taken" else "not taken (result ${m.result})")
+            }
             GlassesControl.DEPTH_GET -> if (m.result == 0L) {
                 // 0.5.37 (vc57: 1.00 m then 10.00 m, the glasses' range ends): every field logged, and a value is used only
                 // once the same one has come back twice in a row.
                 io.log("display control: 3D screen distance reply fields: ${m.fieldsText ?: "none"}")
                 val d = m.valueFloat ?: m.value?.toFloat()
                 if (d != null && d.isFinite() && d in DEPTH_MIN_M..DEPTH_MAX_M) {
+                    if (cinemaDepth == null) cinemaDepth = d
                     val same = lastDepthRead?.let { kotlin.math.abs(it - d) <= 0.01f } == true
                     lastDepthRead = d
                     if (same && (depthM == null || kotlin.math.abs(depthM!! - d) > 0.01f)) {

@@ -630,6 +630,14 @@
     <string name="hands_got_it">Got it</string>
     <string name="hands_allow_mic">Allow microphone</string>
     <string name="hands_with_glasses">Hands with the glasses</string>
+    <string name="hands_which_camera">Camera for hands</string>
+    <string name="hands_which_camera_note">Your glasses have a camera on each side as well as the normal one. A side camera may see your hands better in some places. New, and tried on one pair of glasses so far. Touch with your finger stays off with a side camera. Its pictures are used on this phone to find your hands and are never saved or sent.</string>
+    <string name="hands_camera_normal">Normal camera</string>
+    <string name="hands_camera_left">Left side camera</string>
+    <string name="hands_camera_right">Right side camera</string>
+    <string name="hands_camera_replug">Unplug your glasses and plug them in again to use the side camera.</string>
+    <string name="hands_side_waiting">Waiting for head tracking. The side camera starts with it, so open the Space.</string>
+    <string name="hands_side_refused">The side camera did not start, so hands use the normal one. Unplug your glasses and plug them in again to try once more.</string>
     <string name="hands_finger_touch">Touch with your finger</string>
     <string name="hands_finger_touch_note">Point with your index finger and a dot shows where it aims. Push your hand forward a little to touch, move it to scroll or drag, and pull back to let go. Pinching still works with the other fingers open. New and not yet tried with glasses. The phone sees your hand with one camera and no depth, so the touch is a push, not contact with the window as on Android XR.</string>
     <string name="hands_start_with_glasses">Start hands with the glasses</string>
@@ -659,6 +667,8 @@
     <string name="hands_camera_explain">Reads the standard UVC camera in the glasses over USB (no XREAL software) and finds your hand with Google\'s MediaPipe Hand Landmarker, all on the phone.</string>
     <!-- %1$s: the USB camera's name and id, or "not found" -->
     <string name="hands_usb_camera">USB camera: %1$s</string>
+    <!-- %1$s: "Left side camera" or "Right side camera" -->
+    <string name="hands_camera_in_use">Camera: %1$s</string>
     <string name="hands_not_found">not found</string>
     <string name="hands_allow_camera">Allow camera</string>
     <string name="hands_allow_usb">Allow USB access</string>

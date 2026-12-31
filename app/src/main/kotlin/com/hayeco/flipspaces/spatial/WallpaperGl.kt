@@ -1,11 +1,15 @@
 package com.hayeco.flipspaces.spatial
 
+import android.app.ActivityManager
+import android.content.Context
 import android.opengl.GLES30
 import android.opengl.GLUtils
 import com.hayeco.flipspaces.core.spatial.Mat4
 import com.hayeco.flipspaces.core.spatial.Vec3
 import com.hayeco.flipspaces.core.spatial.Wallpaper
 import com.hayeco.flipspaces.core.spatial.WallpaperLoad
+import com.hayeco.flipspaces.core.spatial.WallpaperProgress
+import com.hayeco.flipspaces.core.spatial.WallpaperShelf
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -29,7 +33,7 @@ import java.nio.ByteOrder
  * GL thread only. [WallpaperLoader] reads or decodes off it; [prepare] uploads what it made on the next frame and does the
  * frame's baking, before the frame waits for its late pose; [draw] only draws.
  */
-class WallpaperGl {
+class WallpaperGl(private val context: Context) {
     private var sky = 0
     private var texture = 0
 
@@ -64,6 +68,22 @@ class WallpaperGl {
     /** Unreleased: the scene's picture made beforehand ([WallpaperLoader.Sources.first]), shown while this phone makes its own. */
     private var firstTex = 0
     private var firstShown = false
+
+    /**
+     * Unreleased (C. R.'s Galaxy S20: a finished scene "starts over" when they switch back): what a finished scene has on the
+     * GPU, moved here from the fields above when another is shown and back when it is picked again ([WallpaperShelf]).
+     */
+    private class Finished(
+        val programs: IntArray, val textures: IntArray, val fbo: Int, val living: Wallpaper.LivingLayer?, val load: WallpaperLoad,
+        val uniforms: IntArray, val still: Boolean, val stillFailed: Boolean, val wantStill: Boolean,
+    )
+
+    private val shelf by lazy { WallpaperShelf<Wallpaper.Scene, Finished>(WallpaperShelf.budgetFor(memory().totalMem), ::free) }
+
+    private fun memory() = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
+
+    /** The furthest [makingPercent] has said for this scene, so it never goes back when the scene turns out too heavy to move. */
+    private var saidPercent = 0
 
     /** Which scene a GPU result is of (a note holds it), so a result late from the last scene is not taken for this one's. */
     private var epoch = 0
@@ -122,6 +142,18 @@ class WallpaperGl {
         firstTex = 0
         firstShown = false
         shown = null
+        shelf.forget()
+    }
+
+    /** How far this phone has got with a scene that isn't ready yet, or null: nothing is being made, or it only just began. */
+    fun makingPercent(nowMs: Long): Int? {
+        val clock = living ?: return null
+        if (shownMs != 0L || liveProg == 0 || nowMs - bakeStartMs < WallpaperProgress.QUIET_MS) return null
+        val pictures = if (wantStill) 1 else 2
+        val made = if (clock.ready) 1.0 else clock.rowsMade.toDouble() / (pictures * Wallpaper.Live.LIVING_H)
+        val now = WallpaperProgress.percent(bakedRows.toDouble() / Wallpaper.Live.SKY_H, made, stillRows.toDouble() / Wallpaper.Live.SKY_H, wantStill && !stillFailed)
+        saidPercent = maxOf(saidPercent, now)
+        return saidPercent
     }
 
     /**
@@ -151,6 +183,7 @@ class WallpaperGl {
     private fun step(moving: Boolean, refreshMs: Double, onBand: () -> Unit) {
         val loaded = WallpaperLoader.loaded
         if (loaded !== shown) upload(loaded)
+        shelf.expire(android.os.SystemClock.uptimeMillis())
         val l = shown as? WallpaperLoader.Loaded.Painted ?: return
         val clock = living ?: return
         if (liveProg == 0) return
@@ -370,14 +403,18 @@ class WallpaperGl {
         }
         if (texture != 0) GlKit.deleteTexture(texture)
         texture = 0
-        freeLive()
+        // Taken before the last scene is put away, which may need its room.
+        val before = if (!again && l is WallpaperLoader.Loaded.Painted) shelf.take(l.scene) else null
+        if (again || !putAway()) freeLive()
         shown = l
+        // Your picture takes more graphics memory than any scene: nothing is kept beside it.
+        if (l is WallpaperLoader.Loaded.Picture) shelf.clear()
         if (l == null || l is WallpaperLoader.Loaded.None) {
             line = l?.line
             return
         }
         if (l is WallpaperLoader.Loaded.Painted) {
-            line = makeLive(l)
+            line = before?.let { bringBack(l, it) } ?: makeLive(l)
             return
         }
         val ids = IntArray(1)
@@ -586,6 +623,90 @@ class WallpaperGl {
         return id
     }
 
+    /**
+     * The finished scene shown now put on the [shelf], its fields left empty for the next one. False if it isn't finished or
+     * the phone is short of memory, and then it is still here to free. Its still picture, once shown, is all it needs.
+     */
+    private fun putAway(): Boolean {
+        val l = shown as? WallpaperLoader.Loaded.Painted ?: return false
+        // Between moving and still (its still picture half made) both sets are there: made again, that is rare and short.
+        if (shownMs == 0L || !stillShown && (liveProg == 0 || stillTex != 0)) return false
+        if (memory().lowMemory) {
+            shelf.clear()
+            return false
+        }
+        freeFirst()
+        val f = Finished(
+            intArrayOf(liveProg, bakeSkyProg, livingProg, stillProg, bakeStillProg), intArrayOf(skyTex, ridgeTex, livingTex, stillTex), bakeFbo, living, load,
+            intArrayOf(lUinvTop, lUinvBottom, lUrowBlend, lUgain, lUtime, lUlive, lUeye, bakeUtime, bakedRows), stillShown, stillFailed, wantStill,
+        )
+        val bytes = if (stillShown) WallpaperShelf.stillBytes else WallpaperShelf.movingBytes(l.scene.livingS > 0)
+        liveProg = 0
+        bakeSkyProg = 0
+        livingProg = 0
+        stillProg = 0
+        bakeStillProg = 0
+        skyTex = 0
+        ridgeTex = 0
+        livingTex = 0
+        stillTex = 0
+        bakeFbo = 0
+        living = null
+        stillShown = false
+        // Nothing of it is in the fields now; the rest is set as for any new scene.
+        freeLive()
+        val kept = shelf.put(l.scene, f, bytes, android.os.SystemClock.uptimeMillis())
+        com.hayeco.flipspaces.Log.i("FlipSpaces/Space", "wallpaper: ${l.scene.key} ${if (kept) "kept for switching back" else "not kept, too large for this phone"}; ${shelf.size} kept, ${shelf.bytes shr 20} MB")
+        return true
+    }
+
+    /** [l]'s scene as it was put away ([putAway]), [f], shown at once; its line for the log, or null if it has to be made. */
+    private fun bringBack(l: WallpaperLoader.Loaded.Painted, f: Finished): String? {
+        // Motion was switched off and on for it since: it is made again, to try once more.
+        if (f.wantStill && l.scene !in WallpaperLoader.held.value) {
+            free(f)
+            return null
+        }
+        liveProg = f.programs[0]
+        bakeSkyProg = f.programs[1]
+        livingProg = f.programs[2]
+        stillProg = f.programs[3]
+        bakeStillProg = f.programs[4]
+        skyTex = f.textures[0]
+        ridgeTex = f.textures[1]
+        livingTex = f.textures[2]
+        stillTex = f.textures[3]
+        bakeFbo = f.fbo
+        living = f.living
+        load = f.load
+        lUinvTop = f.uniforms[0]
+        lUinvBottom = f.uniforms[1]
+        lUrowBlend = f.uniforms[2]
+        lUgain = f.uniforms[3]
+        lUtime = f.uniforms[4]
+        lUlive = f.uniforms[5]
+        lUeye = f.uniforms[6]
+        bakeUtime = f.uniforms[7]
+        bakedRows = f.uniforms[8]
+        stillShown = f.still
+        stillFailed = f.stillFailed
+        wantStill = f.wantStill
+        // GPU times still on their way are the last scene's.
+        epoch = epoch % EPOCHS + 1
+        steppedMs = android.os.SystemClock.uptimeMillis()
+        shownMs = steppedMs
+        // As with a first picture: nothing goes dark in between.
+        firstShown = true
+        return "${l.line}; made before and kept, shown at once${if (f.still) " as its still picture" else ""}"
+    }
+
+    private fun free(f: Finished) {
+        for (p in f.programs) if (p != 0) GLES30.glDeleteProgram(p)
+        val t = f.textures.filter { it != 0 }.toIntArray()
+        if (t.isNotEmpty()) GLES30.glDeleteTextures(t.size, t, 0)
+        if (f.fbo != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(f.fbo), 0)
+    }
+
     /** The scene gone, moving or still (the noise texture stays for the next one). */
     private fun freeLive() {
         freeMoving()
@@ -595,6 +716,8 @@ class WallpaperGl {
         shownMs = 0L
         wantStill = false
         stillFailed = false
+        stillRows = 0
+        saidPercent = 0
     }
 
     private fun freeStill() {

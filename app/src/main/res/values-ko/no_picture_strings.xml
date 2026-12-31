@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: XREAL glasses on USB with no picture on them (GlassesNoPicture). -->
+<resources>
+    <string name="glasses_no_picture_title">글래스에 화면이 나오지 않습니다</string>
+    <string name="glasses_no_picture_toast">글래스에 화면이 나오지 않습니다. 케이블을 뽑고 5초 기다린 다음 다시 연결하세요.</string>
+    <string name="glasses_no_picture_text">케이블을 뽑고 5초 기다린 다음 다시 연결하세요. 계속 발생하면 휴대전화를 다시 시작하세요. 일부 휴대전화는 USB-C로 화면을 보낼 수 없습니다.</string>
+</resources>

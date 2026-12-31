@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: XREAL glasses on USB with no picture on them (GlassesNoPicture). -->
+<resources>
+    <string name="glasses_no_picture_title">Kein Bild auf der Brille</string>
+    <string name="glasses_no_picture_toast">Kein Bild auf der Brille. Zieh sie ab, warte 5 Sekunden und steck sie wieder an.</string>
+    <string name="glasses_no_picture_text">Zieh sie ab, warte 5 Sekunden und steck sie wieder an. Wenn das öfter passiert, starte das Handy neu. Manche Handys können über USB-C kein Bild ausgeben.</string>
+</resources>

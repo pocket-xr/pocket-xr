@@ -29,4 +29,5 @@
     <string name="wallpaper_motion">Движение</string>
     <string name="wallpaper_motion_help">Сияние, звёзды, облака и пыль медленно движутся. Если выключено, сцена неподвижна.</string>
     <string name="wallpaper_motion_held">Эта сцена слишком тяжела для вашего телефона. Она неподвижна, чтобы окна двигались плавно. Выключите и снова включите движение, чтобы попробовать ещё раз.</string>
+    <string name="space_wallpaper_making">Обои дорисовываются: %1$d %%</string>
 </resources>

@@ -166,11 +166,12 @@ class PointerSetupCardView(context: Context, private val cover: () -> Boolean) :
     private fun pressSetUp() {
         val now = shown ?: return
         Log.i(TAG, "${if (now.install) "Install add-on" else "Set up"} pressed on the trackpad's pointer card (${now.kind})")
-        PointerSetupNeed.protectedDone("${if (now.install) "Install add-on" else "Set up"} pressed")
+        // Unreleased: the card stays through the install, then offers Set up; it went at the press, with nothing after it.
+        if (!now.install) PointerSetupNeed.protectedDone("Set up pressed")
         if (now.install) {
             AddonInstaller.install(context)
         } else {
-            runCatching { context.startActivity(AccessibilityPrompt.settingsIntent(context)) }
+            runCatching { AddonInstaller.startOnPhone(context, AccessibilityPrompt.settingsIntent(context)) }
                 .onFailure { Log.w(TAG, "the pointer's setup did not open: ${it.javaClass.simpleName}: ${it.message}") }
         }
         refresh()
@@ -178,7 +179,7 @@ class PointerSetupCardView(context: Context, private val cover: () -> Boolean) :
 
     private fun pressAppInfo() {
         Log.i(TAG, "App info pressed on the trackpad's pointer card, for Allow restricted settings")
-        runCatching { context.startActivity(PointerSetupNeed.appInfoIntent()) }
+        runCatching { AddonInstaller.startOnPhone(context, PointerSetupNeed.appInfoIntent()) }
             .onFailure { Log.w(TAG, "App info did not open: ${it.javaClass.simpleName}: ${it.message}") }
     }
 

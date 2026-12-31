@@ -104,4 +104,12 @@ class StereoNotShownJosh0164Test {
         assertEquals(StereoNotShown.Verdict.NONE, w.displayUp(30_000, sbs = false))
         assertEquals(StereoNotShown.Verdict.NONE, w.tick(60_000, linkOpen = true))
     }
+
+    /** Mike's Aura, 30 December 2026: one miss on a phone that shows 3D does not turn it off for good. */
+    @Test fun oneMissOnAPhoneThatHasShownItKeepsTheChoice() {
+        org.junit.Assert.assertTrue("never kept", StereoNotShown.forget(-1))
+        org.junit.Assert.assertFalse(StereoNotShown.forget(0))
+        org.junit.Assert.assertFalse(StereoNotShown.forget(1))
+        org.junit.Assert.assertTrue("three in a row", StereoNotShown.forget(2))
+    }
 }

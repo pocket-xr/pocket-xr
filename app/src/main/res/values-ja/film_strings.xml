@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: the trackpad's card for an app that protects its video (FilmBar). Ultrawide is the glasses' own name for it. -->
+<resources>
+    <string name="film_beside">%1$s はウィンドウの横にあります</string>
+    <string name="film_fills">%1$s が画面いっぱいに表示されています</string>
+    <string name="film_crosses">カーソルは自動で行き来します。</string>
+    <string name="film_press_beside">ウィンドウを使うには「横に並べる」を押してください。</string>
+    <string name="film_mouse_film">マウスは %1$s を操作します。</string>
+    <string name="film_mouse_windows">マウスはウィンドウを操作します。</string>
+    <string name="film_use_windows">ウィンドウを操作</string>
+    <string name="film_use_film">動画を操作</string>
+    <string name="film_fill">画面いっぱい</string>
+    <string name="film_beside_button">横に並べる</string>
+    <string name="film_close">閉じる</string>
+    <string name="film_smaller">小さく</string>
+    <string name="film_bigger">大きく</string>
+    <string name="film_closer">近く</string>
+    <string name="film_further">遠く</string>
+    <string name="film_here">ここへ移動</string>
+    <string name="film_cinema">シネマモード: %1$s\nホームを押すと Space に戻ります。</string>
+    <string name="film_opening">%1$sをウィンドウの横に開きます。画面が一瞬暗くなります。</string>
+    <string name="film_space_back">Spaceに戻ります。画面が一瞬暗くなります。</string>
+    <string name="film_prompt_phone">Google からログインの確認が届いています。スマホの画面で確認してください。</string>
+    <string name="film_steady_stays">%1$sはオンのままです。Spaceに戻るには、トラックパッドの%1$sを押してください。</string>
+    <string name="glasses_sound_pause">表示の切り替え中は音声を一時停止します</string>
+</resources>

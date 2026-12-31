@@ -27,4 +27,10 @@ class SteadyReplugTest {
         assertEquals(true, SteadyMode.replugLoop(225_000L, 100_000L))
         assertEquals(false, SteadyMode.replugLoop(100_000L + SteadyMode.REPLUG_LOOP_MS, 100_000L))
     }
+
+    @Test fun aPulledCableIsNotARestart() {
+        assertEquals(true, SteadyMode.pulled(100_000L, null))
+        assertEquals(true, SteadyMode.pulled(139_000L, 100_000L))
+        assertEquals(false, SteadyMode.pulled(105_000L, 100_000L))
+    }
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased: the trackpad's card for an app that protects its video (FilmBar). Ultrawide is the glasses' own name for it. -->
+<resources>
+    <string name="film_beside">%1$s 在你的視窗旁邊</string>
+    <string name="film_fills">%1$s 填滿視野</string>
+    <string name="film_crosses">游標會自動在兩者之間移動。</string>
+    <string name="film_press_beside">按「視窗旁邊」即可使用你的視窗。</string>
+    <string name="film_mouse_film">滑鼠正在控制 %1$s。</string>
+    <string name="film_mouse_windows">滑鼠正在控制你的視窗。</string>
+    <string name="film_use_windows">控制視窗</string>
+    <string name="film_use_film">控制影片</string>
+    <string name="film_fill">填滿</string>
+    <string name="film_beside_button">視窗旁邊</string>
+    <string name="film_close">關閉</string>
+    <string name="film_smaller">縮小</string>
+    <string name="film_bigger">放大</string>
+    <string name="film_closer">拉近</string>
+    <string name="film_further">推遠</string>
+    <string name="film_here">移到這裡</string>
+    <string name="film_cinema">劇院模式：%1$s\n按主畫面鍵返回你的 Space。</string>
+    <string name="film_opening">%1$s 將在你的視窗旁開啟。畫面會短暫變黑。</string>
+    <string name="film_space_back">正在返回你的 Space。畫面會短暫變黑。</string>
+    <string name="film_prompt_phone">Google 正在詢問一次登入。請在手機上查看。</string>
+    <string name="film_steady_stays">%1$s仍在開啟狀態。在觸控板上按%1$s即可返回你的 Space。</string>
+    <string name="glasses_sound_pause">切換檢視時會暫停聲音</string>
+</resources>

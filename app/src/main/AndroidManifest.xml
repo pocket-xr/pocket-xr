@@ -325,7 +325,7 @@
             android:launchMode="singleTask"
             android:excludeFromRecents="true"
             android:resizeableActivity="true"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode|fontScale|fontWeightAdjustment"
             android:theme="@android:style/Theme.Black.NoTitleBar" />
         <!-- PC screens, first proof: a PC's screen streamed from Sunshine or Apollo, opened on a Space panel like an app
              (exported for the panel host only: see SpaceActivity's permission). Its own process: moonlight-common-c holds one connection per
@@ -341,7 +341,7 @@
             android:taskAffinity="com.hayeco.flipspaces.pcscreen"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode|fontScale|fontWeightAdjustment"
             android:theme="@android:style/Theme.Black.NoTitleBar" />
         <!-- PC screens: takes the Space's surface for the stream into the PC screen's process (pcscreen.PcScreenLink). -->
         <service

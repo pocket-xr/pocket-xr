@@ -220,6 +220,7 @@ open class TrackpadActivity : Activity(), PadHost {
         com.hayeco.flipspaces.pcvr.PcVrSession.changed += pcVrChanged
         // Unreleased (Crr66: Netflix full screen on the glasses, the phone showed only the trackpad): the pointer's Set up
         // card at the top, under PC VR's card.
+        addContentView(filmBar, android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP))
         addContentView(pointerCard, android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP))
         pcVrCard.bringToFront()
         com.hayeco.flipspaces.pointer.PointerSetupNeed.listeners += pointerNeedChanged
@@ -496,6 +497,8 @@ open class TrackpadActivity : Activity(), PadHost {
         super.onResume()
         resumed = true
         com.hayeco.flipspaces.pointer.PointerSetupNeed.trackpadInFront = true
+        // Unreleased: back from Android's "Install unknown apps" page, the add-on's install goes on here too.
+        com.hayeco.flipspaces.platform.AddonInstaller.resumed(this)
         // 0.5.67: the cover and the open phone share one pad choice; a change made on the other screen is taken up here.
         val saved = prefs.settings.mode.let { if (it == PadMode.SPATIAL_MOUSE && rotation == null) PadMode.VERTICAL else it }
         if (saved != settings.mode) {
@@ -701,6 +704,9 @@ open class TrackpadActivity : Activity(), PadHost {
     private val pointerCard by lazy { com.hayeco.flipspaces.pointer.PointerSetupCardView(this) { cover } }
     private val pointerNeedChanged: () -> Unit = { main.post { if (!isDestroyed) pointerCard.refresh() } }
     private var pointerCardCheckedMs = 0L
+
+    /** Cinema mode: the full screen app's size and place ([FilmBar]). */
+    private val filmBar by lazy { FilmBar(this) }
 
     // While PC VR is on the glasses its card takes every touch, so nothing moves the Space's pointer underneath.
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean =
@@ -968,6 +974,13 @@ open class TrackpadActivity : Activity(), PadHost {
                 shownHold = hold
                 screen.refreshCover()
             }
+            // Unreleased (Mike, 30 December 2026: "it says im in steady mode even though im in space mode"): the Steady keys
+            // were lit once and kept that when Steady mode ended or came on by itself.
+            val steadyNow = steadyOn()
+            if (steadyNow != shownSteady) {
+                shownSteady = steadyNow
+                screen.refreshCover()
+            }
             // Unreleased (John Davis): the open Menu follows the focused window.
             screen.refreshDrawerForFocus()
             // Unreleased (6DoF): Space locked comes and goes with a live 6DoF source, so the open Menu shows it then,
@@ -993,6 +1006,7 @@ open class TrackpadActivity : Activity(), PadHost {
             if (now - pointerCardCheckedMs >= 1_000L) {
                 pointerCardCheckedMs = now
                 pointerCard.refresh()
+                filmBar.refresh(covered = pointerCard.shown != null)
             }
             checkGlassesSetup(now)
             // Unreleased (a tester's logs): the helper stopped with the trackpad open and could not be started again: offered here too.
@@ -1514,6 +1528,9 @@ open class TrackpadActivity : Activity(), PadHost {
     /** Unreleased: whether the open Menu was built with a live 6DoF source (Space locked offered). */
     private var shownSixDof = com.hayeco.flipspaces.core.spatial.SixDof.live
 
+    /** Steady mode as its keys last showed it. */
+    private var shownSteady = false
+
     override fun followChosen(mode: FollowMode) {
         if (!mode.available) {
             screen.showToast(getString(R.string.pad_needs_6dof, mode.label))
@@ -1616,7 +1633,7 @@ open class TrackpadActivity : Activity(), PadHost {
     override fun glassesConnected(): Boolean = glassesSeen != null && !androidXr
 
     override fun spacePrompt(): com.hayeco.flipspaces.core.pointer.SpacePrompt =
-        com.hayeco.flipspaces.core.pointer.SpacePrompt.of(cover, SpaceSession.active, glassesSeen != null, androidXr, phoneLocked())
+        com.hayeco.flipspaces.core.pointer.SpacePrompt.of(cover, SpaceSession.active || SpaceSession.protectedOver != null, glassesSeen != null, androidXr, phoneLocked())
 
     /** The line for something that needs the Space: to plug the glasses in first when they are not, else to open it. */
     private fun spaceFirstLine(): String =
