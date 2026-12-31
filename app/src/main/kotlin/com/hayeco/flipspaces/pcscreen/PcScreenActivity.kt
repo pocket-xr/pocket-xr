@@ -66,6 +66,9 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
     /** The wake relay at home, found by mDNS and remembered for away ([WakeRelay]). */
     private val relayFinder by lazy { WakeRelayFinder(this) }
     private lateinit var status: TextView
+
+    /** The question about the microphone, on the page before the first connection to a Mac that takes it ([askMicrophone]). */
+    private lateinit var micQuestion: LinearLayout
     private lateinit var surface: SurfaceView
     private lateinit var rightClickRing: PcScreenRightClickRingView
 
@@ -506,6 +509,18 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                 visibility = View.GONE
             }
             addView(status, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = kit.dp(20f) })
+            micQuestion = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                background = kit.shape(com.hayeco.flipspaces.core.Look.CARD, com.hayeco.flipspaces.core.Look.RADIUS_L, com.hayeco.flipspaces.core.Look.RIM)
+                setPadding(kit.dp(16f), kit.dp(16f), kit.dp(16f), kit.dp(16f))
+                visibility = View.GONE
+                addView(kit.text(getString(R.string.pc_screen_microphone_ask), com.hayeco.flipspaces.core.Look.TYPE_LABEL + 1, medium = true))
+                addView(kit.text(getString(R.string.pc_screen_microphone_ask_help, getString(R.string.pc_screen_section_picture)),
+                    com.hayeco.flipspaces.core.Look.TYPE_BODY, com.hayeco.flipspaces.core.Look.INK_2), fullWidth(top = 8f))
+                addView(kit.primary(getString(R.string.pc_screen_microphone_ask_yes)) { answerMicrophone(true) }, fullWidth(top = 14f))
+                addView(kit.secondary(getString(R.string.pc_screen_microphone_ask_no)) { answerMicrophone(false) }, fullWidth(top = 10f))
+            }
+            addView(micQuestion, fullWidth(top = 20f))
             // The PCs found ([PcScreenFinder]): a tap pairs, or connects when the PC already knows the phone.
             addView(kit.section(getString(R.string.pc_screen_your_pcs)))
             foundTitle = kit.text(getString(R.string.pc_screen_looking), com.hayeco.flipspaces.core.Look.TYPE_BODY, com.hayeco.flipspaces.core.Look.INK_2).apply {
@@ -541,6 +556,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                 orientation = LinearLayout.VERTICAL
                 setPadding(kit.dp(4f), kit.dp(6f), kit.dp(4f), kit.dp(6f))
             }
+            pictureBox = picture
             fillPicture(picture)
             addView(kit.foldable(getString(R.string.pc_screen_section_picture), picture), fullWidth(top = 22f))
             // A PC by address, folded away.
@@ -589,6 +605,9 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
 
     private fun fullWidth(top: Float = 0f) =
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = kit.dp(top) }
+
+    /** Where [fillPicture] put the settings. */
+    private lateinit var pictureBox: LinearLayout
 
     /** Codec, smoothness and quality, each a row of choices; a choice fills the box again with it lit. */
     private fun fillPicture(box: LinearLayout) {
@@ -652,7 +671,8 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
     private fun refreshSetup() {
         if (!::connectButton.isInitialized) return
         val paired = store.paired
-        connectButton.visibility = if (paired) View.VISIBLE else View.GONE
+        // The microphone's question connects with either answer, so Connect waits for it.
+        connectButton.visibility = if (paired && micQuestion.visibility != View.VISIBLE) View.VISIBLE else View.GONE
         forgetLink.visibility = if (paired) View.VISIBLE else View.GONE
         // The name as the PC gives it ("Mike"), from the PCs found; the saved one is lower case (serverinfo's, lowered).
         val shown = lastHosts.firstOrNull { PcScreenAddress.parse(it.typed)?.first == PcScreenAddress.parse(store.address)?.first }
@@ -752,6 +772,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         }
         Log.i(TAG, "connect: PC screen ${slot + 1}, host ${store.address}")
         wantStream = true
+        micQuestion.visibility = View.GONE
         main.removeCallbacks(reconnect)
         // Connect reads Stop while it connects.
         refreshSetup()
@@ -913,6 +934,11 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
                         showSetup(trouble(PcScreenTrouble.NO_PERMISSION, ""))
                         return@Thread
                     }
+                }
+                // Asked before the first stream only: never in the middle of a reconnect, or of a session being resumed.
+                if (lostAtMs == 0L && !resumeOwnSession && PcScreenMicrophone.ask(microphoneChosen(), micOffer)) {
+                    main.post { if (gen == generation) askMicrophone() }
+                    return@Thread
                 }
                 // 1.6.51: "Its own" (Screen) asks for no virtual display, so the computer streams its main screen.
                 val own = store.ownScreen
@@ -1623,12 +1649,54 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         android.widget.Toast.makeText(this, why, android.widget.Toast.LENGTH_LONG).show()
     }
 
+    /** Said for any PC screen: a second one with the same Mac does not ask again, as one of them sending the voice is enough. */
+    private fun microphoneChosen() = (0 until PcScreenSlots.COUNT).any { PcScreenStore(this, it).microphoneChosen }
+
+    /**
+     * A Mac that takes the voice, and nobody has said yet whether to send it: asked on the page, before connecting. A PC
+     * screen connects as soon as it is paired, so its setting went unseen (a tester with an Aura, 31 Dec 2026). Main thread.
+     */
+    private fun askMicrophone() {
+        Log.i(TAG, "microphone: this Mac takes it; asking whether to send it before connecting")
+        wantStream = false
+        stopStream()
+        surface.visibility = View.GONE
+        setup.visibility = View.VISIBLE
+        micQuestion.visibility = View.VISIBLE
+        say("")
+        (setup as? android.widget.ScrollView)?.smoothScrollTo(0, 0)
+    }
+
+    /** The question answered: kept as the setting, then on to the stream (after Android's own question, if it asks one). */
+    private fun answerMicrophone(yes: Boolean) {
+        Log.i(TAG, "microphone: ${if (yes) "yes" else "not now"}")
+        store.microphone = yes
+        fillPicture(pictureBox)
+        micQuestion.visibility = View.GONE
+        refreshSetup()
+        if (yes && !PcScreenMicrophone.allowed(this)) {
+            connectAfterPermission = true
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), ASK_MICROPHONE)
+        } else {
+            connect()
+        }
+    }
+
+    /** The microphone's question is answered and only Android's permission is waited for: connect whatever it says. */
+    private var connectAfterPermission = false
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != ASK_MICROPHONE) return
         val allowed = PcScreenMicrophone.allowed(this)
         Log.i(TAG, "microphone permission ${if (allowed) "granted" else "denied"}")
-        if (!allowed) android.widget.Toast.makeText(this, R.string.pc_screen_microphone_denied, android.widget.Toast.LENGTH_LONG).show()
+        if (connectAfterPermission) {
+            // Not allowed: [startMicrophone] says so once the stream runs.
+            connectAfterPermission = false
+            if (connection == null && !starting) connect()
+        } else if (!allowed) {
+            android.widget.Toast.makeText(this, R.string.pc_screen_microphone_denied, android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     /**

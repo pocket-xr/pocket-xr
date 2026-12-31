@@ -158,6 +158,9 @@ class PcScreenMicrophone(private val context: Context, private val tag: String) 
             else -> Choice.SEND
         }
 
+        /** Whether to ask before connecting: only where the voice would be taken ([READY]), and only until it is [chosen]. */
+        fun ask(chosen: Boolean, offer: String?): Boolean = !chosen && offer == READY
+
         /** Which of the inputs' types to ask for: a USB one, else none (-1, Android's own choice). */
         fun preferred(types: List<Int>): Int =
             types.indexOfFirst { it == AudioDeviceInfo.TYPE_USB_HEADSET || it == AudioDeviceInfo.TYPE_USB_DEVICE }

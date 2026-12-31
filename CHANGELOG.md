@@ -9,6 +9,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   virtual microphone, and Pocket XR for Mac 0.5.27 or later. Asked for by a tester with an XREAL Aura, who tried it with
   the Aura's puck: apps on the Mac heard them with no echo. The voice was choppy at times. Not tried on other glasses or
   on a phone.
+- **Pocket XR asks about your microphone before a PC screen first connects to a Mac.** The same tester missed the setting,
+  because a new PC screen connects as soon as it is paired. It asks once, and only when the Mac can take your voice. Your
+  answer can be changed later under Picture. Not tried on glasses or a phone yet.
 
 ## 1.9.13: the picture comes back, and fewer closes on Snapdragon phones
 

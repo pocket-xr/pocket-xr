@@ -20,6 +20,13 @@ class PcScreenMicrophoneTest {
         assertEquals(Choice.NO_PERMISSION, PcScreenMicrophone.decide(true, "ready", false))
     }
 
+    @Test fun askedOnceAndOnlyWhereTheVoiceIsTaken() {
+        assertEquals(true, PcScreenMicrophone.ask(false, "ready"))
+        assertEquals(false, PcScreenMicrophone.ask(true, "ready"))
+        assertEquals(false, PcScreenMicrophone.ask(false, "no-device"))
+        assertEquals(false, PcScreenMicrophone.ask(false, null))
+    }
+
     @Test fun usbGlassesBeforeThePhonesOwn() {
         // 15 the phone's own, 22 a USB headset, 11 a USB device.
         assertEquals(1, PcScreenMicrophone.preferred(listOf(15, 22)))

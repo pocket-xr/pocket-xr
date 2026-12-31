@@ -103,6 +103,10 @@
     <string name="pc_screen_microphone_denied">你的聲音沒有傳送。請在 Android 設定中允許 Pocket XR 使用麥克風。</string>
     <string name="pc_screen_microphone_no_device">你的聲音沒有傳送。請在 Mac 上安裝 BlackHole，然後重新連線。</string>
     <string name="pc_screen_microphone_not_here">你的聲音沒有傳送。這部電腦需要最新的 Mac 版 Pocket XR。</string>
+    <string name="pc_screen_microphone_ask">要在這部 Mac 上使用你的麥克風嗎？</string>
+    <string name="pc_screen_microphone_ask_help">此畫面連線期間，你的聲音會傳送到這部 Mac，讓那裡的應用程式能聽到你。請在 Mac 的應用程式中選 BlackHole 作為麥克風。之後可在「%1$s」中變更。</string>
+    <string name="pc_screen_microphone_ask_yes">使用麥克風</string>
+    <string name="pc_screen_microphone_ask_no">暫時不要</string>
     <string name="pc_screen_stats">在螢幕上顯示統計</string>
     <string name="pc_screen_off">關</string>
     <string name="pc_screen_on">開</string>
