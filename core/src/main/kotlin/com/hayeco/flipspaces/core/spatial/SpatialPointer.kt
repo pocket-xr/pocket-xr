@@ -806,7 +806,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         val dtS = if (lastFrameMs == Long.MIN_VALUE) 0f else ((clockMs - lastFrameMs).coerceIn(0L, 200L) / 1000f)
         lastFrameMs = clockMs
         coastFrame(dtS, out)
-        throwFrame(out)
+        throwFrame(layout, out)
         (main.grab as? Carrying)?.let { if (frames - it.sinceFrame > 1 && cardThere?.invoke() == false) release(main, layout, out, cancel = true) }
         // 0.5.86: no fit to show with nothing held.
         if (main.grab !is Holding) fitPreview = null
@@ -2414,6 +2414,10 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                         u = from[2] + (u - from[0]) * HAND_SCROLL_GAIN
                         v = from[3] + (v - from[1]) * HAND_SCROLL_GAIN
                     }
+                    if (g.scrolled && liftAtEdge(a, g, panel, u, v, out)) {
+                        a.hover = PanelHitTester.hit(ray, panel)
+                        return
+                    }
                 }
                 if (u != g.u || v != g.v) {
                     val rawU = if (g.scrollFrom == null) u else null
@@ -2603,13 +2607,44 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         val (vu, vv) = scrollVelocity(g)
         val speed = if (panel == null) 0f else sqrt((vu * panel.widthDeg).let { it * it } + (vv * panel.heightDeg).let { it * it }) * 1000f
         out += SpaceAction.Note(
-            "hand scroll on panel ${g.panelId} (${a.hand?.label} hand) released at %.0f deg/s: ".fmt(speed) +
+            "hand scroll on panel ${g.panelId} (${a.hand?.label} hand) released at %.0f deg/s, u %.2f, v %.2f: ".fmt(speed, g.u, g.v) +
                 if (speed > 0f) "thrown on along its speed for %d ms, so the app flings".fmt(THROW_MS) else "the hand had stopped, no fling",
         )
         if (speed <= 0f) return false
         liftThrow(g.panelId, out)
         throws += Throw(g.panelId, g.u, g.v, vu, vv, clockMs, clockMs + THROW_MS)
         return true
+    }
+
+    /**
+     * A tester's scrolls (30 December 2026) ran off the window's top before the fingers opened, and the page jumped back.
+     * The app gets a touch past the edge as one stuck at the edge ([PanelInput.pixel]), and Android's velocity fit reads a
+     * quick finger that stops dead as a swipe the other way. So a moving scroll lifts at its last place inside, while the
+     * app still sees the hand's speed, and flings from there. A slow drag stays held, so the hand can bring it back.
+     * True when it lifted.
+     */
+    private fun liftAtEdge(a: Aim, g: Touching, panel: SpacePanel, u: Float, v: Float, out: MutableList<SpaceAction>): Boolean {
+        // A flick can reach the edge before there are moves enough for [scrollVelocity]: then its speed since the first one.
+        val (vu, vv) = scrollVelocity(g).takeIf { it != 0f to 0f } ?: g.moves.first().let { (fromU, fromV, ms) ->
+            val dt = (clockMs - ms).coerceAtLeast(8L).toFloat()
+            (u - fromU) / dt to (v - fromV) / dt
+        }
+        if (!leaves(panel, g.u, g.v, u, v, vu, vv)) return false
+        val speed = sqrt((vu * panel.widthDeg).let { it * it } + (vv * panel.heightDeg).let { it * it }) * 1000f
+        if (speed < EDGE_LIFT_DEG_S) return false
+        out += SpaceAction.Touch(g.panelId, TouchPhase.UP, g.u, g.v)
+        out += SpaceAction.Note("hand scroll on panel ${g.panelId} (${a.hand?.label} hand) reached the window's edge at u %.2f, v %.2f, %.0f deg/s: lifted there, so the app flings".fmt(g.u, g.v, speed))
+        a.grab = null
+        return true
+    }
+
+    /** True when a touch going from [u], [v] to [toU], [toV] leaves the window the way it is mostly moving ([vu], [vv]). */
+    private fun leaves(panel: SpacePanel, u: Float, v: Float, toU: Float, toV: Float, vu: Float, vv: Float): Boolean {
+        val sideways = abs(vu * panel.widthDeg) > abs(vv * panel.heightDeg)
+        val at = if (sideways) u else v
+        val to = if (sideways) toU else toV
+        val speed = if (sideways) vu else vv
+        return at in 0f..1f && ((to < 0f && speed < 0f) || (to > 1f && speed > 0f))
     }
 
     /** 0.5.45: a released scroll's touch carried on along its speed ([endScroll]) until [endMs], then lifted. */
@@ -2623,13 +2658,20 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
     }
 
     /** 0.5.45: each frame, the thrown touches move on along their speed; those past their time lift. */
-    private fun throwFrame(out: MutableList<SpaceAction>) {
+    private fun throwFrame(layout: SpaceLayout, out: MutableList<SpaceAction>) {
         if (throws.isEmpty()) return
         val it = throws.iterator()
         while (it.hasNext()) {
             val t = it.next()
             val to = minOf(clockMs, t.endMs)
             val dt = (to - t.lastMs).toFloat()
+            // Off the window the app would get it stuck at the edge ([liftAtEdge]): it lifts at its last place inside.
+            val panel = layout.panel(t.panelId)
+            if (panel != null && leaves(panel, t.u, t.v, t.u + t.vu * dt, t.v + t.vv * dt, t.vu, t.vv)) {
+                out += SpaceAction.Touch(t.panelId, TouchPhase.UP, t.u, t.v)
+                it.remove()
+                continue
+            }
             if (dt > 0f) {
                 t.u += t.vu * dt
                 t.v += t.vv * dt
@@ -2910,6 +2952,9 @@ private const val FLING_BACK_SHARE = 0.25f
 
 /** 0.5.45: how long a released scroll's touch is thrown on along its speed before it lifts (the app's tracker reads ~100 ms). */
 private const val THROW_MS = 70L
+
+/** A hand's scroll at least this quick (degrees of the window a second) lifts at the window's edge; a slower one stays held. */
+private const val EDGE_LIFT_DEG_S = 8f
 
 private fun String.fmt(vararg args: Any?) = String.format(java.util.Locale.ROOT, this, *args)
 

@@ -105,9 +105,12 @@ class ClickFreezeTest {
             val path = (1..frames).map { i -> 0.0 to -len * i / frames }
             val g = replay(path, PointerSettings())
             assertTrue("scroll of $len deg", g.scrolled)
-            worst = minOf(worst, g.travelDeg / len)
+            // The hand's path, or as far as the window goes: past its edge the scroll lifts, within one frame's step of it
+            // (a frame's hand travel times the scroll's gain of 1.6).
+            val inside = panel.heightDeg / 2 - 1.6 * len / frames
+            worst = minOf(worst, g.travelDeg / minOf(len, inside))
         }
-        println("click freeze, 100 scrolls: the touch travels at least %.0f %% of the hand's path".format(java.util.Locale.ROOT, worst * 100))
+        println("click freeze, 100 scrolls: the touch travels at least %.0f %% of the hand's path in the window".format(java.util.Locale.ROOT, worst * 100))
         assertTrue("worst share $worst", worst >= 0.9)
     }
 
