@@ -2583,7 +2583,10 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         if (tail != null && tail !== last) {
             val du = last.first - tail.first
             val dv = last.second - tail.second
-            if (du * best.first + dv * best.second < 0f) return 0f to 0f
+            // How far back it came, against how far the best stretch went: the hand settles back a hair as the fingers
+            // open, and calling that a stop left about every third scroll without its fling (a tester's log).
+            val back = -(du * best.first + dv * best.second)
+            if (back > bestSq * FLING_SPAN_MS * FLING_BACK_SHARE) return 0f to 0f
         }
         return best
     }
@@ -2901,6 +2904,9 @@ private const val FLING_SPAN_MS = 66L
 
 /** 0.5.11: a scroll whose last move is older than this at the release had stopped: no fling. 0.5.45: 120 (was 50), the opening fingers' frames. */
 private const val FLING_STALE_MS = 120L
+
+/** How far back the hand may come before the release and still fling, as a share of the fastest [FLING_SPAN_MS]'s travel. */
+private const val FLING_BACK_SHARE = 0.25f
 
 /** 0.5.45: how long a released scroll's touch is thrown on along its speed before it lifts (the app's tracker reads ~100 ms). */
 private const val THROW_MS = 70L

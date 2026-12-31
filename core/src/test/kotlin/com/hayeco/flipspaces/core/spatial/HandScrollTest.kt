@@ -70,6 +70,21 @@ class HandScrollTest {
         assertTrue(r.notes.joinToString(), r.notes.any { "flings" in it })
     }
 
+    /** The hand settles back a hair as the fingers open: 7 of a tester's 21 scrolls ended without a fling (30 December 2026). */
+    @Test
+    fun aHairBackAtTheReleaseStillFlings() {
+        val vs = (1..19).map { 0.5f - 0.4f * it * 0.016f }
+        val r = run(vs + List(4) { vs.last() + 0.0005f * (it + 1) }, upV = vs.last())
+        assertTrue(r.notes.joinToString(), r.notes.any { "flings" in it })
+    }
+
+    @Test
+    fun aHandThatCameBackDoesNotFling() {
+        val vs = (1..19).map { 0.5f - 0.4f * it * 0.016f }
+        val r = run(vs + List(6) { vs.last() + 0.005f * (it + 1) }, upV = vs.last())
+        assertTrue(r.notes.joinToString(), r.notes.any { "no fling" in it })
+    }
+
     @Test
     fun aScrollThatStoppedLiftsWhereItIsWithoutAFling() {
         val vs = (1..12).map { 0.5f - 0.4f * it * 0.016f } + List(12) { 0.5f - 0.4f * 12 * 0.016f }
