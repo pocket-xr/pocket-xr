@@ -96,6 +96,11 @@ internal class NoteWords(val title: String, val body: String, val tried: String)
 @Composable
 internal fun words(topic: WhatsNew.Topic): NoteWords {
     val (t, b, r) = when (topic) {
+        WhatsNew.Topic.MAC_MICROPHONE -> Triple(R.string.whats_new_mac_microphone_title, R.string.whats_new_mac_microphone_body, R.string.whats_new_mac_microphone_tried)
+        WhatsNew.Topic.LUMA_ULTRA_TURN -> Triple(R.string.whats_new_luma_ultra_turn_title, R.string.whats_new_luma_ultra_turn_body, R.string.whats_new_luma_ultra_turn_tried)
+        WhatsNew.Topic.WALLPAPER_STILL -> Triple(R.string.whats_new_wallpaper_still_title, R.string.whats_new_wallpaper_still_body, R.string.whats_new_wallpaper_still_tried)
+        WhatsNew.Topic.RESIZE_LOCK_OPEN -> Triple(R.string.whats_new_resize_lock_open_title, R.string.whats_new_resize_lock_open_body, R.string.whats_new_resize_lock_open_tried)
+        WhatsNew.Topic.SHIZUKU_GONE -> Triple(R.string.whats_new_shizuku_gone_title, R.string.whats_new_shizuku_gone_body, R.string.whats_new_shizuku_gone_tried)
         WhatsNew.Topic.PICTURE_RETURNS -> Triple(R.string.whats_new_picture_returns_title, R.string.whats_new_picture_returns_body, R.string.whats_new_picture_returns_tried)
         WhatsNew.Topic.SNAPDRAGON_CLOSE -> Triple(R.string.whats_new_snapdragon_close_title, R.string.whats_new_snapdragon_close_body, R.string.whats_new_snapdragon_close_tried)
         WhatsNew.Topic.NETFLIX_AURA -> Triple(R.string.whats_new_netflix_aura_title, R.string.whats_new_netflix_aura_body, R.string.whats_new_netflix_aura_tried)

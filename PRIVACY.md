@@ -1,6 +1,6 @@
 # Pocket XR privacy policy
 
-Last updated: 5 November 2026
+Last updated: 31 December 2026
 
 This policy covers two Android apps published by Haye & Co (Mike Haye): **Pocket XR** (`com.hayeco.flipspaces`) and the
 **Pocket XR add-on** (`com.hayeco.flipspaces.addon`). It says what they access on your phone and what, if anything,
