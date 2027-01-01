@@ -89,4 +89,19 @@ class ResizeLockGuardTest {
         assertTrue(gate.pending(1))
         assertEquals(listOf(1 to (200 to 100)), gate.due(10_001, hold = { false }))
     }
+
+    /** The V2562's 1.9.13 log, 31 Dec 2026: YouTube opened at 880x496, Steady mode made it 1456x1038 meanwhile. */
+    @Test
+    fun `a size given while the display opened is a new size for the display`() {
+        val gate = PanelResizeGate()
+        gate.opened(1, 880, 496, 132)
+        assertEquals(PanelDisplaySpec(880, 496, 132), gate.before(1))
+        gate.request(1, 1456, 1038, 276)
+        assertEquals(listOf(1 to (1456 to 1038)), gate.due(10_000))
+        assertEquals(PanelDisplaySpec(880, 496, 132), gate.before(1))
+        // A density alone is no new size.
+        gate.request(1, 1456, 1038, 300)
+        assertEquals(listOf(1 to (1456 to 1038)), gate.due(20_000))
+        assertEquals(PanelDisplaySpec(1456, 1038, 276), gate.before(1))
+    }
 }

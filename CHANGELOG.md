@@ -15,6 +15,10 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 - **Aurora should move on slower phones, and other scenes should not stop so easily.** Where Aurora's lights take the phone too
   long to draw, Pocket XR now draws them less finely before it gives up and shows a still picture. A scene that is only a
   little slow for a few seconds, like Night sky on the same Galaxy S20, goes on moving. Not tried on a phone yet.
+- **One more cause of a vivo phone locking should be gone.** With Steady mode on, opening a window could still lock the
+  phone, because the window changed size just as it opened. It now gets a new display then too, as every other size change
+  has since 1.9.4. Found in the 1.9.13 logs from Anton Kravchenko's vivo V2562, where it happened once. Not tried on a
+  phone yet.
 
 ## 1.9.13: the picture comes back, and fewer closes on Snapdragon phones
 
