@@ -9,6 +9,10 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   virtual microphone, and Pocket XR for Mac 0.5.27 or later. Asked for by a tester with an XREAL Aura, who tried it with
   the Aura's puck: apps on the Mac heard them with no echo. The voice was choppy at times. Not tried on other glasses or
   on a phone.
+- **One more cause of a vivo phone locking should be gone.** With Steady mode on, opening a window could still lock the
+  phone, because the window changed size just as it opened. It now gets a new display then too, as every other size change
+  has since 1.9.4. Found in the 1.9.13 logs from Anton Kravchenko's vivo V2562, where it happened once. Not tried on a
+  phone yet.
 
 ## 1.9.13: the picture comes back, and fewer closes on Snapdragon phones
 
