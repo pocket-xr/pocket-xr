@@ -9,6 +9,12 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   virtual microphone, and Pocket XR for Mac 0.5.27 or later. Asked for by a tester with an XREAL Aura, who tried it with
   the Aura's puck: apps on the Mac heard them with no echo. The voice was choppy at times. Not tried on other glasses or
   on a phone.
+- **Wallpapers should no longer be made again each time you pick them.** A scene that your phone is too slow to keep
+  moving is shown as a still picture, and that picture was never saved. It now is, and comes back in about a second. Reported
+  by a tester with a Galaxy S20 and a VITURE Luma. Not tried on a phone yet.
+- **Aurora should move on slower phones, and other scenes should not stop so easily.** Where Aurora's lights take the phone too
+  long to draw, Pocket XR now draws them less finely before it gives up and shows a still picture. A scene that is only a
+  little slow for a few seconds, like Night sky on the same Galaxy S20, goes on moving. Not tried on a phone yet.
 
 ## 1.9.13: the picture comes back, and fewer closes on Snapdragon phones
 

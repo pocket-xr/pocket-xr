@@ -10,7 +10,8 @@
 // view. An out ending .jpg is written as JPEG (quality 0.9), else PNG. With frames above 1, out has a %d for the frame's
 // number and time moves on by 1/fps each, for a film. Add "ms": true to print how long a live pass takes here (software
 // rendering: only good for comparing one scene with another). "still": true draws it as a phone too slow to keep it moving
-// does: from the still picture of the whole scene (main_bake_still.glsl), "glasses" only.
+// does: from the still picture of the whole scene (main_bake_still.glsl), "glasses" only. "light": true makes its living
+// layer as a phone does that can't keep up with the full one (Wallpaper.Live.LIGHT: half as wide and high, fewer steps).
 // Needs Playwright with Chromium (WebGL 2 in software is fine, just slow).
 //
 // "first": the still picture of the whole scene as the app lays it out (main_bake_still.glsl), w by h, for showing while
@@ -29,8 +30,8 @@ const SIZES = { skyW: 6144 * K, skyH: 1344 * K, livingW: 2560 * K, livingH: 1024
 // Seconds between the living layer's pictures: Wallpaper.Scene.livingS.
 const LIVING_S = JSON.parse(fs.readFileSync(path.join(__dirname, 'living.json'), 'utf8'));
 
-function program(scene, main) {
-  return '#version 300 es\n' + read('common.glsl') + '\n' + read(scene + '.glsl') + '\n' + read(main);
+function program(scene, main, light) {
+  return '#version 300 es\n' + (light ? '#define LIGHT\n' : '') + read('common.glsl') + '\n' + read(scene + '.glsl') + '\n' + read(main);
 }
 
 async function main() {
@@ -44,7 +45,7 @@ async function main() {
     const src = {
       liveVs: read('live.vert'), bakeVs: read('bake.vert'),
       live: program(job.scene, 'main_live.glsl'), sky: program(job.scene, 'main_bake_sky.glsl'),
-      ridges: program(job.scene, 'main_bake_ridges.glsl'), living: program(job.scene, 'main_bake_living.glsl'),
+      ridges: program(job.scene, 'main_bake_ridges.glsl'), living: program(job.scene, 'main_bake_living.glsl', job.light),
       bakeStill: program(job.scene, 'main_bake_still.glsl'), still: '#version 300 es\n' + read('common.glsl') + '\n' + read('main_still.glsl'),
     };
     const livingS = LIVING_S[job.scene] || 0;
@@ -114,10 +115,10 @@ function setup(S) {
     gl.disable(gl.SCISSOR_TEST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
-  function load(src, scene) {
-    if (cur && cur.key === src.live) return;
+  function load(src, light) {
+    if (cur && cur.key === src.live + !!light) return;
     if (cur) { for (const t of [cur.sky, cur.ridges, cur.living]) gl.deleteTexture(t); gl.deleteFramebuffer(cur.fb); }
-    cur = { key: src.live, fb: gl.createFramebuffer(), layer: [null, null, null] };
+    cur = { key: src.live + !!light, livingW: light ? S.livingW / 2 : S.livingW, livingH: light ? S.livingH / 2 : S.livingH, fb: gl.createFramebuffer(), layer: [null, null, null] };
     const none = () => { bind(0, gl.TEXTURE_2D, null); bind(3, gl.TEXTURE_2D_ARRAY, null); };
     bind(2, gl.TEXTURE_3D, noise);
     cur.ridges = picture(S.ridgeW, 1);
@@ -129,7 +130,7 @@ function setup(S) {
     bake(units(link(src.bakeVs, src.sky)), S.skyW, S.skyH, () => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cur.sky, 0), 0);
     cur.living = gl.createTexture();
     bind(3, gl.TEXTURE_2D_ARRAY, cur.living);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA16F, S.livingW, S.livingH, 3);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA16F, cur.livingW, cur.livingH, 3);
     wrap(gl.TEXTURE_2D_ARRAY, gl.CLAMP_TO_EDGE);
     cur.livingProg = units(link(src.bakeVs, src.living));
     cur.live = {};
@@ -141,14 +142,14 @@ function setup(S) {
     if (have >= 0) return have;
     const l = ((k % 3) + 3) % 3;
     bind(0, gl.TEXTURE_2D, cur.sky); bind(1, gl.TEXTURE_2D, cur.ridges); bind(3, gl.TEXTURE_2D_ARRAY, null);
-    bake(cur.livingProg, S.livingW, S.livingH, () => gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, cur.living, 0, l), k * livingS);
+    bake(cur.livingProg, cur.livingW, cur.livingH, () => gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, cur.living, 0, l), k * livingS);
     cur.layer[l] = k;
     return l;
   }
 
   window.drawScene = ({ src, job, livingS, time }) => {
     c.width = job.w; c.height = job.h;
-    load(src);
+    load(src, job.light);
     let live = [0, 0, 0, 1];
     if (livingS) {
       const k = Math.floor(time / livingS);

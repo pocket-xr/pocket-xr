@@ -54,9 +54,9 @@ class WallpaperShelf<K : Any, T : Any>(private val budget: Long, private val fre
         private const val MB = 1024L * 1024
 
         /** A moving scene's pictures: the still one and the skylines in half floats, and its living layer's. */
-        fun movingBytes(living: Boolean): Long =
+        fun movingBytes(living: Boolean, light: Boolean = false): Long =
             (Wallpaper.Live.SKY_W.toLong() * Wallpaper.Live.SKY_H + Wallpaper.Live.RIDGE_W) * 8 +
-                if (living) Wallpaper.Live.LIVING_W.toLong() * Wallpaper.Live.LIVING_H * Wallpaper.Live.LIVING_LAYERS * 8 else 0L
+                if (living) Wallpaper.Live.LIVING_W.toLong() * Wallpaper.Live.LIVING_H * Wallpaper.Live.LIVING_LAYERS * 8 / (if (light) 4 else 1) else 0L
 
         /** The still picture of a scene too heavy to move: 10 bits a colour. */
         val stillBytes: Long = Wallpaper.Live.SKY_W.toLong() * Wallpaper.Live.SKY_H * 4
