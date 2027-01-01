@@ -19,6 +19,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   phone, because the window changed size just as it opened. It now gets a new display then too, as every other size change
   has since 1.9.4. Found in the 1.9.13 logs from Anton Kravchenko's vivo V2562, where it happened once. Not tried on a
   phone yet.
+- **Pocket XR should no longer ask for Shizuku once you've removed it.** If you used Shizuku with an earlier version, Pocket
+  XR kept using it and asked you to install it again after you uninstalled it. It now moves to its own helper, which you
+  pair once. Reported by a VITURE Pro 2 user on Reddit. Not tried on a phone yet.
 
 ## 1.9.13: the picture comes back, and fewer closes on Snapdragon phones
 

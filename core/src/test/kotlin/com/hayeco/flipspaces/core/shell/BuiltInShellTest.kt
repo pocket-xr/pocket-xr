@@ -53,6 +53,16 @@ class BuiltInShellTest {
         assertFalse(ShellBackendChoice.decide(ShellBackend.BUILT_IN, true, false).store)
     }
 
+    @Test fun shizukuUninstalledMovesToTheHelper() {
+        val unpaired = ShellBackendChoice.decide(ShellBackend.SHIZUKU, shizukuReady = false, helperPaired = false, shizukuGone = true)
+        assertEquals(ShellBackend.BUILT_IN, unpaired.backend)
+        // Not stored until the helper is paired: Shizuku installed again before then is used again.
+        assertFalse(unpaired.store)
+        assertTrue(ShellBackendChoice.decide(ShellBackend.SHIZUKU, shizukuReady = false, helperPaired = true, shizukuGone = true).store)
+        // Only stopped (a restart): still Shizuku.
+        assertEquals(ShellBackend.SHIZUKU, ShellBackendChoice.decide(ShellBackend.SHIZUKU, shizukuReady = false, helperPaired = false, shizukuGone = false).backend)
+    }
+
     @Test fun helperStatus() {
         assertEquals(HelperStatus.NOT_PAIRED, HelperStatus.of(paired = false, alive = false, sameVersion = false, starting = false))
         assertEquals(HelperStatus.STOPPED, HelperStatus.of(paired = true, alive = false, sameVersion = false, starting = false))

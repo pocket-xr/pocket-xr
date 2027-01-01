@@ -66,13 +66,14 @@ interface ShellAccess {
 
         /**
          * Stage 2: the stored choice, else [ShellBackendChoice]: Shizuku for someone already using it (stored then),
-         * the built-in helper for everyone else.
+         * the built-in helper for everyone else. A stored Shizuku is asked again every 2 s too, as it can be uninstalled
+         * while Pocket XR runs; Shizuku picked by hand ([choose]) holds until the app's process ends.
          */
         fun backend(context: Context = FlipSpacesApp.app): ShellBackend {
             chosen?.let { return it }
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val stored = ShellBackend.parse(prefs.getString(KEY_BACKEND, null))
-            if (stored != null) {
+            if (stored == ShellBackend.BUILT_IN) {
                 chosen = stored
                 return stored
             }
@@ -80,16 +81,15 @@ interface ShellAccess {
             // every 2 s, since it pings Shizuku and looks up its package.
             val now = android.os.SystemClock.uptimeMillis()
             defaultPick?.takeIf { now - defaultPickMs < DEFAULT_PICK_MS }?.let { return it }
+            val shizuku = ShizukuShell.status(context)
             val pick = ShellBackendChoice.decide(
-                stored = null,
-                shizukuReady = ShizukuShell.status(context) == ShizukuStatus.READY,
+                stored = stored,
+                shizukuReady = shizuku == ShizukuStatus.READY,
                 helperPaired = BuiltInShell.paired(context),
+                shizukuGone = shizuku == ShizukuStatus.NOT_INSTALLED,
             )
-            if (pick.store) {
-                prefs.edit().putString(KEY_BACKEND, pick.backend.name).apply()
-                chosen = pick.backend
-            }
-            defaultPick = pick.backend.takeIf { !pick.store }
+            if (pick.store) prefs.edit().putString(KEY_BACKEND, pick.backend.name).apply()
+            defaultPick = pick.backend
             defaultPickMs = now
             val line = "shell backend: ${pick.backend.name} (${pick.why})"
             if (line != loggedPick) {
@@ -127,7 +127,11 @@ interface ShellAccess {
             if (!hooked) {
                 hooked = true
                 runCatching {
-                    Shizuku.addBinderReceivedListener { listeners.forEach { it.available(ShellBackend.SHIZUKU) } }
+                    Shizuku.addBinderReceivedListener {
+                        // Picked again now: a Shizuku without its usual package (Sui) reads as not installed until here.
+                        defaultPick = null
+                        listeners.forEach { it.available(ShellBackend.SHIZUKU) }
+                    }
                     Shizuku.addBinderDeadListener { listeners.forEach { it.lost(ShellBackend.SHIZUKU) } }
                 }
                 BuiltInShell.onAvailable = { listeners.forEach { it.available(ShellBackend.BUILT_IN) } }
