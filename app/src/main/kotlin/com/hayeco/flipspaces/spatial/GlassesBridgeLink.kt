@@ -8,6 +8,7 @@ import android.os.IBinder
 import com.hayeco.flipspaces.Log
 import com.hayeco.flipspaces.core.hands.HandCamera
 import com.hayeco.flipspaces.core.hands.SideCamera
+import com.hayeco.flipspaces.core.spatial.BridgeTrust
 import com.hayeco.flipspaces.core.spatial.FramerCounts
 import com.hayeco.flipspaces.core.spatial.ImuReport
 import com.hayeco.flipspaces.core.spatial.ImuAxisFit
@@ -370,6 +371,7 @@ class GlassesBridgeLink private constructor(
         private const val G = 9.80665f
         const val PACKAGE = "com.hayeco.pocketxr.bridge"
         private const val SERVICE = "com.hayeco.pocketxr.bridge.BridgeService"
+        private const val LINK_PERMISSION = "com.hayeco.pocketxr.bridge.permission.LINK"
 
         /** The most samples one call may carry, and the most batches waiting to be read. */
         private const val MAX_BATCH = 64
@@ -403,21 +405,33 @@ class GlassesBridgeLink private constructor(
         @Volatile var unusable = false
             private set
 
-        /** The bridge is installed and signed by Pocket XR's own key or the release key (see [RELEASE_CERT_SHA256]). */
-        fun installed(context: Context): Boolean = runCatching {
+        /** The bridge is installed, signed by Pocket XR's own key or the release key (see [RELEASE_CERT_SHA256]), and Android lets the two link. */
+        fun installed(context: Context): Boolean = verdict(context) == BridgeTrust.Verdict.USABLE
+
+        /** What [BridgeTrust] makes of the bridge installed; null when there is none. */
+        fun verdict(context: Context): BridgeTrust.Verdict? = runCatching {
             val pm = context.packageManager
             pm.getPackageInfo(PACKAGE, 0)
             val release = RELEASE_CERT_SHA256.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-            val trusted = pm.checkSignatures(context.packageName, PACKAGE) == android.content.pm.PackageManager.SIGNATURE_MATCH ||
-                pm.hasSigningCertificate(PACKAGE, release, android.content.pm.PackageManager.CERT_INPUT_SHA256)
-            if (!trusted && !untrustedLogged) {
-                untrustedLogged = true
-                Log.w(TAG, "an app named $PACKAGE is installed but not signed by Pocket XR's key: it is not used")
+            val sameKey = pm.checkSignatures(context.packageName, PACKAGE) == android.content.pm.PackageManager.SIGNATURE_MATCH
+            val verdict = BridgeTrust.verdict(
+                sameKey = sameKey,
+                releaseKey = !sameKey && pm.hasSigningCertificate(PACKAGE, release, android.content.pm.PackageManager.CERT_INPUT_SHA256),
+                linkGranted = pm.checkPermission(LINK_PERMISSION, context.packageName) == android.content.pm.PackageManager.PERMISSION_GRANTED,
+            )
+            // Once for each answer: the bridge may be replaced while Pocket XR runs.
+            if (verdict != loggedVerdict) {
+                loggedVerdict = verdict
+                when (verdict) {
+                    BridgeTrust.Verdict.UNKNOWN_SIGNER -> Log.w(TAG, "an app named $PACKAGE is installed but not signed by Pocket XR's key: it is not used")
+                    BridgeTrust.Verdict.NO_LINK -> Log.w(TAG, "the Glasses Bridge is installed but signed by another key than this Pocket XR, so Android keeps the two apart: it is not used")
+                    BridgeTrust.Verdict.USABLE -> Unit
+                }
             }
-            trusted
-        }.getOrDefault(false)
+            verdict
+        }.getOrNull()
 
-        @Volatile private var untrustedLogged = false
+        @Volatile private var loggedVerdict: BridgeTrust.Verdict? = null
 
         /** Unreleased: the link streaming now, for the side cameras, which come with head tracking. */
         @Volatile var live: GlassesBridgeLink? = null

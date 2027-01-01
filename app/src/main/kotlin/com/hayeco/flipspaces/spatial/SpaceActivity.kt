@@ -2150,7 +2150,9 @@ class SpaceActivity : Activity() {
             GlassesDisplayControl.linkOpen || bridgeStereo(store) || XbxStereo.connected(this),
             glassesMenuOnly = glassesMenuOnly(store),
             // 1.6.73: VITURE glasses are switched from here only through the Pocket XR Glasses Bridge, so the notice says so.
-            bridgeWouldSwitch = store.model == com.hayeco.flipspaces.core.spatial.GlassesModel.VITURE,
+            // Unreleased (#273): not beside a bridge this copy may not link, where installing it again changes nothing.
+            bridgeWouldSwitch = store.model == com.hayeco.flipspaces.core.spatial.GlassesModel.VITURE &&
+                com.hayeco.flipspaces.core.spatial.BridgeTrust.installingHelps(GlassesBridgeLink.verdict(this)),
         )
         if (press is com.hayeco.flipspaces.core.spatial.DepthPress.Result.AskGlasses) {
             renderer.say(press.text, DEPTH_NOTICE_MS)

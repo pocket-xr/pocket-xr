@@ -12,6 +12,10 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 - **Pocket XR asks about your microphone before a PC screen first connects to a Mac.** The same tester missed the setting,
   because a new PC screen connects as soon as it is paired. It asks once, and only when the Mac can take your voice. Your
   answer can be changed later under Picture. Not tried on glasses or a phone yet.
+- **One more cause of a vivo phone locking should be gone.** With Steady mode on, opening a window could still lock the
+  phone, because the window changed size just as it opened. It now gets a new display then too, as every other size change
+  has since 1.9.4. Found in the 1.9.13 logs from Anton Kravchenko's vivo V2562, where it happened once. Not tried on a
+  phone yet.
 
 ## 1.9.13: the picture comes back, and fewer closes on Snapdragon phones
 

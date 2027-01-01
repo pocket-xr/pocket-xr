@@ -12,6 +12,19 @@ import com.hayeco.flipspaces.core.UiText
  * device, asked for USB access to the microphone, opened its interface 2 and waited for reports that never came.
  */
 object VitureDevices {
+    /**
+     * Unreleased (#273, a Luma Ultra on a Neckband Pro, 30 Dec 2026): whether [product]'s axis layout is known, so the
+     * gravity check never picks another ([GravityAxes]). The Glasses Bridge's reader lines the Luma Ultra's motion sensor
+     * up with its own 6DoF pose ([ImuAxisFit]) before it gets that far. The Space started while the glasses faced down, the
+     * check saved "y front, z up" over the right layout, and from then on a turn of the head tilted the windows instead.
+     *
+     * Only [throughBridge]: Pocket XR's own reader takes the sensor's axes as they come, and nothing has confirmed those.
+     * Not with "turn and tilt swapped" on in [switches] either: they are one setting for all VITURE glasses and turn the
+     * axes after the fit, so a swap left on for another pair needs the gravity check to turn it back.
+     */
+    fun layoutKnown(product: Int?, throughBridge: Boolean, switches: VitureAxes): Boolean =
+        product in FollowDefault.LUMA_ULTRA && throughBridge && !switches.swapTurnTilt
+
     /** The VITURE Beast XR Glasses. */
     const val BEAST = 0x1211
 
