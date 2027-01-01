@@ -9,13 +9,19 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   virtual microphone, and Pocket XR for Mac 0.5.27 or later. Asked for by a tester with an XREAL Aura, who tried it with
   the Aura's puck: apps on the Mac heard them with no echo. The voice was choppy at times. Not tried on other glasses or
   on a phone.
-- **Pocket XR asks about your microphone before a PC screen first connects to a Mac.** The same tester missed the setting,
-  because a new PC screen connects as soon as it is paired. It asks once, and only when the Mac can take your voice. Your
-  answer can be changed later under Picture. Not tried on glasses or a phone yet.
+- **Wallpapers should no longer be made again each time you pick them.** A scene that your phone is too slow to keep
+  moving is shown as a still picture, and that picture was never saved. It now is, and comes back in about a second. Reported
+  by a tester with a Galaxy S20 and a VITURE Luma. Not tried on a phone yet.
+- **Aurora should move on slower phones, and other scenes should not stop so easily.** Where Aurora's lights take the phone too
+  long to draw, Pocket XR now draws them less finely before it gives up and shows a still picture. A scene that is only a
+  little slow for a few seconds, like Night sky on the same Galaxy S20, goes on moving. Not tried on a phone yet.
 - **One more cause of a vivo phone locking should be gone.** With Steady mode on, opening a window could still lock the
   phone, because the window changed size just as it opened. It now gets a new display then too, as every other size change
   has since 1.9.4. Found in the 1.9.13 logs from Anton Kravchenko's vivo V2562, where it happened once. Not tried on a
   phone yet.
+- **Pocket XR asks about your microphone before a PC screen first connects to a Mac.** The same tester missed the setting,
+  because a new PC screen connects as soon as it is paired. It asks once, and only when the Mac can take your voice. Your
+  answer can be changed later under Picture. Not tried on glasses or a phone yet.
 
 ## 1.9.13: the picture comes back, and fewer closes on Snapdragon phones
 

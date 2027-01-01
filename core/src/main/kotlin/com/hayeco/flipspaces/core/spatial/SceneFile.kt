@@ -39,6 +39,9 @@ object SceneFile {
         /** The living layer's two pictures come first: the scene soon draws over them. */
         LIVING_FIRST(Wallpaper.Live.LIVING_W, Wallpaper.Live.LIVING_H, 4, 2, 128),
         LIVING_SECOND(Wallpaper.Live.LIVING_W, Wallpaper.Live.LIVING_H, 4, 2, 128),
+        /** The same of the lighter living layer ([Wallpaper.Scene.lightens]). */
+        LIGHT_FIRST(Wallpaper.Live.LIGHT_W, Wallpaper.Live.LIGHT_H, 4, 2, 128),
+        LIGHT_SECOND(Wallpaper.Live.LIGHT_W, Wallpaper.Live.LIGHT_H, 4, 2, 128),
         SKY(Wallpaper.Live.SKY_W, Wallpaper.Live.SKY_H, 4, 2, 48),
 
         /** The still picture of a scene too heavy to move, its 10 bit colours packed in one value. */
@@ -46,6 +49,23 @@ object SceneFile {
         ;
 
         val rowBytes: Int get() = w * channels * valueBytes
+    }
+
+    /** What a file is of, and how its name ends: the scene moving, moving with its lighter living layer, or its still picture. */
+    enum class Kind(val ending: String) {
+        MOVING("moving"),
+        LIGHT("light"),
+        STILL("still"),
+        ;
+
+        companion object {
+            /**
+             * Which of the files that are there to read, null for none. A scene [held] still whose still picture isn't there
+             * is read moving and the still picture made from that, in a second and not in ten.
+             */
+            fun toRead(held: Boolean, there: (Kind) -> Boolean): Kind? =
+                (if (held) listOf(STILL, MOVING, LIGHT) else listOf(MOVING, LIGHT)).firstOrNull(there)
+        }
     }
 
     /** [rows] rows of [part] from [row]. */
@@ -56,8 +76,13 @@ object SceneFile {
     val largestBand: Int = Part.entries.maxOf { it.band * it.rowBytes }
 
     /** What a scene's file holds, in order. The skylines aren't in it: they are made at once anyway. */
-    fun bands(still: Boolean, living: Boolean): List<Band> {
-        val parts = if (still) listOf(Part.STILL) else if (living) listOf(Part.LIVING_FIRST, Part.LIVING_SECOND, Part.SKY) else listOf(Part.SKY)
+    fun bands(kind: Kind, living: Boolean): List<Band> {
+        val parts = when {
+            kind == Kind.STILL -> listOf(Part.STILL)
+            !living -> listOf(Part.SKY)
+            kind == Kind.LIGHT -> listOf(Part.LIGHT_FIRST, Part.LIGHT_SECOND, Part.SKY)
+            else -> listOf(Part.LIVING_FIRST, Part.LIVING_SECOND, Part.SKY)
+        }
         return parts.flatMap { p -> (0 until p.h step p.band).map { Band(p, it, minOf(p.band, p.h - it)) } }
     }
 
