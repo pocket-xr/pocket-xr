@@ -67,6 +67,13 @@ object WallpaperLoader {
 
     fun hold(scene: Wallpaper.Scene) = heldScenes.update { it + scene }
 
+    /** Unreleased: the scenes whose living layer this phone makes lighter ([Wallpaper.Scene.lightens]), until the app is started again; their files say so after that. */
+    @Volatile var lightened: Set<Wallpaper.Scene> = emptySet()
+        private set
+
+    /** The GL thread only. */
+    fun lighten(scene: Wallpaper.Scene) { lightened = lightened + scene }
+
     /** Call before [scene] is asked for again ([request]): its saved still picture is gone by then, on the same thread. */
     fun tryAgain(context: Context, scene: Wallpaper.Scene) {
         val store = storeOf(context)

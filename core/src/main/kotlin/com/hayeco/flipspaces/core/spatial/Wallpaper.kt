@@ -65,6 +65,13 @@ object Wallpaper {
                 else -> 0
             }
 
+        /**
+         * Unreleased (C. R.'s Galaxy S20: "Polarlichter is never animated"): a phone that can't make the living layer's
+         * pictures in time gets them lighter ([Live.LIGHT_W]) before the scene is held still. Only Aurora: its light is soft
+         * enough. Silk's threads turn jagged at that size.
+         */
+        val lightens: Boolean get() = this == AURORA
+
         /** The scene's shader in the app's assets (wallpaper/<this>.glsl), null for none and your picture. */
         val shader: String? get() = if (painted) key else null
 
@@ -201,6 +208,13 @@ object Wallpaper {
         const val LIVING_W = 2560
         const val LIVING_H = 1024
         const val LIVING_LAYERS = 3
+
+        /** The same lighter, for a phone the full one is too much for ([Scene.lightens]): an eighth of the work in Aurora. */
+        const val LIGHT_W = LIVING_W / 2
+        const val LIGHT_H = LIVING_H / 2
+
+        /** [source], a shader of the living layer, for that lighter picture (`#ifdef LIGHT` in the scene's file). */
+        fun light(source: String): String = source.replaceFirst("\n", "\n#define LIGHT\n")
 
         /** The skyline strip: 23 samples a degree; the live pass cuts each skyline at the glasses' own pixels. */
         const val RIDGE_W = 8192

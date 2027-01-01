@@ -42,29 +42,36 @@ class SceneFileTest {
         }
 
     @Test fun everyKindComesBackBitForBit() {
-        for ((still, living) in listOf(true to false, false to true, false to false)) {
-            val bands = SceneFile.bands(still, living)
-            read(written(bands), bands) { i, got -> assertArrayEquals("$still $living band $i", pixels(bands[i], i), got) }
+        for ((kind, living) in listOf(SceneFile.Kind.STILL to true, SceneFile.Kind.MOVING to true, SceneFile.Kind.LIGHT to true, SceneFile.Kind.MOVING to false)) {
+            val bands = SceneFile.bands(kind, living)
+            read(written(bands), bands) { i, got -> assertArrayEquals("$kind $living band $i", pixels(bands[i], i), got) }
         }
     }
 
     @Test fun theBandsCoverEachPictureOnceAndTheLivingOnesComeFirst() {
-        val bands = SceneFile.bands(still = false, living = true)
-        for (p in listOf(SceneFile.Part.LIVING_FIRST, SceneFile.Part.LIVING_SECOND, SceneFile.Part.SKY)) {
-            var row = 0
-            for (b in bands.filter { it.part == p }) {
-                assertEquals(row, b.row)
-                row += b.rows
+        val parts = mapOf(
+            SceneFile.Kind.MOVING to listOf(SceneFile.Part.LIVING_FIRST, SceneFile.Part.LIVING_SECOND, SceneFile.Part.SKY),
+            SceneFile.Kind.LIGHT to listOf(SceneFile.Part.LIGHT_FIRST, SceneFile.Part.LIGHT_SECOND, SceneFile.Part.SKY),
+            SceneFile.Kind.STILL to listOf(SceneFile.Part.STILL),
+        )
+        for ((kind, its) in parts) {
+            val bands = SceneFile.bands(kind, living = true)
+            assertEquals(its, bands.map { it.part }.distinct())
+            for (p in its) {
+                var row = 0
+                for (b in bands.filter { it.part == p }) {
+                    assertEquals(row, b.row)
+                    row += b.rows
+                }
+                assertEquals(p.h, row)
             }
-            assertEquals(p.h, row)
+            assertTrue(bands.all { it.bytes <= SceneFile.largestBand })
         }
-        assertEquals(SceneFile.Part.LIVING_FIRST, bands.first().part)
-        assertEquals(WallpaperShelf.stillBytes, SceneFile.bands(still = true, living = false).sumOf { it.bytes.toLong() })
-        assertTrue(bands.all { it.bytes <= SceneFile.largestBand })
+        assertEquals(WallpaperShelf.stillBytes, SceneFile.bands(SceneFile.Kind.STILL, living = true).sumOf { it.bytes.toLong() })
     }
 
     @Test fun aFileCutShortDamagedOrOfAnotherVersionIsRefused() {
-        val bands = SceneFile.bands(still = true, living = false)
+        val bands = SceneFile.bands(SceneFile.Kind.STILL, living = true)
         val file = written(bands)
         assertThrows(IOException::class.java) { read(file.copyOf(file.size - 9), bands) }
         assertThrows(IOException::class.java) { read(file.copyOf(file.size / 2), bands) }
@@ -72,6 +79,20 @@ class SceneFileTest {
         assertThrows(IOException::class.java) { read(file, bands, SceneFile.keyOf(listOf("a", "c"), 4)) }
         val bad = file.copyOf().also { it[file.size / 2] = (it[file.size / 2] + 1).toByte() }
         assertThrows(IOException::class.java) { read(bad, bands) }
+    }
+
+    @Test fun aSceneHeldStillIsReadFromWhateverIsThere() {
+        fun read(held: Boolean, vararg there: SceneFile.Kind) = SceneFile.Kind.toRead(held) { it in there }
+        val (moving, light, still) = SceneFile.Kind.entries
+        assertEquals(still, read(true, moving, still))
+        // Changed away before its still picture was written (C. R.'s Night sky, 1 January 2027): not made from nothing again.
+        assertEquals(moving, read(true, moving))
+        assertEquals(light, read(true, light))
+        assertEquals(moving, read(false, moving, still))
+        assertEquals(light, read(false, light, still))
+        // Not held any more: a still picture is no moving scene.
+        assertEquals(null, read(false, still))
+        assertEquals(null, read(true))
     }
 
     @Test fun anotherShaderOrTimetableIsAnotherKey() {

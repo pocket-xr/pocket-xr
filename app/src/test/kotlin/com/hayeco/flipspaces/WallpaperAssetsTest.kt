@@ -38,6 +38,16 @@ class WallpaperAssetsTest {
         }
     }
 
+    @Test fun aSceneMadeLighterSaysHow() {
+        for (scene in Wallpaper.Scene.entries.filter { it.painted }) {
+            val src = File(dir, "${scene.shader}.glsl").readText()
+            assertTrue(scene.key, src.contains("#ifdef LIGHT") == scene.lightens)
+        }
+        // #version has to stay the first line.
+        val light = Wallpaper.Live.light("#version 300 es\nvoid main() {}")
+        assertTrue(light, light == "#version 300 es\n#define LIGHT\nvoid main() {}")
+    }
+
     @Test fun theScenesAndSwitchesAreTranslated() {
         val names = Wallpaper.Scene.entries.filter { it.painted }.map { "wallpaper_${it.key}" } + listOf("wallpaper_darken", "wallpaper_darken_help", "wallpaper_motion", "wallpaper_motion_help", "wallpaper_motion_held")
         val files = File(main, "res").listFiles()!!.filter { it.name.startsWith("values") }.map { File(it, "wallpaper_strings.xml") }.filter { it.isFile }

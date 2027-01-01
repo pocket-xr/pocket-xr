@@ -54,8 +54,14 @@ float curtains(vec2 q, float t) {
 vec4 bakeLiving(vec3 d, float t) {
   if (d.y < 0.03) return vec4(0.0);
   vec3 o = vec3(0.0);
+#ifdef LIGHT
+  // Half the steps, so their starts are spread evenly over neighbouring pixels: by chance alone they would show as grain.
+  const int N = 64;
+  float start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+#else
   const int N = 128;
   float start = hash(vec3(gl_FragCoord.xy, 3.0));
+#endif
   float before = 0.0;
   for (int i = 0; i < N; i++) {
     // Steps close together at the bottom, where the curtain's hem is sharp.

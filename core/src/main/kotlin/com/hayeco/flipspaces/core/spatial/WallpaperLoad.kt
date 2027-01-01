@@ -16,7 +16,7 @@ import java.util.Locale
  * reached either before the scene shows, when one picture of its living layer costs more GPU time than there is between
  * two, or once it shows, when the Space falls behind and its own drawing is the reason. One of these for each scene shown.
  */
-class WallpaperLoad(private val livingS: Int) {
+class WallpaperLoad(private val livingS: Int, private val livingRows: Int = Wallpaper.Live.LIVING_H) {
     /** What a band is part of: the still parts, the living layer, or the still picture of the whole scene. */
     enum class Band { SKY, LIVING, STILL }
 
@@ -39,6 +39,7 @@ class WallpaperLoad(private val livingS: Int) {
     private var gpuMs = 0.0
     private var gpuFrames = 0
     private var behind = 0
+    private var short = 0
 
     /** Why this phone cannot keep the scene moving, for the log; null while it can, or nothing says otherwise. */
     var tooHeavy: String? = null
@@ -66,7 +67,7 @@ class WallpaperLoad(private val livingS: Int) {
         c.rowMs = if (row > c.rowMs) row else c.rowMs * 0.6 + row * 0.4
         c.lastRows = rows
         c.unanswered = 0
-        if (band != Band.LIVING || livingS <= 0 || firstRows >= Wallpaper.Live.LIVING_H) return
+        if (band != Band.LIVING || livingS <= 0 || firstRows >= livingRows) return
         firstMs += ms
         firstRows += rows
         if (firstMs >= livingS * 1000.0 && tooHeavy == null) {
@@ -80,6 +81,7 @@ class WallpaperLoad(private val livingS: Int) {
         if (windowMs < 0L || nowMs - lastMs > GAP_MS || nowMs < lastMs) {
             restart(nowMs)
             behind = 0
+            short = 0
             return
         }
         lastMs = nowMs
@@ -90,8 +92,10 @@ class WallpaperLoad(private val livingS: Int) {
         val refresh = if (refreshMs.isFinite()) maxOf(refreshMs, REF_MS) else REF_MS
         val share = frames * refresh / spent
         val gpu = if (gpuFrames >= MIN_RESULTS) gpuMs / gpuFrames else 0.0
-        behind = if (share < BEHIND && gpu >= refresh * GPU_SHARE) behind + 1 else 0
-        if (tooHeavy == null && (behind >= 2 || behind == 1 && share < FAR_BEHIND)) {
+        val its = gpu >= refresh * GPU_SHARE
+        behind = if (share < BEHIND && its) behind + 1 else 0
+        short = if (share < SHORT && its) short + 1 else 0
+        if (tooHeavy == null && (behind >= 2 || behind == 1 && share < FAR_BEHIND || short >= SHORT_WINDOWS)) {
             tooHeavy = "the Space drew %.0f frames a second with it, at %.1f ms of GPU time a frame".format(Locale.ROOT, frames * 1000.0 / spent, gpu)
         }
         restart(nowMs)
@@ -126,8 +130,16 @@ class WallpaperLoad(private val livingS: Int) {
 
         /** Two windows this long, one after the other, with under [BEHIND] of the frames; one is enough under [FAR_BEHIND]. */
         const val WINDOW_MS = 2000L
-        const val BEHIND = 0.9
+        const val BEHIND = 0.85
         const val FAR_BEHIND = 0.7
+
+        /**
+         * Only a little short of the frames, it has to stay so for this many windows. Until 1.9.13 two were enough, and C.
+         * R.'s S20 gave up Night sky for good after 4 seconds at 52 frames a second, when it had drawn 55 to 59 for half a
+         * minute.
+         */
+        const val SHORT = 0.9
+        const val SHORT_WINDOWS = 6
 
         /** And the Space's own drawing taking at least this share of a refresh: slow for another reason is not the scene's. */
         const val GPU_SHARE = 0.8

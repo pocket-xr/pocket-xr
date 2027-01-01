@@ -17,21 +17,24 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Unreleased (a tester's Galaxy S20: "Can't this be saved to local storage?"): finished scenes kept as files ([SceneFile]) in
- * the app's cache, so one is made once and then only read. At most one file a scene; Android may clear them when the phone
- * runs short, and so may the user (Clear cache). The GPU's side runs on the GL thread a band at a time and never waits;
+ * the app's cache, so one is made once and then only read. One file a scene; Android may clear them when the phone
+ * runs short, and so may the user (Clear cache). A scene held still keeps its moving file too, for when it gets another try. The GPU's side runs on the GL thread a band at a time and never waits;
  * packing, reading and writing are on a thread of their own.
  */
 class WallpaperStore(private val dir: File) {
-    fun file(scene: Wallpaper.Scene, key: String, still: Boolean) = File(dir, "${scene.key}-$key.${if (still) STILL else MOVING}")
+    fun file(scene: Wallpaper.Scene, key: String, kind: SceneFile.Kind) = File(dir, "${scene.key}-$key.${kind.ending}")
+
+    /** The file to read [scene] from, null for none ([SceneFile.Kind.toRead]). */
+    fun toRead(scene: Wallpaper.Scene, key: String, held: Boolean): SceneFile.Kind? = SceneFile.Kind.toRead(held) { file(scene, key, it).exists() }
 
     /** [scene] was found too heavy to move not long ago, and its still picture is here. */
     fun heldLately(scene: Wallpaper.Scene, key: String): Boolean {
-        val age = System.currentTimeMillis() - file(scene, key, still = true).lastModified()
+        val age = System.currentTimeMillis() - file(scene, key, SceneFile.Kind.STILL).lastModified()
         return age in 0 until SceneFile.STILL_KEEP_MS
     }
 
     /** [scene]'s still pictures gone: it gets another try at moving. */
-    fun dropStill(scene: Wallpaper.Scene) = drop { it.name.startsWith("${scene.key}-") && it.name.endsWith(".$STILL") }
+    fun dropStill(scene: Wallpaper.Scene) = drop { it.name.startsWith("${scene.key}-") && it.name.endsWith(".${SceneFile.Kind.STILL.ending}") }
 
     private fun drop(which: (File) -> Boolean) {
         dir.listFiles()?.filter(which)?.forEach { it.delete() }
@@ -41,8 +44,9 @@ class WallpaperStore(private val dir: File) {
      * A finished scene read off the GPU and written away: [step] once a frame until it says it is over. Each band is copied
      * by the GPU into a buffer and fetched a frame or more later, so no frame waits for it.
      */
-    inner class Saver(private val scene: Wallpaper.Scene, private val key: String, private val still: Boolean, private val pictures: Pictures) {
-        private val bands = SceneFile.bands(still, scene.livingS > 0)
+    inner class Saver(private val scene: Wallpaper.Scene, private val key: String, private val kind: SceneFile.Kind, private val pictures: Pictures) {
+        private val still = kind == SceneFile.Kind.STILL
+        private val bands = SceneFile.bands(kind, scene.livingS > 0)
         private var next = 0
         private var fence = 0L
         private var fbo = 0
@@ -56,7 +60,7 @@ class WallpaperStore(private val dir: File) {
 
         // The worker's.
         private var writer: SceneFile.Writer? = null
-        private val target = file(scene, key, still)
+        private val target = file(scene, key, kind)
         private val part = File(dir, "${scene.key}.part")
 
         init {
@@ -69,7 +73,7 @@ class WallpaperStore(private val dir: File) {
             }
         }
 
-        /** False once it is over, done or not. [clock]: the scene's, whose first two pictures are read before it needs their layers. */
+        /** False once it is over, done or not. [clock]: the scene's, whose first two pictures are read before it needs their layers; null once only the still picture is left. */
         fun step(clock: Wallpaper.LivingLayer?): Boolean {
             if (failed != null) return end()
             if (fence != 0L) {
@@ -96,8 +100,8 @@ class WallpaperStore(private val dir: File) {
             if (waiting.get() >= MOST_WAITING) return true
             val band = bands[next]
             val made = when (band.part) {
-                SceneFile.Part.LIVING_FIRST -> clock?.stillThere(0) == true
-                SceneFile.Part.LIVING_SECOND -> clock?.stillThere(1) == true
+                SceneFile.Part.LIVING_FIRST, SceneFile.Part.LIGHT_FIRST -> clock?.stillThere(0) == true
+                SceneFile.Part.LIVING_SECOND, SceneFile.Part.LIGHT_SECOND -> clock?.stillThere(1) == true
                 else -> true
             }
             if (!made) return end("the scene had moved on")
@@ -200,9 +204,9 @@ class WallpaperStore(private val dir: File) {
                 Log.i(TAG, "wallpaper: ${scene.key} not saved: ${e.javaClass.simpleName}: ${e.message}")
                 return
             }
-            // The scene's other files, moving or still or of an older app version, are of no more use.
-            drop { it.name.startsWith("${scene.key}-") && it != target }
-            Log.i(TAG, "wallpaper: ${scene.key} saved${if (still) " as its still picture" else ""}, ${target.length() shr 10} KB; all of them ${(dir.listFiles()?.sumOf { it.length() } ?: 0L) shr 20} MB")
+            // The scene's other files are of no more use, but for the moving one beside its still picture.
+            drop { it.name.startsWith("${scene.key}-") && it != target && !(still && it.name.startsWith("${scene.key}-$key.")) }
+            Log.i(TAG, "wallpaper: ${scene.key} saved${said(kind)}, ${target.length() shr 10} KB; all of them ${(dir.listFiles()?.sumOf { it.length() } ?: 0L) shr 20} MB")
         }
     }
 
@@ -212,8 +216,8 @@ class WallpaperStore(private val dir: File) {
     }
 
     /** A saved scene read back: [step] once a frame puts a band in its picture, until it is [Step.DONE] or [Step.FAILED]. */
-    inner class Restorer(scene: Wallpaper.Scene, key: String, still: Boolean) {
-        private val bands = SceneFile.bands(still, scene.livingS > 0)
+    inner class Restorer(scene: Wallpaper.Scene, key: String, val kind: SceneFile.Kind) {
+        private val bands = SceneFile.bands(kind, scene.livingS > 0)
         private val startMs = SystemClock.uptimeMillis()
         private var next = 0
         private val empty = ArrayBlockingQueue<ByteBuffer>(READY)
@@ -227,7 +231,7 @@ class WallpaperStore(private val dir: File) {
         val tookMs: Long get() = SystemClock.uptimeMillis() - startMs
 
         init {
-            val f = file(scene, key, still)
+            val f = file(scene, key, kind)
             worker.execute {
                 try {
                     if (!stopped && f.exists()) read(f, key)
@@ -281,8 +285,13 @@ class WallpaperStore(private val dir: File) {
 
     companion object {
         private const val TAG = "FlipSpaces/Space"
-        private const val MOVING = "moving"
-        private const val STILL = "still"
+
+        /** What of a scene was saved or read, for the log. */
+        fun said(kind: SceneFile.Kind) = when (kind) {
+            SceneFile.Kind.MOVING -> ""
+            SceneFile.Kind.LIGHT -> " with its lighter living layer"
+            SceneFile.Kind.STILL -> " as its still picture"
+        }
 
         /** Bands fetched and not yet written, at most. */
         private const val MOST_WAITING = 3
