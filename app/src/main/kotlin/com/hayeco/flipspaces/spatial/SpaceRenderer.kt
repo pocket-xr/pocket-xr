@@ -2964,9 +2964,12 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             val (w, h) = size
             val dpi = resizeGate.appliedDpi(id)
             // 0.5.30: the size the app had before, for the relayout nudge ([com.hayeco.flipspaces.core.spatial.ResizeRelayout]).
-            val before = com.hayeco.flipspaces.core.spatial.PanelDisplaySpec(p.width, p.height, p.dpi)
-            val newSize = w != p.width || h != p.height
-            if (newSize) p.resize(w, h)
+            val before = resizeGate.before(id) ?: com.hayeco.flipspaces.core.spatial.PanelDisplaySpec(p.width, p.height, p.dpi)
+            // Unreleased (the vivo locked once more on 1.9.13, 31 Dec 2026): the display's size, not the window's. Steady
+            // mode gave a window its new size while its display was still opening, so nothing looked changed here and
+            // the display was resized in place, which locks that phone ([com.hayeco.flipspaces.core.spatial.ResizeLockGuard]).
+            val newSize = w != before.widthPx || h != before.heightPx
+            if (w != p.width || h != p.height) p.resize(w, h)
             p.dpi = dpi
             if (newSize && moves && p.panel.isApp && pointer.grabOn(id) == null) {
                 moveToNewDisplay(p, display, com.hayeco.flipspaces.core.spatial.PanelDisplaySpec(w, h, dpi))
@@ -5634,6 +5637,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // 0.5.13: 60 Hz for the panel in focus (or the first), 30 Hz for the others.
             val rate = ThermalGuard.requestedFps(thermalStatus, focused = focusedPanelId == null || focusedPanelId == p.panel.id)
             val openDpi = p.dpi
+            val openW = p.width
+            val openH = p.height
             val opened = opened@{ id: Int?, error: String?, gen: Int ->
                 if (id != null) askedRates[id] = rate
                 if (p.removed || p.state != PanelState.Opening(attempt)) {
@@ -5664,7 +5669,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 p.state = PanelState.Showing(id, error)
                 onGl {
                     p.settledFromMs = SystemClock.uptimeMillis()
-                    resizeGate.opened(p.panel.id, p.width, p.height, openDpi)
+                    resizeGate.opened(p.panel.id, openW, openH, openDpi)
                     // 0.5.21: a size or density asked for while it opened goes through the gate now.
                     val s = displaySpec(p.panel, wideView.isOn(p.panel.packageName), p.appShape)
                     resizeGate.request(p.panel.id, s.widthPx, s.heightPx, s.dpi)
@@ -5677,7 +5682,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             // Kept through a change of the glasses' view, its app still open ([com.hayeco.flipspaces.core.spatial.PanelPark]).
             val waited = PanelHost.parkedDisplay(p.panel.id, p.panel.activityName)
             if (waited != null) {
-                PanelHost.unpark(waited, p.width, p.height, openDpi, p.surface) { error, gen ->
+                PanelHost.unpark(waited, openW, openH, openDpi, p.surface) { error, gen ->
                     Log.i(PANEL_TAG, "panel ${p.panel.id} ${p.panel.label}: " + if (error == null) "back on display $waited, its app still open" else "display $waited did not come back ($error); its app starts again")
                     if (error == null) opened(waited, null, gen)
                     else {
@@ -5690,7 +5695,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 }
                 continue
             }
-            PanelHost.open(p.panel.label, p.panel.packageName, p.panel.activityName, p.width, p.height, p.surface, attempt, rate, openDpi, opened)
+            PanelHost.open(p.panel.label, p.panel.packageName, p.panel.activityName, openW, openH, p.surface, attempt, rate, openDpi, opened)
         }
     }
 

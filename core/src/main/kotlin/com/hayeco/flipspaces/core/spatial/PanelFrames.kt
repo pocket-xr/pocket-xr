@@ -330,6 +330,7 @@ class PanelResizeGate(
     private data class Entry(
         var appliedW: Int, var appliedH: Int, var wantW: Int, var wantH: Int, var lastMs: Long,
         var appliedDpi: Int = PanelDisplays.DENSITY_DPI, var wantDpi: Int = PanelDisplays.DENSITY_DPI,
+        var before: PanelDisplaySpec = PanelDisplaySpec(appliedW, appliedH, appliedDpi),
     ) {
         val differs: Boolean get() = wantW != appliedW || wantH != appliedH || wantDpi != appliedDpi
     }
@@ -364,6 +365,9 @@ class PanelResizeGate(
 
     private fun near(a: Int, b: Int): Boolean = b > 0 && kotlin.math.abs(a - b) <= b * LIVE_CHANGE
 
+    /** What the display behind [panelId] had before the size [due] last gave: the display's own, not the window's. */
+    fun before(panelId: Int): PanelDisplaySpec? = entries[panelId]?.before
+
     /** The density last sent for [panelId] (with the size [due] gave). */
     fun appliedDpi(panelId: Int): Int = entries[panelId]?.appliedDpi ?: PanelDisplays.DENSITY_DPI
 
@@ -378,6 +382,7 @@ class PanelResizeGate(
             if (!e.differs || hold(id)) continue
             if (nowMs - e.lastMs < minGapMs) continue
             if (nowMs - e.lastMs < settleMs && !ready(id)) continue
+            e.before = PanelDisplaySpec(e.appliedW, e.appliedH, e.appliedDpi)
             e.appliedW = e.wantW
             e.appliedH = e.wantH
             e.appliedDpi = e.wantDpi
