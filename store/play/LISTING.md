@@ -227,8 +227,11 @@ installed apps (the launcher's list), messages and notifications (the Notificati
 location, contacts, files.
 
 Audio, from the version that has Microphone for a PC screen: the voice goes from the phone to the user's own Mac, with
-AES-GCM and a key only those two hold, and is not saved. Check Play's end-to-end encryption exception against that
-before submitting that version, and declare audio if it does not fit.
+AES-GCM and a key only those two hold, and is not saved. It is never sent without that encryption
+(`LiSendPocketXrMicrophone`). Play leaves out data that is "unreadable by you or anyone other than the sender and recipient
+as a result of end-to-end encryption" (Play Console Help, Data safety, read 1 January 2027). By our reading this fits, so
+the answers above stay as they are; Google has not confirmed it. The cautious answer instead: Audio, Voice or sound
+recordings, collected, not shared, processed ephemerally, optional, for app functionality.
 
 Why "Shared: No": Google receives the statistics as the provider of the MediaPipe library that runs inside Pocket XR,
 not as a third party Pocket XR passes data to. If Mike prefers the most cautious answer, mark both rows as also shared
