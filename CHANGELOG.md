@@ -19,7 +19,7 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   phone, because the window changed size just as it opened. It now gets a new display then too, as every other size change
   has since 1.9.4. Found in the 1.9.13 logs from Anton Kravchenko's vivo V2562, where it happened once. Not tried on a
   phone yet.
-- **Pocket XR asks about your microphone before a PC screen first connects to a Mac.** The same tester missed the setting,
+- **Pocket XR asks about your microphone before a PC screen first connects to a Mac.** The Aura tester missed the setting,
   because a new PC screen connects as soon as it is paired. It asks once, and only when the Mac can take your voice. Your
   answer can be changed later under Picture. Not tried on glasses or a phone yet.
 
