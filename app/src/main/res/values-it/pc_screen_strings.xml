@@ -103,6 +103,10 @@
     <string name="pc_screen_microphone_denied">La tua voce non viene inviata. Consenti il microfono a Pocket XR nelle impostazioni di Android.</string>
     <string name="pc_screen_microphone_no_device">La tua voce non viene inviata. Installa BlackHole sul Mac e ricollegati.</string>
     <string name="pc_screen_microphone_not_here">La tua voce non viene inviata. Questo computer ha bisogno dell\'ultimo Pocket XR per Mac.</string>
+    <string name="pc_screen_microphone_ask">Usare il tuo microfono su questo Mac?</string>
+    <string name="pc_screen_microphone_ask_help">La tua voce va al Mac mentre questo schermo è connesso, così le sue app ti sentono. Nell\'app sul Mac scegli BlackHole come microfono. Puoi cambiarlo più tardi in %1$s.</string>
+    <string name="pc_screen_microphone_ask_yes">Usa il microfono</string>
+    <string name="pc_screen_microphone_ask_no">Non ora</string>
     <string name="pc_screen_stats">Statistiche sullo schermo</string>
     <string name="pc_screen_off">No</string>
     <string name="pc_screen_on">Sì</string>

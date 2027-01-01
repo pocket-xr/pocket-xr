@@ -2,6 +2,13 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+- **Pocket XR asks about your microphone before a PC screen first connects to a Mac.** The tester who asked for the
+  microphone missed its setting, because a new PC screen connects as soon as it is paired. It asks once, and only when the
+  Mac can take your voice. You can change your answer later under Picture. Tried by the same tester on an XREAL Aura with its
+  puck: the question came up, and their recording on the Mac had no choppy sound. Not tried on other glasses or on a phone.
+
 ## 1.9.14: talk to your Mac, and steadier windows on the Luma Ultra
 
 - **Your voice can reach a Mac.** A PC screen has a new Microphone setting, off by default. Turn it on, and what the

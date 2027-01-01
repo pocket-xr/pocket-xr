@@ -89,6 +89,9 @@ class PcScreenStore(context: Context, val slot: Int = 0) {
         get() = prefs.getBoolean(KEY_MICROPHONE, false)
         set(value) = prefs.edit().putBoolean(KEY_MICROPHONE, value).apply()
 
+    /** Someone has said whether to send the microphone, in the settings or when asked ([PcScreenMicrophone.ask]). */
+    val microphoneChosen: Boolean get() = prefs.contains(KEY_MICROPHONE)
+
     /** The stream's numbers on the screen (frame rate, network, decode). */
     var stats: Boolean
         get() = prefs.getBoolean(KEY_STATS, false)

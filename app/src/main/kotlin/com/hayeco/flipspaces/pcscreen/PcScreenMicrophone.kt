@@ -75,6 +75,7 @@ class PcScreenMicrophone(private val context: Context, private val tag: String) 
         var refused = 0
         var peak = 0
         var frames = 0
+        val gaps = MicGaps()
         while (running) {
             var n = 0
             while (n < FRAME && running) {
@@ -86,6 +87,7 @@ class PcScreenMicrophone(private val context: Context, private val tag: String) 
                 n += r
             }
             if (!running) break
+            gaps.read(android.os.SystemClock.elapsedRealtimeNanos())
             peak = maxOf(peak, peak(pcm))
             if (MoonBridge.micSend(handle, pcm) == 1) sent++ else refused++
             // A second after the start, then every 10 s: enough for a log to say whether the glasses were heard.
@@ -93,7 +95,7 @@ class PcScreenMicrophone(private val context: Context, private val tag: String) 
                 val from = record.routedDevice?.let { describe(it) } ?: "an unknown device"
                 // Android gives silence to an app it does not count as in use, or while another app has the microphone.
                 val silenced = record.activeRecordingConfiguration?.isClientSilenced == true
-                Log.i(tag, "microphone: from $from, $sent sent, $refused not sent, loudest $peak of 32767" + if (silenced) ", silenced by Android" else "")
+                Log.i(tag, "microphone: from $from, $sent sent, $refused not sent, loudest $peak of 32767, ${gaps.line()}" + if (silenced) ", silenced by Android" else "")
                 peak = 0
             }
         }
@@ -158,10 +160,56 @@ class PcScreenMicrophone(private val context: Context, private val tag: String) 
             else -> Choice.SEND
         }
 
+        /** Whether to ask before connecting: only where the voice would be taken ([READY]), and only until it is [chosen]. */
+        fun ask(chosen: Boolean, offer: String?): Boolean = !chosen && offer == READY
+
         /** Which of the inputs' types to ask for: a USB one, else none (-1, Android's own choice). */
         fun preferred(types: List<Int>): Int =
             types.indexOfFirst { it == AudioDeviceInfo.TYPE_USB_HEADSET || it == AudioDeviceInfo.TYPE_USB_DEVICE }
 
         fun peak(pcm: ShortArray): Int = pcm.maxOf { kotlin.math.abs(it.toInt()) }
+    }
+}
+
+/**
+ * Unreleased (a tester with an Aura, 31 Dec 2026: choppy at times, clear with the head still; which sound, and why, isn't
+ * known): whether the voice was read in time, for the log. A packet is [PcScreenMicrophone.FRAME] samples, 20 ms.
+ *
+ * A long wait alone loses nothing, because Android keeps a few packets. Sound that was lost leaves the packets read
+ * behind the clock for good, so "behind" that stays up after a long wait is a gap in the voice.
+ */
+internal class MicGaps {
+    private var startNs = 0L
+    private var lastNs = 0L
+    private var packets = 0L
+    private var longestNs = 0L
+    private var late = 0
+
+    /** A whole packet was read at [nowNs]. */
+    fun read(nowNs: Long) {
+        if (packets++ == 0L) startNs = nowNs
+        else {
+            val wait = nowNs - lastNs
+            longestNs = maxOf(longestNs, wait)
+            if (wait > LATE_NS) late++
+        }
+        lastNs = nowNs
+    }
+
+    /** The waits since the last call, and how far the packets are behind the clock since the first one. */
+    fun line(): String {
+        val behindNs = if (packets == 0L) 0L else lastNs - startNs - (packets - 1) * PACKET_NS
+        val text = "longest wait ${longestNs / MS} ms, $late over ${LATE_NS / MS} ms, ${behindNs / MS} ms behind the clock"
+        longestNs = 0
+        late = 0
+        return text
+    }
+
+    private companion object {
+        const val MS = 1_000_000L
+        const val PACKET_NS = 1_000_000_000L * PcScreenMicrophone.FRAME / PcScreenMicrophone.RATE
+
+        /** Three packets: what the Mac keeps in hand is 60 ms too. */
+        const val LATE_NS = 60 * MS
     }
 }
