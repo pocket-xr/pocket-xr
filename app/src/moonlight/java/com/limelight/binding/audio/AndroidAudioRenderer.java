@@ -32,6 +32,10 @@ public class AndroidAudioRenderer implements AudioRenderer {
     private boolean fellBack;
     private int peak;
     private long peakSinceMs;
+    // Pocket XR (an Aura tester, 31 Dec 2026: choppy at times, clear with the head still; which sound, and why, isn't
+    // known): with the peak, how often the track ran out of sound and the longest wait for more of it to come in.
+    private int underrunsLogged;
+    private long lastSoundMs, longestWaitMs;
 
     public AndroidAudioRenderer(Context context, boolean enableAudioFx) {
         this.context = context;
@@ -214,8 +218,14 @@ public class AndroidAudioRenderer implements AudioRenderer {
         long now = android.os.SystemClock.uptimeMillis();
         for (short v : audioData) { int a = Math.abs((int) v); if (a > peak) peak = a; }
         if (peakSinceMs == 0) peakSinceMs = now;
+        if (lastSoundMs != 0) longestWaitMs = Math.max(longestWaitMs, now - lastSoundMs);
+        lastSoundMs = now;
         if (now - peakSinceMs >= 5000) {
-            LimeLog.info("Audio peak over 5 s: " + peak + " of 32767, play position " + track.getPlaybackHeadPosition() + (lowLatencyUsed ? " (low latency)" : " (standard)"));
+            int underruns = track.getUnderrunCount();
+            LimeLog.info("Audio peak over 5 s: " + peak + " of 32767, play position " + track.getPlaybackHeadPosition() + (lowLatencyUsed ? " (low latency)" : " (standard)")
+                    + ", ran out " + Math.max(0, underruns - underrunsLogged) + " times, longest wait for sound " + longestWaitMs + " ms");
+            underrunsLogged = underruns;
+            longestWaitMs = 0;
             peak = 0;
             peakSinceMs = now;
         }
@@ -233,6 +243,7 @@ public class AndroidAudioRenderer implements AudioRenderer {
                     this.track = track;
                     track.play();
                     lowLatencyUsed = false;
+                    underrunsLogged = 0; // the new track counts from 0
                     old.pause();
                     old.flush();
                     old.release();

@@ -37,4 +37,26 @@ class PcScreenMicrophoneTest {
     @Test fun theLoudestSample() {
         assertEquals(32768, PcScreenMicrophone.peak(shortArrayOf(5, Short.MIN_VALUE, 7)))
     }
+
+    private fun MicGaps.readAt(vararg ms: Long) = ms.forEach { read(it * 1_000_000) }
+
+    @Test fun `packets read on time leave no gap`() {
+        val g = MicGaps()
+        g.readAt(1000, 1020, 1040, 1060)
+        assertEquals("longest wait 20 ms, 0 over 60 ms, 0 ms behind the clock", g.line())
+    }
+
+    @Test fun `a long wait that is caught up loses nothing`() {
+        val g = MicGaps()
+        g.readAt(1000, 1080, 1081, 1082, 1083, 1100)
+        assertEquals("longest wait 80 ms, 1 over 60 ms, 0 ms behind the clock", g.line())
+    }
+
+    @Test fun `lost sound stays behind the clock`() {
+        val g = MicGaps()
+        g.readAt(1000, 1200, 1220)
+        assertEquals("longest wait 200 ms, 1 over 60 ms, 180 ms behind the clock", g.line())
+        g.readAt(1240)
+        assertEquals("longest wait 20 ms, 0 over 60 ms, 180 ms behind the clock", g.line())
+    }
 }
