@@ -94,7 +94,7 @@ object MouseRoute {
      * the Space's window on the glasses' display and were dropped). A touchscreen's finger there moves the Space's pointer
      * and a tap clicks. True when taken.
      */
-    fun onSpaceTouch(event: MotionEvent, displayId: Int?): Boolean {
+    fun onSpaceTouch(event: MotionEvent, displayId: Int?, windowWidth: Int = 0, windowHeight: Int = 0): Boolean {
         if (!SpaceSession.routesToSpace || isMouse(event)) return false
         if (!event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN) && !event.isFromSource(InputDevice.SOURCE_TOUCHPAD)) return false
         val device = event.device?.name ?: "device ${event.deviceId}"
@@ -105,6 +105,8 @@ object MouseRoute {
         val action = event.actionMasked
         val logged = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
         if (logged && touchLines <= MAX_TOUCH_LINES) touchLines++
+        // Test build neckband7 (#273): a down first puts the pointer where the finger is ([WindowTouchAim]), so a tap clicks there.
+        if (action == MotionEvent.ACTION_DOWN) aimAtTouch(event.x, event.y, windowWidth, windowHeight)?.let(::submit)
         val reports = when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> touch.onDown(event.x, event.y, event.eventTime)
             MotionEvent.ACTION_MOVE -> touch.onMove(event.x, event.y, event.eventTime)
@@ -125,6 +127,35 @@ object MouseRoute {
             holding = mouse.pressed
             signals.forEach(::submit)
         }
+        return true
+    }
+
+    /** The Space's pointer held at a touch's place ([WindowTouchAim]); null before the Space has drawn a frame. */
+    private fun aimAtTouch(x: Float, y: Float, windowWidth: Int, windowHeight: Int): PointerSignal? {
+        val view = SpaceSession.aim?.viewport ?: return null
+        val p = com.hayeco.flipspaces.core.pointer.WindowTouchAim.aim(x, y, windowWidth, windowHeight, view.inputWidth, view.inputHeight) ?: return null
+        return PointerSignal.MoveTo(p.x, p.y, held = true)
+    }
+
+    private var hoverLines = 0
+    private const val MAX_HOVER_LINES = 60
+
+    /**
+     * Test build neckband7 (#273): neckband6 showed no move between a remote tap's down and up, and no mouse either, so
+     * whether the Neckband Remote's arrow sends hover events to the Space's window is not known. Any that are not a
+     * mouse's are logged (at most [MAX_HOVER_LINES] a run), and a touchscreen's or touchpad's hover moves the Space's
+     * pointer to the same place, so the pointer follows the remote's arrow if they come. True when taken.
+     */
+    fun onSpaceHover(event: MotionEvent, view: View): Boolean {
+        if (!SpaceSession.routesToSpace || isMouse(event)) return false
+        if (hoverLines < MAX_HOVER_LINES) {
+            hoverLines++
+            Log.i(TAG, "Space window generic motion ${MotionEvent.actionToString(event.actionMasked)} at %.0f, %.0f on display ${view.display?.displayId}, source 0x${Integer.toHexString(event.source)}, tool ${event.getToolType(0)}, from ${event.device?.name ?: "device ${event.deviceId}"}".format(event.x, event.y) +
+                if (hoverLines == MAX_HOVER_LINES) " (no more of these lines this run)" else "")
+        }
+        if (!event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN) && !event.isFromSource(InputDevice.SOURCE_TOUCHPAD)) return false
+        if (event.actionMasked != MotionEvent.ACTION_HOVER_MOVE && event.actionMasked != MotionEvent.ACTION_HOVER_ENTER) return false
+        aimAtTouch(event.x, event.y, view.width, view.height)?.let(::submit)
         return true
     }
 
@@ -178,8 +209,8 @@ object MouseRoute {
         view.isFocusable = true
         view.isFocusableInTouchMode = true
         view.setOnCapturedPointerListener { _, e -> onMotion(e) }
-        view.setOnGenericMotionListener { _, e -> onMotion(e) }
-        view.setOnTouchListener { v, e -> onMotion(e) || (touchMoves && onSpaceTouch(e, v.display?.displayId)) }
+        view.setOnGenericMotionListener { v, e -> onMotion(e) || (touchMoves && onSpaceHover(e, v)) }
+        view.setOnTouchListener { v, e -> onMotion(e) || (touchMoves && onSpaceTouch(e, v.display?.displayId, v.width, v.height)) }
         val focus = ViewTreeObserver.OnWindowFocusChangeListener { has -> if (has) capture(view) else cancelIfHeld() }
         view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
