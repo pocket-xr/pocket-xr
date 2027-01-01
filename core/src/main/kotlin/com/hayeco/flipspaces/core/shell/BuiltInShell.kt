@@ -23,12 +23,15 @@ enum class ShellBackend {
  * Which backend the app uses (stage 2). The user's own choice wins. With none, someone who already uses Shizuku (it is
  * running and Pocket XR is allowed) and has not paired the built-in helper keeps Shizuku after the update, with no new
  * setup; that choice is then stored, so Shizuku stopping later (a restart) does not move them to an unpaired helper.
- * Everyone else gets the built-in helper.
+ * Everyone else gets the built-in helper. Shizuku stored but since uninstalled counts as no choice: that user gets the
+ * helper instead of being asked to install Shizuku again (a VITURE Pro 2 user on Reddit, 1 Jan 2027). It is stored only
+ * once the helper is paired, so Shizuku back on the phone before then is used again.
  */
 object ShellBackendChoice {
     data class Pick(val backend: ShellBackend, val store: Boolean, val why: String)
 
-    fun decide(stored: ShellBackend?, shizukuReady: Boolean, helperPaired: Boolean): Pick = when {
+    fun decide(stored: ShellBackend?, shizukuReady: Boolean, helperPaired: Boolean, shizukuGone: Boolean = false): Pick = when {
+        stored == ShellBackend.SHIZUKU && shizukuGone -> Pick(ShellBackend.BUILT_IN, store = helperPaired, why = "Shizuku is not installed any more")
         stored != null -> Pick(stored, store = false, why = "chosen in Pocket XR")
         shizukuReady && !helperPaired -> Pick(ShellBackend.SHIZUKU, store = true, why = "Shizuku already runs and allows Pocket XR, and the built-in helper is not paired")
         else -> Pick(ShellBackend.BUILT_IN, store = false, why = "the default")

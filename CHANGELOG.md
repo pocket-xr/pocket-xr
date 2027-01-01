@@ -5,7 +5,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 ## Unreleased
 
 - **Your voice can reach a Mac.** A PC screen has a new Microphone setting, off by default. Turn it on, and what the
-  glasses or phone hear goes to a Mac with Pocket XR, so a voice app there can hear you. The Mac needs BlackHole, a free
+  glasses or phone hear goes to a Mac with Pocket XR, so a voice app there can hear you. Pocket XR also asks once, before
+  a PC screen first connects to a Mac that can take your voice, and you can change your answer later under Picture. That
+  question has not been tried on glasses or a phone yet. The Mac needs BlackHole, a free
   virtual microphone, and Pocket XR for Mac 0.5.27 or later. Asked for by a tester with an XREAL Aura, who tried it with
   the Aura's puck: apps on the Mac heard them with no echo. The voice was choppy at times. Not tried on other glasses or
   on a phone.
@@ -19,9 +21,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   phone, because the window changed size just as it opened. It now gets a new display then too, as every other size change
   has since 1.9.4. Found in the 1.9.13 logs from Anton Kravchenko's vivo V2562, where it happened once. Not tried on a
   phone yet.
-- **Pocket XR asks about your microphone before a PC screen first connects to a Mac.** The Aura tester missed the setting,
-  because a new PC screen connects as soon as it is paired. It asks once, and only when the Mac can take your voice. Your
-  answer can be changed later under Picture. Not tried on glasses or a phone yet.
+- **Pocket XR should no longer ask for Shizuku once you've removed it.** If you used Shizuku with an earlier version, Pocket
+  XR kept using it and asked you to install it again after you uninstalled it. It now moves to its own helper, which you
+  pair once. Reported by a VITURE Pro 2 user on Reddit. Not tried on a phone yet.
 
 ## 1.9.13: the picture comes back, and fewer closes on Snapdragon phones
 
