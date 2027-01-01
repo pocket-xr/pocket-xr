@@ -4,13 +4,24 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 
 ## Unreleased
 
+- **Pocket XR asks about your microphone before a PC screen first connects to a Mac.** The tester who asked for the
+  microphone missed its setting, because a new PC screen connects as soon as it is paired. It asks once, and only when the
+  Mac can take your voice. You can change your answer later under Picture. Tried by the same tester on an XREAL Aura with its
+  puck: the question came up, and their recording on the Mac had no choppy sound. Not tried on other glasses or on a phone.
+
+## 1.9.14: talk to your Mac, and steadier windows on the Luma Ultra
+
 - **Your voice can reach a Mac.** A PC screen has a new Microphone setting, off by default. Turn it on, and what the
-  glasses or phone hear goes to a Mac with Pocket XR, so a voice app there can hear you. Pocket XR also asks once, before
-  a PC screen first connects to a Mac that can take your voice, and you can change your answer later under Picture. That
-  question has not been tried on glasses or a phone yet. The Mac needs BlackHole, a free
+  glasses or phone hear goes to a Mac with Pocket XR, so a voice app there can hear you. The Mac needs BlackHole, a free
   virtual microphone, and Pocket XR for Mac 0.5.27 or later. Asked for by a tester with an XREAL Aura, who tried it with
   the Aura's puck: apps on the Mac heard them with no echo. The voice was choppy at times. Not tried on other glasses or
   on a phone.
+- **Turning your head should no longer tilt the windows on a VITURE Luma Ultra.** If the Space started while the glasses faced
+  down, Pocket XR could mix up turning and tilting, and remember it. It now keeps the right directions, and drops a wrong
+  choice it saved earlier. Made by StarshipHull, who tried it on a Luma Ultra with a VITURE Neckband Pro.
+- **A Glasses Bridge that Android won't link to Pocket XR is no longer tried over and over.** This only happens when the two
+  come from different builds, such as a test build next to the released bridge. Android's refusal showed on the glasses each time.
+  Also by StarshipHull, tried on the same glasses. Not tried with the official app and bridge together.
 - **Wallpapers should no longer be made again each time you pick them.** A scene that your phone is too slow to keep
   moving is shown as a still picture, and that picture was never saved. It now is, and comes back in about a second. Reported
   by a tester with a Galaxy S20 and a VITURE Luma. Not tried on a phone yet.
