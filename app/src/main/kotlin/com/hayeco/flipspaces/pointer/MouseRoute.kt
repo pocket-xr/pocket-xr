@@ -116,7 +116,7 @@ object MouseRoute {
         }
         if (logged && touchLines <= MAX_TOUCH_LINES) {
             val did = reports.joinToString(", ") { r -> if (r.dx != 0f || r.dy != 0f) "move" else if (r.buttons != 0) "press" else "let go" }.ifEmpty { "nothing" }
-            Log.i(TAG, "Space window touch ${MotionEvent.actionToString(action)} at %.0f, %.0f on display $displayId, %d ms after its down: %s".format(event.x, event.y, event.eventTime - event.downTime, did) +
+            Log.i(TAG, "Space window touch ${MotionEvent.actionToString(action)} at %.0f, %.0f on display $displayId from device ${event.deviceId}, %d ms after its down: %s".format(event.x, event.y, event.eventTime - event.downTime, did) +
                 if (touchLines == MAX_TOUCH_LINES) " (no more of these lines this run)" else "")
         }
         if (reports.isEmpty()) return true
@@ -138,7 +138,9 @@ object MouseRoute {
     }
 
     private var hoverLines = 0
-    private const val MAX_HOVER_LINES = 60
+    private var hoverCount = 0L
+    private var hoverKind = ""
+    private const val MAX_HOVER_LINES = 200
 
     /**
      * Test build neckband7 (#273): neckband6 showed no move between a remote tap's down and up, and no mouse either, so
@@ -148,12 +150,21 @@ object MouseRoute {
      */
     fun onSpaceHover(event: MotionEvent, view: View): Boolean {
         if (!SpaceSession.routesToSpace || isMouse(event)) return false
-        if (hoverLines < MAX_HOVER_LINES) {
+        // neckband8: the first 20, then only when the source, tool, device or display changes, or every 120th, so a whole run
+        // shows which remote mode sends what.
+        hoverCount++
+        val kind = "${view.display?.displayId}/${event.source}/${event.getToolType(0)}/${event.deviceId}"
+        val worth = hoverCount <= 20 || kind != hoverKind || hoverCount % 120 == 0L
+        hoverKind = kind
+        if (worth && hoverLines < MAX_HOVER_LINES) {
             hoverLines++
-            Log.i(TAG, "Space window generic motion ${MotionEvent.actionToString(event.actionMasked)} at %.0f, %.0f on display ${view.display?.displayId}, source 0x${Integer.toHexString(event.source)}, tool ${event.getToolType(0)}, from ${event.device?.name ?: "device ${event.deviceId}"}".format(event.x, event.y) +
+            Log.i(TAG, "Space window generic motion ${MotionEvent.actionToString(event.actionMasked)} at %.0f, %.0f on display ${view.display?.displayId}, source 0x${Integer.toHexString(event.source)}, tool ${event.getToolType(0)}, from ${event.device?.name ?: "device ${event.deviceId}"} (hover $hoverCount)".format(event.x, event.y) +
                 if (hoverLines == MAX_HOVER_LINES) " (no more of these lines this run)" else "")
         }
-        if (!event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN) && !event.isFromSource(InputDevice.SOURCE_TOUCHPAD)) return false
+        // Test build neckband8 (#273): on SpaceWalker's glasses display every hover came as a mouse source with a finger
+        // tool (0x2002, tool 1), which [isMouse] leaves out, so the pointer only jumped on each tap and was unseen between.
+        if (!event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN) && !event.isFromSource(InputDevice.SOURCE_TOUCHPAD) &&
+            !event.isFromSource(InputDevice.SOURCE_MOUSE)) return false
         if (event.actionMasked != MotionEvent.ACTION_HOVER_MOVE && event.actionMasked != MotionEvent.ACTION_HOVER_ENTER) return false
         aimAtTouch(event.x, event.y, view.width, view.height)?.let(::submit)
         return true
