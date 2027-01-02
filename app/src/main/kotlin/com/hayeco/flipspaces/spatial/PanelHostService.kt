@@ -1645,6 +1645,40 @@ class PanelHostService : IPanelHost.Stub() {
         "unknown: ${describe(e)}"
     }
 
+    /** Test build neckband4 (#273): see IPanelHost.neckbandProbe and NeckbandProbe. Runs in the shell's process. */
+    override fun neckbandProbe(): String = try {
+        val probe = com.hayeco.flipspaces.core.spatial.NeckbandProbe
+        val sf = runCatching { dumpsys("SurfaceFlinger") }.getOrNull()
+        probe.report(
+            listOf(
+                "dumpsys display" to probe.displayLines(runCatching { dumpsys("display") }.getOrNull()),
+                "SurfaceFlinger display ids" to runCatching { dumpsys("SurfaceFlinger", "--display-id") }.getOrNull()
+                    .orEmpty().lines().map { it.trim() }.filter { it.isNotEmpty() }.take(com.hayeco.flipspaces.core.spatial.NeckbandProbe.MAX_LINES),
+                "composed on each physical display" to probe.composedLines(sf?.let { SurfaceFlingerLayers.composedLayers(it) }.orEmpty()),
+                "dumpsys usb (VITURE)" to probe.usbLines(runCatching { dumpsys("usb") }.getOrNull()),
+                "running VITURE processes" to probe.vitureLines(runCatching { command("ps", "-A", "-o", "PID,USER,NAME") }.getOrNull()),
+                "VITURE packages" to probe.vitureLines(runCatching { command("pm", "list", "packages") }.getOrNull()),
+            ),
+        )
+    } catch (e: Throwable) {
+        "unknown: ${describe(e)}"
+    }
+
+    /** Test build neckband5 (#273): see IPanelHost.processOf. Runs in the shell's process. */
+    override fun processOf(pid: Int): String = try {
+        com.hayeco.flipspaces.core.spatial.NeckbandProbe.processLine(command("ps", "-A", "-o", "PID,PPID,USER,NAME"), pid)
+            ?: "unknown: no process $pid now"
+    } catch (e: Throwable) {
+        "unknown: ${describe(e)}"
+    }
+
+    private fun command(vararg args: String): String {
+        val process = ProcessBuilder(args.toList()).redirectErrorStream(true).start()
+        val text = process.inputStream.bufferedReader().readText()
+        process.waitFor(5, TimeUnit.SECONDS)
+        return text
+    }
+
     /** 0.5.19: the first exit record of [packageName] (`dumpsys activity exit-info`), trimmed. */
     override fun appShape(displayId: Int): String = try {
         val text = dumpsys("activity", "activities")
@@ -1981,21 +2015,40 @@ class PanelHostService : IPanelHost.Stub() {
     /** 1.1.15: the display's root tasks as "taskId package" lines, top first ([com.hayeco.flipspaces.core.spatial.LaunchDisplay]). */
     override fun rootTaskLines(displayId: Int): Array<String>? = guard(null) {
         val infos = rootTaskInfos(displayId) ?: return@guard null
+        infos.filterNotNull().mapNotNull { r -> rootTaskLine(r) }.toTypedArray()
+    }
+
+    /**
+     * Unreleased (neckband3, issue #273: apps left their windows for VITURE's SpaceWalker, and a search of the displays
+     * Pocket XR can list found them nowhere): every root task on every display, private ones included,
+     * IActivityTaskManager.getAllRootTaskInfos (Android 12 and up), else Android 11's getAllStackInfos.
+     */
+    override fun allRootTaskLines(): Array<String>? = guard(null) {
+        val m = taskManager.javaClass.methods.firstOrNull { m ->
+            (m.name == "getAllRootTaskInfos" || m.name == "getAllStackInfos") && m.parameterTypes.isEmpty()
+        } ?: throw NoSuchMethodException("IActivityTaskManager has no list of every root task (Android ${Build.VERSION.SDK_INT})")
+        val infos = m.invoke(taskManager) as? List<*> ?: return@guard null
         infos.filterNotNull().mapNotNull { r ->
-            val id = taskField(r, "taskId") as? Int ?: return@mapNotNull null
-            // 1.6.46 (Mike's Aura: DeX's Desk read "empty" while Netflix's task was in it, so the Desk was left out, Netflix
-            // was taken for closed, and the glasses went back to 3D with Netflix still up): a root with no activity of its
-            // own is listed too, as "-", for its child tasks.
-            val pkg = listOf("topActivity", "baseActivity").firstNotNullOfOrNull { (field(r, it) as? android.content.ComponentName)?.packageName } ?: "-"
-            // 1.6.43: who started the task, and its child tasks', which stay the app while another app's screen (Android's
-            // sign-in picker) fills it.
-            // 1.6.45: and its child tasks' ids, so a task the app was seen in is known again under another name.
-            val children = (field(r, "childTaskIds") as? IntArray)?.toList().orEmpty()
-            // Unreleased: and whether Android shows it, so an app whose Back sent its task to the back is seen as behind
-            // the Space ([com.hayeco.flipspaces.core.spatial.ProtectedTasks.behind]).
-            val visible = taskField(r, "isVisible") as? Boolean
-            com.hayeco.flipspaces.core.spatial.LaunchDisplay.line(id, pkg, owners(r).joinToString(",").ifEmpty { null }, children, visible)
+            val display = taskField(r, "displayId") as? Int ?: -1
+            rootTaskLine(r)?.let { com.hayeco.flipspaces.core.spatial.TaskSearch.line(display, it) }
         }.toTypedArray()
+    }
+
+    /** One root task as [com.hayeco.flipspaces.core.spatial.LaunchDisplay.line], or null without a task id. */
+    private fun rootTaskLine(r: Any): String? {
+        val id = taskField(r, "taskId") as? Int ?: return null
+        // 1.6.46 (Mike's Aura: DeX's Desk read "empty" while Netflix's task was in it, so the Desk was left out, Netflix
+        // was taken for closed, and the glasses went back to 3D with Netflix still up): a root with no activity of its
+        // own is listed too, as "-", for its child tasks.
+        val pkg = listOf("topActivity", "baseActivity").firstNotNullOfOrNull { (field(r, it) as? android.content.ComponentName)?.packageName } ?: "-"
+        // 1.6.43: who started the task, and its child tasks', which stay the app while another app's screen (Android's
+        // sign-in picker) fills it.
+        // 1.6.45: and its child tasks' ids, so a task the app was seen in is known again under another name.
+        val children = (field(r, "childTaskIds") as? IntArray)?.toList().orEmpty()
+        // Unreleased: and whether Android shows it, so an app whose Back sent its task to the back is seen as behind
+        // the Space ([com.hayeco.flipspaces.core.spatial.ProtectedTasks.behind]).
+        val visible = taskField(r, "isVisible") as? Boolean
+        return com.hayeco.flipspaces.core.spatial.LaunchDisplay.line(id, pkg, owners(r).joinToString(",").ifEmpty { null }, children, visible)
     }
 
     /**

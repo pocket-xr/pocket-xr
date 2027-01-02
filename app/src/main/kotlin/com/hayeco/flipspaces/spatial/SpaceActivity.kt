@@ -330,7 +330,8 @@ class SpaceActivity : Activity() {
             override fun surfaceDestroyed(h: android.view.SurfaceHolder) = Unit
         })
         // A Bluetooth or USB mouse moves the Space's own pointer, captured while this window has focus (MouseRoute).
-        com.hayeco.flipspaces.pointer.MouseRoute.attach(this)
+        // Test build neckband5 (#273): a finger on this window (the Neckband Remote app in SpaceWalker mode) moves it too.
+        com.hayeco.flipspaces.pointer.MouseRoute.attach(this, touchMoves = true)
     }
 
     /** Unreleased: the Space's surface as last reported, and the view whose surface is twice as wide ([fitHalf]). */
@@ -1803,8 +1804,22 @@ class SpaceActivity : Activity() {
         }
     }
 
+    /** Test build neckband4 (#273): how many neckband reports this Space has logged (one at the first answer, one 30 s on). */
+    private var neckbandReports = 0
+
+    private val neckbandReport: Runnable = Runnable {
+        if (isFinishing || isDestroyed || neckbandReports >= 2) return@Runnable
+        neckbandReports++
+        val n = neckbandReports
+        PanelHost.neckbandProbe { text ->
+            text.lines().forEach { Log.i(MODE_TAG, "neckband report $n (the Space on display $openedOn): $it") }
+        }
+        if (n < 2) main.postDelayed(neckbandReport, 30_000L)
+    }
+
     private fun onScreenReply(stage: ShowStage, reply: String) {
         if (checkingStage != stage || isFinishing || isDestroyed) return
+        if (neckbandReports == 0) main.post(neckbandReport)
         val kind = OnScreen.kindOf(reply)
         when (val step = showCheck.result(SystemClock.uptimeMillis(), kind)) {
             VisibleCheck.Step.Confirmed -> {
@@ -2279,7 +2294,28 @@ class SpaceActivity : Activity() {
         )
     }
 
+    /** Test build neckband5 (#273): where Pocket XR itself closed the Space, for [onDestroy]'s line. */
+    private var finishedFrom: String? = null
+
+    override fun finish() {
+        if (finishedFrom == null) {
+            finishedFrom = Throwable().stackTrace.drop(1).take(3).joinToString(" < ") { "${it.fileName}:${it.lineNumber}" }
+            Log.i(MODE_TAG, "Pocket XR closes the Space (from $finishedFrom)")
+        }
+        super.finish()
+    }
+
     override fun onDestroy() {
+        // Test build neckband5 (#273, SpaceWalker mode): the Space ended 4 s after a move-back with no reason logged.
+        Log.i(
+            MODE_TAG,
+            "the Space is destroyed on display ${runCatching { display?.displayId }.getOrNull()}: " + when {
+                finishedFrom != null -> "Pocket XR closed it (from $finishedFrom)"
+                isFinishing -> "something outside Pocket XR finished it or removed its task (task $taskId)"
+                isChangingConfigurations -> "Android makes it again for a configuration change"
+                else -> "Android destroyed it without finishing it (task $taskId)"
+            },
+        )
         // Unreleased: a presented Space still running behind another app got no stop of its own.
         watchScreen(false)
         if (spaceRuns) stopSpace()

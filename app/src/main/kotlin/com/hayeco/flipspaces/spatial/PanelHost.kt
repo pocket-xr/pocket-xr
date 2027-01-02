@@ -83,8 +83,8 @@ object PanelHost {
     // Bridge test 11: 19, launchFullScreen.
     // Unreleased: 20, phoneKeyboard and textField (the spatial keyboard).
     // Unreleased: 26, filmWindow, filmSlides and slideFilm (a protected app in a window beside the Space's, in Steady mode);
-    // 21 to 26 were test builds. 27, promptToPhone.
-    private const val SERVICE_VERSION = 27
+    // 21 to 26 were test builds. 27, promptToPhone. 28, neckband test builds: allRootTaskLines (54), neckbandProbe (55), processOf (56).
+    private const val SERVICE_VERSION = 28
 
     /**
      * 0.5.52: window displays on the shell's virtual device (Developer: "Windows stay awake when the phone sleeps (test)"),
@@ -908,6 +908,18 @@ object PanelHost {
         }
     }
 
+    /**
+     * neckband3 (issue #273: "Any app disappears and they go to spacewalker"): [packageName]'s root tasks on every display
+     * Android has, private ones included, which [whereIs] can't see. [done] gets null when the service could not tell.
+     */
+    fun findEverywhere(packageName: String, done: (List<com.hayeco.flipspaces.core.spatial.TaskSearch.Found>?) -> Unit) {
+        calls.execute {
+            val h = host ?: return@execute done(null)
+            val lines = runCatching { h.allRootTaskLines() }.getOrNull() ?: return@execute done(null)
+            done(com.hayeco.flipspaces.core.spatial.TaskSearch.of(packageName, lines))
+        }
+    }
+
     /** 1.1.15: moves root task [taskId] onto [displayId]; [done] gets null or why not. */
     fun moveTask(taskId: Int, displayId: Int, done: (String?) -> Unit) {
         calls.execute {
@@ -1139,6 +1151,28 @@ object PanelHost {
         reads.execute {
             val reply = service?.let { h ->
                 runCatching { h.presentTimes(SpaceActivity::class.java.name) }.getOrElse { "unknown: ${it.javaClass.simpleName}: ${it.message}" }
+            } ?: "unknown: the panel service is not connected"
+            done(reply)
+        }
+    }
+
+    /** Test build neckband4 (#273): the neckband display, layer and USB report (see IPanelHost.neckbandProbe). */
+    fun neckbandProbe(done: (String) -> Unit) {
+        val service = host
+        reads.execute {
+            val reply = service?.let { h ->
+                runCatching { h.neckbandProbe() }.getOrElse { "unknown: ${it.javaClass.simpleName}: ${it.message}" }
+            } ?: "unknown: the panel service is not connected"
+            done(reply)
+        }
+    }
+
+    /** Test build neckband5 (#273): the process with [pid] now (see IPanelHost.processOf). */
+    fun processOf(pid: Int, done: (String) -> Unit) {
+        val service = host
+        reads.execute {
+            val reply = service?.let { h ->
+                runCatching { h.processOf(pid) }.getOrElse { "unknown: ${it.javaClass.simpleName}: ${it.message}" }
             } ?: "unknown: the panel service is not connected"
             done(reply)
         }

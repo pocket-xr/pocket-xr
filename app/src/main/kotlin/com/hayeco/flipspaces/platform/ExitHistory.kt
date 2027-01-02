@@ -40,6 +40,8 @@ object ExitHistory {
                     (r.description?.let { ": $it" } ?: ""),
             )
         }
+        // Test build neckband5 (#273): who the force stops came from.
+        NeckbandWatch.exitRecords(records.map { it.description })
         val now = LastExit.System(
             bootCount = runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT) }.getOrNull(),
             serverStarts = systemProperty("sys.system_server.start_count")?.toIntOrNull(),

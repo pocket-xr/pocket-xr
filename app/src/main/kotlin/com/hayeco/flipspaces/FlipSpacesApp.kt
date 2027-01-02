@@ -45,6 +45,8 @@ class FlipSpacesApp : Application() {
         AppLogFile.start(this)
         // Unreleased (issue #273): why the last runs ended, and whether Android's system restarted since.
         com.hayeco.flipspaces.platform.ExitHistory.log(this)
+        // Test build neckband5 (#273): who force stops Pocket XR and when the pointer service is turned off.
+        com.hayeco.flipspaces.platform.NeckbandWatch.start(this)
         // 0.5.68: the bundled font, before the Space or the trackpad paints any text: loaded above, for every process.
         GlassesAutoOpen.start(this)
         // Unreleased (the Aura puck): a PC screen window Android XR closed ends its session on the computer.

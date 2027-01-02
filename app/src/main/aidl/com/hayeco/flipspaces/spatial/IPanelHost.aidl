@@ -260,4 +260,22 @@ interface IPanelHost {
      * now, "failed" first when it could not be; empty when there was none. A task is tried once.
      */
     String promptToPhone(int displayId) = 53;
+
+    /**
+     * Unreleased (neckband3, issue #273): every root task on every display, private ones included, as "displayId<TAB>"
+     * then rootTaskLines' line. Null when the shell could not tell.
+     */
+    String[] allRootTaskLines() = 54;
+
+    /**
+     * Test build neckband4 (#273): which logical display each physical screen shows, who owns each display, the layers
+     * every physical screen composes, and which VITURE apps run and hold USB access (NeckbandProbe). Reads only.
+     */
+    String neckbandProbe() = 55;
+
+    /**
+     * Test build neckband5 (#273): the process with [pid] now, as `ps -A -o PID,PPID,USER,NAME` shows it (the caller
+     * named by a force stop's exit record), or "unknown: ..." when no process has it. Reads only.
+     */
+    String processOf(int pid) = 56;
 }
