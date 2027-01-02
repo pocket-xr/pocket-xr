@@ -347,6 +347,16 @@ class ControlCenter {
         turned = false
     }
 
+    /**
+     * 6doftest3 (MrPopkorn: "when press to center it doesnt come in front of me"): an open card moves in front of the gaze
+     * on Recentre, on the page it shows, without its opening motion again. Nothing when it is closed.
+     */
+    fun moveTo(gazeYaw: Float, gazePitch: Float) {
+        if (!isOpen) return
+        yaw = wrapDegrees(gazeYaw)
+        pitch = gazePitch.coerceIn(-SpaceLauncher.MAX_ANCHOR_PITCH, SpaceLauncher.MAX_ANCHOR_PITCH)
+    }
+
     fun close() {
         isOpen = false
     }

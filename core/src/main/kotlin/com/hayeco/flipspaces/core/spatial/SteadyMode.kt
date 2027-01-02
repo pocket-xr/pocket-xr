@@ -67,8 +67,40 @@ object SteadyMode {
     fun sixDofOn(model: GlassesModel?, eye: Boolean = false): Boolean =
         model == GlassesModel.AURA || (eye && XrealEye.oneFamily(model))
 
-    /** Glasses whose 6DoF hold Pocket XR turns on and off itself (Spatial Anchor, 10405): the Aura only. */
-    fun appAnchor(model: GlassesModel?): Boolean = model == GlassesModel.AURA
+    /**
+     * Glasses whose 6DoF hold Pocket XR turns on and off itself (Spatial Anchor, 10405): the Aura, and 6doftest4 the One
+     * series with the XREAL Eye ([eye]). The same setting is reported to be a 1S's 6DoF switch, refused with no camera
+     * fitted (docs/6DOF-PLAN.md, section 8). Untested on a One here: Steady mode reads the
+     * anchor back and gives up on it after [GlassesDisplayCommands.ANCHOR_TRIES], so glasses that ignore it still finish.
+     */
+    fun appAnchor(model: GlassesModel?, eye: Boolean = false): Boolean =
+        model == GlassesModel.AURA || (eye && XrealEye.oneFamily(model))
+
+    /**
+     * 6doftest3 (MrPopkorn, XREAL One): on glasses whose anchor Pocket XR does not set ([appAnchor] false), their Spatial
+     * Anchor read on (10404 = 1) as Ultrawide goes is the user's own 6DoF switch in the glasses' menu.
+     */
+    fun ownAnchor(appAnchor: Boolean, anchor: Int?): Boolean = !appAnchor && anchor == 1
+
+    /**
+     * 6doftest4: whether the anchor now on is Pocket XR's own, for [ownAnchor]. On the Aura it always counts as Pocket
+     * XR's (as before). On the One series with the Eye only while Steady mode in 6DoF set it: in Steady mode without 6DoF,
+     * their anchor turned on is still the user's own 6DoF from the glasses' menu, and is left on (6doftest3).
+     */
+    fun anchorIsOurs(appAnchor: Boolean, sixDof: Boolean, oneFamily: Boolean): Boolean = appAnchor && (sixDof || !oneFamily)
+
+    /** 6doftest3: said on the glasses when Steady mode steps aside for their own 6DoF ([ownAnchor]). */
+    val OWN_ANCHOR: String get() = UiText.get("spatial_steady_own_anchor", "Steady mode is off: your glasses' own 6DoF (Spatial Anchor) is on, so Pocket XR leaves it to them")
+
+    /**
+     * 6doftest6: Steady mode in 6DoF finished, but the glasses do not read their 6DoF as on ([anchor] is not 1): refused
+     * (no Eye fitted), or not said. Only on glasses whose 6DoF Pocket XR sets on the user's word that an Eye is there.
+     */
+    fun sixDofNotSaid(sixDof: Boolean, appAnchor: Boolean, oneFamily: Boolean, anchor: Int?): Boolean =
+        sixDof && appAnchor && oneFamily && anchor != 1
+
+    /** 6doftest6: said on the glasses for [sixDofNotSaid]. */
+    val SIX_DOF_NOT_SAID: String get() = UiText.get("spatial_steady_6dof_refused", "Steady mode is on, but your glasses did not say that 6DoF is on. It needs the XREAL Eye fitted")
 
     /** 1.4.1: said on the glasses when Steady mode in 6DoF is ready on glasses where the user turns 6DoF on. */
     val TURN_ON_6DOF: String get() = UiText.get("spatial_steady_turn_on_6dof", "Steady mode in 6DoF: turn on 6DoF in your glasses' menu (Spatial Display) so the screen stays put as you move")

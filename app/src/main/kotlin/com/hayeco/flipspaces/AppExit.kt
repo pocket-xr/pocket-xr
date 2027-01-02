@@ -53,6 +53,7 @@ object AppExit {
     fun cleared(context: Context, from: com.hayeco.flipspaces.core.GlassesReady.From) {
         if (!com.hayeco.flipspaces.core.AfterExit.clearedBy(from) || !exited) return
         keep(context, false)
+        com.hayeco.flipspaces.spatial.GlassesDisplayControl.exitRestoreCancelled()
         Log.i(TAG, "Exit Pocket XR ended by ${from.name.lowercase()}: watching for the glasses again")
         com.hayeco.flipspaces.pointer.PointerHub.exitChanged()
     }
@@ -94,6 +95,7 @@ object AppExit {
     fun reopened(context: Context) {
         if (!exited) return
         keep(context, false)
+        com.hayeco.flipspaces.spatial.GlassesDisplayControl.exitRestoreCancelled()
         Log.i(TAG, "Pocket XR opened again after Exit: watching for the glasses again")
         com.hayeco.flipspaces.pointer.PointerHub.exitChanged()
         GlassesReadyService.start(context, GlassesReady.From.PHONE_SCREEN)
@@ -105,6 +107,8 @@ object AppExit {
         main.post {
             Log.i(TAG, "Exit Pocket XR ($from): closing the Space, hands, head tracking and the ready service")
             keep(app, true)
+            // 6doftest3 (MrPopkorn): the glasses' 2D / 3D and Ultrawide go back as they were before Pocket XR.
+            runCatching { com.hayeco.flipspaces.spatial.GlassesDisplayControl.exitRestore(app) }
             GlassesAutoOpen.exited()
             com.hayeco.flipspaces.pointer.PointerHub.exitChanged()
             SpaceActivity.alive()?.let { space ->

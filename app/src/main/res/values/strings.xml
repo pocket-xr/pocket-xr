@@ -822,6 +822,7 @@
     <string name="home_recenter_tilt_off">Off: recenter keeps the windows on the horizon</string>
     <string name="home_steady_6dof">Steady mode in 6DoF</string>
     <string name="home_steady_6dof_off">Off: Steady mode keeps the wide screen still as you turn your head</string>
+    <string name="home_steady_6dof_needs_eye">Off: turn this on if your XREAL Eye is fitted, and in Steady mode the wide screen stays put as you lean and move</string>
     <string name="home_steady_6dof_on_user">On: in Steady mode, turn on 6DoF in your glasses\' menu (Spatial Display) and the wide screen stays put as you lean and move. New with the XREAL Eye: please tell us how it goes</string>
     <string name="home_steady_6dof_on">On: in Steady mode the wide screen stays put as you lean and move. The glasses\' Spatial Anchor does it, and 3D is off</string>
     <string name="home_steady_screen_gap">Screen gap</string>
@@ -1455,6 +1456,8 @@
     <string name="spatial_steady_not_shown">The glasses\' wide picture for Steady mode does not come up on this phone, so Steady mode is off. Its button tries again</string>
     <string name="spatial_wide_samsung_hint">On a Samsung phone, turning on High resolutions for external display in Good Lock\'s MultiStar can fix this</string>
     <!-- Notice on the glasses -->
+    <string name="spatial_steady_own_anchor">Steady mode is off: your glasses\' own 6DoF (Spatial Anchor) is on, so Pocket XR leaves it to them</string>
+    <string name="spatial_steady_6dof_refused">Steady mode is on, but your glasses did not say that 6DoF is on. It needs the XREAL Eye fitted</string>
     <string name="spatial_steady_turn_off_6dof">Steady mode is off: turn 6DoF off again in your glasses\' menu, and use Follow mode with Stabilizer off</string>
     <!-- Setting that stops windows from being moved or resized -->
     <string name="spatial_lock_label">Lock screens</string>
