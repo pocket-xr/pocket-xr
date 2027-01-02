@@ -93,6 +93,9 @@ class SceneFileTest {
         // Not held any more: a still picture is no moving scene.
         assertEquals(null, read(false, still))
         assertEquals(null, read(true))
+        // Made lighter since: its full file would only fall behind again.
+        assertEquals(null, SceneFile.Kind.toRead(held = false, lightened = true) { it == moving })
+        assertEquals(light, SceneFile.Kind.toRead(held = false, lightened = true) { it != still })
     }
 
     @Test fun anotherShaderOrTimetableIsAnotherKey() {

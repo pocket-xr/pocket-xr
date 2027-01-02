@@ -29,10 +29,10 @@ class WallpaperLoadTest {
         for ((name, fps, gpu) in listOf(Triple("aurora", 31.0, 28.0), Triple("silk", 11.0, 95.0), Triple("moonlit_sea", 40.0, 21.0))) {
             val s = show(WallpaperLoad(2), fps, gpu)
             assertNotNull(name, s)
-            assertTrue("$name after $s s", s!! < 2.5)
+            assertTrue("$name after $s s", s!! < 4.5)
         }
-        // Ringed planet, 47 to 50 frames a second: two windows.
-        assertTrue(show(WallpaperLoad(2), 48.0, 17.5)!! in 3.5..4.5)
+        // Ringed planet, 47 to 50 frames a second: two windows once the Space has settled.
+        assertTrue(show(WallpaperLoad(2), 48.0, 17.5)!! in 11.5..14.5)
     }
 
     @Test fun aSceneThePhoneKeepsUpWithGoesOnMoving() {
@@ -54,6 +54,20 @@ class WallpaperLoadTest {
         assertNull(show(l, 57.0, 15.0, seconds = 20, from = 34_000))
         // Never better than that: after 12 seconds it is.
         assertTrue(show(WallpaperLoad(4), 52.0, 15.5, seconds = 30)!! in 11.5..13.0)
+    }
+
+    @Test fun theSpacesOwnStartIsNotTheScenes() {
+        // Aurora on the S20, 2 January 2027: read back as the Space started again after Netflix, and given up 4 seconds later
+        // at 50 frames a second and 13.5 ms.
+        val l = WallpaperLoad(2)
+        assertNull(show(l, 50.0, 13.5, seconds = 8, from = 1000))
+        assertNull(show(l, 57.0, 13.0, seconds = 30, from = 9000))
+        // The Space hidden and back: its start again.
+        assertNull(show(l, 50.0, 13.5, seconds = 8, from = 60_000))
+        // One very slow window then isn't enough either.
+        val m = WallpaperLoad(2)
+        assertNull(show(m, 30.0, 20.0, seconds = 2, from = 1000))
+        assertNull(show(m, 58.0, 13.0, seconds = 20, from = 3000))
     }
 
     @Test fun aLighterLivingLayerIsMeasuredByItsOwnRows() {

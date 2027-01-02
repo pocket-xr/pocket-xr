@@ -38,6 +38,8 @@ class WallpaperLoad(private val livingS: Int, private val livingRows: Int = Wall
     private var frames = 0
     private var gpuMs = 0.0
     private var gpuFrames = 0
+    /** When the scene began to be shown, or the Space came back: [SETTLE_MS] from here. */
+    private var sinceMs = -1L
     private var behind = 0
     private var short = 0
 
@@ -80,6 +82,7 @@ class WallpaperLoad(private val livingS: Int, private val livingRows: Int = Wall
         // The Space was hidden or paused: that is not a slow frame.
         if (windowMs < 0L || nowMs - lastMs > GAP_MS || nowMs < lastMs) {
             restart(nowMs)
+            sinceMs = nowMs
             behind = 0
             short = 0
             return
@@ -93,9 +96,11 @@ class WallpaperLoad(private val livingS: Int, private val livingRows: Int = Wall
         val share = frames * refresh / spent
         val gpu = if (gpuFrames >= MIN_RESULTS) gpuMs / gpuFrames else 0.0
         val its = gpu >= refresh * GPU_SHARE
-        behind = if (share < BEHIND && its) behind + 1 else 0
+        // The Space itself is still starting: only far behind counts yet, and not from one window.
+        val settling = nowMs - sinceMs <= SETTLE_MS
+        behind = if (share < (if (settling) FAR_BEHIND else BEHIND) && its) behind + 1 else 0
         short = if (share < SHORT && its) short + 1 else 0
-        if (tooHeavy == null && (behind >= 2 || behind == 1 && share < FAR_BEHIND || short >= SHORT_WINDOWS)) {
+        if (tooHeavy == null && (behind >= 2 || !settling && behind == 1 && share < FAR_BEHIND || short >= SHORT_WINDOWS)) {
             tooHeavy = "the Space drew %.0f frames a second with it, at %.1f ms of GPU time a frame".format(Locale.ROOT, frames * 1000.0 / spent, gpu)
         }
         restart(nowMs)
@@ -132,6 +137,12 @@ class WallpaperLoad(private val livingS: Int, private val livingRows: Int = Wall
         const val WINDOW_MS = 2000L
         const val BEHIND = 0.85
         const val FAR_BEHIND = 0.7
+
+        /**
+         * Unreleased (C. R.'s S20, 2 January 2027): after Netflix closed, the Space started again and read Aurora back at
+         * once. 4 seconds later Aurora was given up at 50 frames a second, which the Space's own start had cost as well.
+         */
+        const val SETTLE_MS = 10_000L
 
         /**
          * Only a little short of the frames, it has to stay so for this many windows. Until 1.9.13 two were enough, and C.

@@ -241,6 +241,16 @@ object GlassesAutoOpen {
         spaceClosedForUnplugMs = android.os.SystemClock.elapsedRealtime()
     }
 
+    /**
+     * Unreleased (C. R.'s S20: "When starting PocketXR I have to open the space now"): Exit Pocket XR. Android often keeps
+     * the process, and it went on remembering that the Space had been opened since the glasses were plugged in, so opening
+     * Pocket XR again with them still in did not open it. The next start counts as the first again.
+     */
+    fun exited() {
+        opened.clear()
+        slippedFrom = null
+    }
+
     /** The glasses went away: the next plug-in opens them again, and starts hands again (0.5.0). */
     fun reset() {
         opened.clear()

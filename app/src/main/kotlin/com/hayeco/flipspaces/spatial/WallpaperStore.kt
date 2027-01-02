@@ -25,7 +25,7 @@ class WallpaperStore(private val dir: File) {
     fun file(scene: Wallpaper.Scene, key: String, kind: SceneFile.Kind) = File(dir, "${scene.key}-$key.${kind.ending}")
 
     /** The file to read [scene] from, null for none ([SceneFile.Kind.toRead]). */
-    fun toRead(scene: Wallpaper.Scene, key: String, held: Boolean): SceneFile.Kind? = SceneFile.Kind.toRead(held) { file(scene, key, it).exists() }
+    fun toRead(scene: Wallpaper.Scene, key: String, held: Boolean, lightened: Boolean): SceneFile.Kind? = SceneFile.Kind.toRead(held, lightened) { file(scene, key, it).exists() }
 
     /** [scene] was found too heavy to move not long ago, and its still picture is here. */
     fun heldLately(scene: Wallpaper.Scene, key: String): Boolean {
@@ -205,7 +205,7 @@ class WallpaperStore(private val dir: File) {
                 return
             }
             // The scene's other files are of no more use, but for the moving one beside its still picture.
-            drop { it.name.startsWith("${scene.key}-") && it != target && !(still && it.name.startsWith("${scene.key}-$key.")) }
+            drop { it.name.startsWith("${scene.key}-") && it != target && !(still && it.name.startsWith("${scene.key}-$key.") && !it.name.endsWith(OLD_STILL)) }
             Log.i(TAG, "wallpaper: ${scene.key} saved${said(kind)}, ${target.length() shr 10} KB; all of them ${(dir.listFiles()?.sumOf { it.length() } ?: 0L) shr 20} MB")
         }
     }
@@ -292,6 +292,9 @@ class WallpaperStore(private val dir: File) {
             SceneFile.Kind.LIGHT -> " with its lighter living layer"
             SceneFile.Kind.STILL -> " as its still picture"
         }
+
+        /** What 1.9.14 called a still picture, no longer read ([SceneFile.Kind.STILL]). */
+        private const val OLD_STILL = ".still"
 
         /** Bands fetched and not yet written, at most. */
         private const val MOST_WAITING = 3

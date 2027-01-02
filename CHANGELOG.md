@@ -8,6 +8,14 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   microphone missed its setting, because a new PC screen connects as soon as it is paired. It asks once, and only when the
   Mac can take your voice. You can change your answer later under Picture. Tried by the same tester on an XREAL Aura with its
   puck: the question came up, and their recording on the Mac had no choppy sound. Not tried on other glasses or on a phone.
+- **Aurora should keep moving after you close a full screen app like Netflix.** Pocket XR judged the scene while the Space was still
+  starting up again, and then kept it still for a week. It now waits for the Space to settle first. If Aurora is still too
+  much for the phone, it moves with less fine lights before it is held still. Scenes that 1.9.14 held still get another try.
+  Reported by a tester with a Galaxy S20 and a VITURE Luma. Not tried on a phone yet.
+- **The Space should open by itself again after Exit Pocket XR.** With the glasses still plugged in, starting Pocket XR again
+  could leave you to open the Space yourself. Found by the same tester. Not tried on a phone yet.
+- **The small white bar should no longer come back after Exit Pocket XR.** On phones with Android 13 or older, DeX's title bar
+  could show at the top of the Space when you started Pocket XR again. Also from the same tester. Not tried on a phone yet.
 
 ## 1.9.14: talk to your Mac, and steadier windows on the Luma Ultra
 
