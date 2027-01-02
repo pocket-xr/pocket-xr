@@ -500,7 +500,7 @@
     <string name="hands_reset_text">La puntería de desarrollador vuelve al rayo de la cámara. La configuración de manos, los permisos y el inicio con las gafas se mantienen.</string>
     <string name="hands_tick_always">Marca Siempre en el aviso al conectar</string>
     <string name="hands_remember_glasses">Recordar tus gafas</string>
-    <string name="hands_mic_reason">Pocket XR necesita el permiso del micrófono para que Android pueda recordar tus gafas. Nunca graba.</string>
+    <string name="hands_mic_reason">Pocket XR necesita el permiso del micrófono para que Android pueda recordar tus gafas. Nunca graba, salvo que actives Micrófono en una pantalla de PC.</string>
     <string name="hands_got_it">Entendido</string>
     <string name="hands_allow_mic">Permitir micrófono</string>
     <string name="hands_with_glasses">Manos con las gafas</string>

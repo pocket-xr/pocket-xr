@@ -46,7 +46,7 @@ add_library(moonlight-core SHARED
     ${MLC}/nanors/deps/obl/oblas_common.c ${MLC}/nanors/deps/obl/oblas_lite.c ${MLC}/nanors/rs.c
     ${MLC}/enet/callbacks.c ${MLC}/enet/compress.c ${MLC}/enet/host.c ${MLC}/enet/list.c ${MLC}/enet/packet.c
     ${MLC}/enet/peer.c ${MLC}/enet/protocol.c ${MLC}/enet/unix.c
-    ${ML}/simplejni.c ${ML}/callbacks.c ${ML}/minisdl.c)
+    ${ML}/simplejni.c ${ML}/microphone.c ${ML}/callbacks.c ${ML}/minisdl.c)
 target_include_directories(moonlight-core PRIVATE ${MLC}/enet/include ${MLC}/nanors/deps/obl ${MLC}/nanors ${MLC}/src
     ${ML}/openssl/include ${ML}/opus/include ${ML})
 target_compile_definitions(moonlight-core PRIVATE HAS_SOCKLEN_T=1 LC_ANDROID HAVE_CLOCK_GETTIME=1)

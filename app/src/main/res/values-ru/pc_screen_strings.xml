@@ -98,6 +98,15 @@
     <string name="pc_screen_mouse_moves">Перемещение</string>
     <string name="pc_screen_precise">Точный указатель</string>
     <string name="pc_screen_clipboard">Общий буфер обмена</string>
+    <string name="pc_screen_microphone">Микрофон</string>
+    <string name="pc_screen_microphone_help">Передаёт то, что слышат очки или телефон, на Mac с Pocket XR, чтобы приложения там вас слышали. На Mac нужен BlackHole, бесплатный виртуальный микрофон: выберите его как микрофон в приложении. Изменения вступят в силу при следующем подключении.</string>
+    <string name="pc_screen_microphone_denied">Голос не передаётся. Разрешите Pocket XR микрофон в настройках Android.</string>
+    <string name="pc_screen_microphone_no_device">Голос не передаётся. Установите BlackHole на Mac и подключитесь снова.</string>
+    <string name="pc_screen_microphone_not_here">Голос не передаётся. На этом компьютере нужна последняя версия Pocket XR для Mac.</string>
+    <string name="pc_screen_microphone_ask">Использовать ваш микрофон на этом Mac?</string>
+    <string name="pc_screen_microphone_ask_help">Пока этот экран подключён, ваш голос передаётся на Mac, чтобы приложения там вас слышали. В приложении на Mac выберите BlackHole как микрофон. Изменить это можно позже в разделе «%1$s».</string>
+    <string name="pc_screen_microphone_ask_yes">Использовать микрофон</string>
+    <string name="pc_screen_microphone_ask_no">Не сейчас</string>
     <string name="pc_screen_stats">Статистика на экране</string>
     <string name="pc_screen_off">Выкл</string>
     <string name="pc_screen_on">Вкл</string>

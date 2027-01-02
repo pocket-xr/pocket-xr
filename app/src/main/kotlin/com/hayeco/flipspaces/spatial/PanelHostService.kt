@@ -1309,7 +1309,7 @@ class PanelHostService : IPanelHost.Stub() {
                     onFailure = { ", not brought to the front (${describe(it)})" },
                 )
             }
-            return "already held in root task ${field(top, "taskId")} (${modeName(mode)})$front${sweep(displayId, topToken)}"
+            return "already held in root task ${field(top, "taskId")} (${modeName(mode)})$front${liftAgain(displayId, topToken, spaceClass)}${sweep(displayId, topToken)}"
         }
         // 0.5.2: a holder the Space was taken out of (back into the DeX Desk) is left empty: it goes.
         val stale = holders.remove(displayId)?.takeIf { it != topToken }
@@ -1387,6 +1387,51 @@ class PanelHostService : IPanelHost.Stub() {
         val now = childTasks(holderToken).firstOrNull()?.let { modeName(windowingMode(it)) } ?: "mode unknown"
         return "task ${field(moving, "taskId")} moved$from into full screen root task $holderId (${taskApi.create}); the Space's task is now $now$shown$dropped${sweep(displayId, holderToken)}" +
             "; ${taskState(holderToken, "full screen task")}"
+    }
+
+    /** The displays where [spaceOnScreen] last saw the Space's layer outside its full screen task. */
+    private val layerLost = ConcurrentHashMap.newKeySet<Int>()
+
+    /** Where the Space's layer is in [dump] when it is not in the full screen task Android has it in; empty when all is well. */
+    private fun spaceElsewhere(displayId: Int, spaceClass: String, dump: String?): String = runCatching {
+        val holder = holders[displayId] ?: return ""
+        val holderId = rootTasks(displayId).firstOrNull { field(it, "token") == holder }?.let { field(it, "taskId") as? Int }
+        val leaf = childTasks(holder).firstOrNull { showsSpace(it, spaceClass) }?.let { field(it, "taskId") as? Int }
+        SurfaceFlingerLayers.heldElsewhere(dump, leaf, holderId)
+    }.getOrDefault("")
+
+    /**
+     * The Space's task out of its full screen task and into it again, when its layer was seen elsewhere. Android's task list
+     * has it in the right place, so asking for the same place moves nothing: DeX's opening animation, still running at the
+     * hold, had put only the layer back in its hidden Desk as it ended (Mike's Flip 7, 31 December 2026: no picture after
+     * Steady mode).
+     */
+    private fun liftAgain(displayId: Int, holderToken: Any, spaceClass: String): String {
+        if (!layerLost.remove(displayId)) return ""
+        return runCatching {
+            val leaf = childTasks(holderToken).firstOrNull { showsSpace(it, spaceClass) } ?: return "; not lifted again: no Space task in it"
+            val id = field(leaf, "taskId")
+            val token = field(leaf, "token") ?: return "; not lifted again: its task has no token"
+            fun move(parent: Any?) {
+                val wct = Class.forName("android.window.WindowContainerTransaction").getConstructor().newInstance()
+                method(wct, "reparent") { it.parameterTypes.size == 3 && it.parameterTypes[2] == Boolean::class.javaPrimitiveType }.invoke(wct, token, parent, true)
+                if (parent != null) {
+                    clearFreeform(wct, token)
+                    method(wct, "reorder") { it.parameterTypes.size == 2 && it.parameterTypes[1] == Boolean::class.javaPrimitiveType }.invoke(wct, parent, true)
+                }
+                method(windowOrganizer, "applyTransaction") { it.parameterTypes.size == 1 }.invoke(windowOrganizer, wct)
+                val until = SystemClock.uptimeMillis() + HOLD_WAIT_MS
+                while (childTasks(holderToken).any { field(it, "taskId") == id } != (parent != null)) {
+                    if (SystemClock.uptimeMillis() > until) error("task $id did not move ${if (parent != null) "in" else "out"}")
+                    Thread.sleep(30)
+                }
+            }
+            // Whatever happens on the way out, it goes back in.
+            val out = runCatching { move(null) }.exceptionOrNull()
+            move(holderToken)
+            showLeash(displayId, leashes[displayId])
+            if (out != null) "; not lifted again (${describe(out)})" else "; its layer was elsewhere: task $id lifted out and in again"
+        }.getOrElse { "; not lifted again (${describe(it)})" }.also { logI("full screen task on display $displayId$it") }
     }
 
     /** 0.5.7: the DeX Desk root task each display's Space was taken out of. */
@@ -1573,7 +1618,9 @@ class PanelHostService : IPanelHost.Stub() {
         val chrome = composed?.let { DexChrome.of(it).line() }
             ?: SpaceVisibility.chrome(windows, displayId, pkg, activity)?.let { "${it.line()} (window manager)" }
             ?: DexChrome.UNKNOWN
-        answer.line + DexChrome.REPLY_PREFIX + chrome + "; physical display ${physical ?: "unknown"}; root tasks top first: ${tasks.ifEmpty { "none" }}" +
+        val elsewhere = spaceElsewhere(displayId, spaceClass, dump)
+        if (OnScreen.layerLost(answer.line + elsewhere)) layerLost += displayId else layerLost -= displayId
+        answer.line + elsewhere + DexChrome.REPLY_PREFIX + chrome + "; physical display ${physical ?: "unknown"}; root tasks top first: ${tasks.ifEmpty { "none" }}" +
             if (layers.isEmpty()) "" else "; task layers: ${layers.joinToString(" / ")}"
     } catch (e: Throwable) {
         "unknown: ${describe(e)}".also { error = it }

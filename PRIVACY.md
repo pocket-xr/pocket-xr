@@ -1,6 +1,6 @@
 # Pocket XR privacy policy
 
-Last updated: 5 November 2026
+Last updated: 31 December 2026
 
 This policy covers two Android apps published by Haye & Co (Mike Haye): **Pocket XR** (`com.hayeco.flipspaces`) and the
 **Pocket XR add-on** (`com.hayeco.flipspaces.addon`). It says what they access on your phone and what, if anything,
@@ -18,7 +18,8 @@ statistics that Google's MediaPipe library, which runs hand tracking, sends to G
 
 ## What Pocket XR accesses on the phone
 
-Everything below is used on the phone only, while you use the feature, and is not sent anywhere.
+Everything below is used on the phone only, while you use the feature, and is not sent anywhere. The one exception is
+the microphone, if you turn it on for a PC screen.
 
 - **Your XR glasses over USB**: their display, motion sensor stream (for head tracking) and camera.
 - **Camera**: the glasses' own camera, for hand tracking. Each frame is processed on the phone to find your hands and
@@ -27,7 +28,9 @@ Everything below is used on the phone only, while you use the feature, and is no
   they are treated the same way. Android also needs this permission before it grants USB access to a
   camera device.
 - **Microphone permission**: held only because Android offers "Always open Pocket XR" for USB glasses with a microphone
-  only to apps that hold it. Pocket XR never records audio.
+  only to apps that hold it. Pocket XR records nothing unless you turn on **Microphone** for a PC screen (off by
+  default). While that PC screen is connected, what the microphone hears is then sent, encrypted, to your own Mac with
+  Pocket XR, so apps there can hear you. It is not saved, and it goes nowhere else.
 - **The list of installed apps** with a home screen icon, to show them in the launcher on the glasses.
 - **Battery, cell signal and Wi-Fi state**, for the status row on the glasses.
 - **Wi-Fi network names and paired Bluetooth devices**, for the Wi-Fi and Bluetooth pages of the Control Center, and to

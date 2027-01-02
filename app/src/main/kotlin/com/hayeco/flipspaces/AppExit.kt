@@ -109,6 +109,7 @@ object AppExit {
             keep(app, true)
             // 6doftest3 (MrPopkorn): the glasses' 2D / 3D and Ultrawide go back as they were before Pocket XR.
             runCatching { com.hayeco.flipspaces.spatial.GlassesDisplayControl.exitRestore(app) }
+            GlassesAutoOpen.exited()
             com.hayeco.flipspaces.pointer.PointerHub.exitChanged()
             SpaceActivity.alive()?.let { space ->
                 SpaceSession.active = false

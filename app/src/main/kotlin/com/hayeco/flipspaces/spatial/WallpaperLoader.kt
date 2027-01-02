@@ -31,7 +31,7 @@ object WallpaperLoader {
          * A scene of Pocket XR's own: the fragment shaders of its passes (each complete, from #version on) and the
          * two vertex shaders. [motion] as set ([Wallpaper.Settings.motion]).
          */
-        class Painted(val scene: Wallpaper.Scene, val sources: Sources, val motion: Boolean, line: String, gain: Float) : Loaded(line, gain)
+        class Painted(val scene: Wallpaper.Scene, val sources: Sources, val motion: Boolean, val store: WallpaperStore, line: String, gain: Float) : Loaded(line, gain)
 
         class Picture(val bitmap: Bitmap, val panorama: Boolean, val frame: Wallpaper.Frame, val ambient: FloatArray, line: String, gain: Float) : Loaded(line, gain)
     }
@@ -52,19 +52,38 @@ object WallpaperLoader {
          * Laid out as [bakeStill]'s, its bottom row first. Null if it could not be read: then nothing shows until then, as before.
          */
         val first: Bitmap? = null,
+        /** Unreleased: what the finished scene's file is kept under ([com.hayeco.flipspaces.core.spatial.SceneFile.keyOf]). */
+        val key: String = "",
     )
 
     /**
      * Unreleased (C. R.'s Galaxy S20: Aurora and Silk slowed the Space and nothing stopped them): the scenes found too heavy
      * for this phone to move ([com.hayeco.flipspaces.core.spatial.WallpaperLoad]), shown as a still picture until the app
-     * is started again or Motion is switched off and on ([tryAgain]). The Wallpaper screen says so.
+     * is started again or Motion is switched off and on ([tryAgain]). The Wallpaper screen says so. Since scenes are saved
+     * ([WallpaperStore]), a start of the app doesn't try again while the still picture is saved, for a week.
      */
     private val heldScenes = MutableStateFlow<Set<Wallpaper.Scene>>(emptySet())
     val held: StateFlow<Set<Wallpaper.Scene>> = heldScenes.asStateFlow()
 
     fun hold(scene: Wallpaper.Scene) = heldScenes.update { it + scene }
 
-    fun tryAgain(scene: Wallpaper.Scene) = heldScenes.update { it - scene }
+    /** Unreleased: the scenes whose living layer this phone makes lighter ([Wallpaper.Scene.lightens]), until the app is started again; their files say so after that. */
+    @Volatile var lightened: Set<Wallpaper.Scene> = emptySet()
+        private set
+
+    /** The GL thread only. */
+    fun lighten(scene: Wallpaper.Scene) { lightened = lightened + scene }
+
+    /** Call before [scene] is asked for again ([request]): its saved still picture is gone by then, on the same thread. */
+    fun tryAgain(context: Context, scene: Wallpaper.Scene) {
+        val store = storeOf(context)
+        worker.execute {
+            store.dropStill(scene)
+            heldScenes.update { it - scene }
+        }
+    }
+
+    private fun storeOf(context: Context) = WallpaperStore(File(context.applicationContext.cacheDir, "scenes"))
 
     /** The last scene's sources, kept so the brightness or Motion can change without reading them again. */
     private var sources: Pair<Wallpaper.Scene, Sources>? = null
@@ -103,7 +122,9 @@ object WallpaperLoader {
                 val start = SystemClock.uptimeMillis()
                 val src = sources?.takeIf { it.first == s.scene }?.second ?: sourcesOf(context, s.scene)
                 sources = s.scene to src
-                Loaded.Painted(s.scene, src, s.motion, Wallpaper.line(s) + "; its shader read in ${SystemClock.uptimeMillis() - start} ms", gain)
+                val store = storeOf(context)
+                if (store.heldLately(s.scene, src.key)) hold(s.scene)
+                Loaded.Painted(s.scene, src, s.motion, store, Wallpaper.line(s) + "; its shader read in ${SystemClock.uptimeMillis() - start} ms", gain)
             }
         }
     }
@@ -113,8 +134,10 @@ object WallpaperLoader {
         fun read(name: String) = context.assets.open("wallpaper/$name").bufferedReader().use { it.readText() }
         val body = read("common.glsl") + "\n" + read("${scene.shader}.glsl") + "\n"
         fun program(main: String) = "#version 300 es\n" + body + read(main)
-        return Sources(read("live.vert"), read("bake.vert"), program("main_live.glsl"), program("main_bake_sky.glsl"), program("main_bake_ridges.glsl"), program("main_bake_living.glsl"),
-            program("main_bake_still.glsl"), "#version 300 es\n" + read("common.glsl") + "\n" + read("main_still.glsl"), firstOf(context, scene))
+        val bakes = listOf(read("bake.vert"), program("main_bake_sky.glsl"), program("main_bake_ridges.glsl"), program("main_bake_living.glsl"), program("main_bake_still.glsl"))
+        return Sources(read("live.vert"), bakes[0], program("main_live.glsl"), bakes[1], bakes[2], bakes[3],
+            bakes[4], "#version 300 es\n" + read("common.glsl") + "\n" + read("main_still.glsl"), firstOf(context, scene),
+            com.hayeco.flipspaces.core.spatial.SceneFile.keyOf(bakes, scene.livingS))
     }
 
     private fun firstOf(context: Context, scene: Wallpaper.Scene): Bitmap? = runCatching {

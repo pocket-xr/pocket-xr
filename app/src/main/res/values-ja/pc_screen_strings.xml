@@ -98,6 +98,15 @@
     <string name="pc_screen_mouse_moves">移動量</string>
     <string name="pc_screen_precise">精密ポインター</string>
     <string name="pc_screen_clipboard">クリップボードを共有</string>
+    <string name="pc_screen_microphone">マイク</string>
+    <string name="pc_screen_microphone_help">グラスやスマートフォンに聞こえる音を Pocket XR の入った Mac に送り、Mac のアプリに声を届けます。Mac には無料の仮想マイク BlackHole が必要です。アプリのマイクに選んでください。変更は次の接続から反映されます。</string>
+    <string name="pc_screen_microphone_denied">声は送られていません。Android の設定で Pocket XR にマイクを許可してください。</string>
+    <string name="pc_screen_microphone_no_device">声は送られていません。Mac に BlackHole をインストールして、もう一度接続してください。</string>
+    <string name="pc_screen_microphone_not_here">声は送られていません。このコンピューターには最新の Pocket XR for Mac が必要です。</string>
+    <string name="pc_screen_microphone_ask">この Mac でマイクを使いますか？</string>
+    <string name="pc_screen_microphone_ask_help">この画面の接続中、声を Mac に送り、Mac のアプリに届けます。Mac のアプリでは、マイクに BlackHole を選んでください。あとで［%1$s］で変更できます。</string>
+    <string name="pc_screen_microphone_ask_yes">マイクを使う</string>
+    <string name="pc_screen_microphone_ask_no">今はしない</string>
     <string name="pc_screen_stats">画面に統計を表示</string>
     <string name="pc_screen_off">オフ</string>
     <string name="pc_screen_on">オン</string>

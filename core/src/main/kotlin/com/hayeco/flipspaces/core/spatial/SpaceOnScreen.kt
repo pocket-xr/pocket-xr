@@ -40,6 +40,16 @@ sealed interface OnScreen {
         const val PREFIX_UNKNOWN = "unknown: "
         const val SHOWN_LAYERS = 6
 
+        /** In a reply line when the Space's layer is not in the task it is held in ([SurfaceFlingerLayers.heldElsewhere]). */
+        const val LAYER_ELSEWHERE = "; the Space's layer is in "
+
+        /**
+         * The Space is not composed and its layer hangs elsewhere: DeX's opening animation put it back in the hidden Desk as
+         * it ended, 0.3 s after the hold (Mike's Flip 7, 31 December 2026). Such a layer still presents frames, so
+         * [PresentedProof] says nothing then: 39 frames in a second, and only DeX's wallpaper on the glasses.
+         */
+        fun layerLost(reply: String?): Boolean = reply != null && LAYER_ELSEWHERE in reply && kindOf(reply) != OnScreenKind.COMPOSED
+
         /** The kind of a reply line (the panel service's text may carry more after it). */
         fun kindOf(reply: String?): OnScreenKind = when {
             reply == null -> OnScreenKind.UNKNOWN
@@ -160,6 +170,13 @@ object SurfaceFlingerLayers {
             above += depth to id
         }
         return null
+    }
+
+    /** Said when task [taskId], which Android has in task [holderId], has its layer somewhere else in [dump]; empty when it is there or can't be told. */
+    fun heldElsewhere(dump: String?, taskId: Int?, holderId: Int?): String {
+        if (dump == null || taskId == null || holderId == null) return ""
+        val above = taskAbove(dump, taskId) ?: return ""
+        return if (above == holderId) "" else OnScreen.LAYER_ELSEWHERE + (if (above == NO_TASK) "no task" else "task $above") + ", not in its full screen task $holderId"
     }
 
     const val NO_TASK = -1

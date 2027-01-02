@@ -80,7 +80,7 @@ class WallpaperActivity : ComponentActivity() {
 
     private fun save(store: SpaceStore, next: Wallpaper.Settings) {
         // Motion switched on again is a wish to see it move: a scene held still for being too heavy gets another try.
-        if (next.motion && !settings.motion) WallpaperLoader.tryAgain(next.scene)
+        if (next.motion && !settings.motion) WallpaperLoader.tryAgain(this, next.scene)
         settings = next
         store.wallpaper = next
         // A running Space makes its wallpaper again.

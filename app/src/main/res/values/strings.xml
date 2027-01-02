@@ -626,7 +626,7 @@
     <string name="hands_reset_text">The developer aim goes back to the camera ray. Hand setup, permissions and starting with the glasses stay.</string>
     <string name="hands_tick_always">Tick Always on the plug-in prompt</string>
     <string name="hands_remember_glasses">Remember your glasses</string>
-    <string name="hands_mic_reason">Pocket XR needs the microphone permission so Android can remember your glasses. It never records.</string>
+    <string name="hands_mic_reason">Pocket XR needs the microphone permission so Android can remember your glasses. It never records unless you turn on Microphone for a PC screen.</string>
     <string name="hands_got_it">Got it</string>
     <string name="hands_allow_mic">Allow microphone</string>
     <string name="hands_with_glasses">Hands with the glasses</string>

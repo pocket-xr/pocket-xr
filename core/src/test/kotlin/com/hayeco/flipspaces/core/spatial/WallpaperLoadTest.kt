@@ -29,10 +29,10 @@ class WallpaperLoadTest {
         for ((name, fps, gpu) in listOf(Triple("aurora", 31.0, 28.0), Triple("silk", 11.0, 95.0), Triple("moonlit_sea", 40.0, 21.0))) {
             val s = show(WallpaperLoad(2), fps, gpu)
             assertNotNull(name, s)
-            assertTrue("$name after $s s", s!! < 2.5)
+            assertTrue("$name after $s s", s!! < 4.5)
         }
-        // Ringed planet, 47 to 50 frames a second: two windows.
-        assertTrue(show(WallpaperLoad(2), 48.0, 17.5)!! in 3.5..4.5)
+        // Ringed planet, 47 to 50 frames a second: two windows once the Space has settled.
+        assertTrue(show(WallpaperLoad(2), 48.0, 17.5)!! in 11.5..14.5)
     }
 
     @Test fun aSceneThePhoneKeepsUpWithGoesOnMoving() {
@@ -43,6 +43,44 @@ class WallpaperLoadTest {
         assertNull(show(WallpaperLoad(2), 57.0, 10.0))
         // 120 Hz glasses at 80 frames a second are still over 60.
         assertNull(show(WallpaperLoad(2), 80.0, 12.0, refreshMs = 1000.0 / 120))
+    }
+
+    @Test fun aSceneAlmostKeepingUpIsGivenTimeBeforeItIsGivenUp() {
+        // Night sky on the S20, 1 January 2027: 55 to 59 frames a second for half a minute, then 52 for 4 seconds at 15.5 ms.
+        // 1.9.13 held it still for good.
+        val l = WallpaperLoad(4)
+        assertNull(show(l, 57.0, 15.0, seconds = 28, from = 1000))
+        assertNull(show(l, 52.0, 15.5, seconds = 5, from = 29_000))
+        assertNull(show(l, 57.0, 15.0, seconds = 20, from = 34_000))
+        // Never better than that: after 12 seconds it is.
+        assertTrue(show(WallpaperLoad(4), 52.0, 15.5, seconds = 30)!! in 11.5..13.0)
+    }
+
+    @Test fun theSpacesOwnStartIsNotTheScenes() {
+        // Aurora on the S20, 2 January 2027: read back as the Space started again after Netflix, and given up 4 seconds later
+        // at 50 frames a second and 13.5 ms.
+        val l = WallpaperLoad(2)
+        assertNull(show(l, 50.0, 13.5, seconds = 8, from = 1000))
+        assertNull(show(l, 57.0, 13.0, seconds = 30, from = 9000))
+        // The Space hidden and back: its start again.
+        assertNull(show(l, 50.0, 13.5, seconds = 8, from = 60_000))
+        // One very slow window then isn't enough either.
+        val m = WallpaperLoad(2)
+        assertNull(show(m, 30.0, 20.0, seconds = 2, from = 1000))
+        assertNull(show(m, 58.0, 13.0, seconds = 20, from = 3000))
+    }
+
+    @Test fun aLighterLivingLayerIsMeasuredByItsOwnRows() {
+        // Aurora's rows at an eighth of the work for the whole picture: a quarter a row, half the rows.
+        val full = WallpaperLoad(2)
+        make(full) { if (it >= 512) 5.0 else 0.02 }
+        assertNotNull(full.tooHeavy)
+        val light = WallpaperLoad(2, Wallpaper.Live.LIGHT_H)
+        make(light, Wallpaper.Live.LIGHT_H) { if (it >= 256) 1.25 else 0.02 }
+        assertNull(light.tooHeavy)
+        // Its first picture is over: later ones are not added to it.
+        repeat(100) { light.onBand(WallpaperLoad.Band.LIVING, 32, 40.0) }
+        assertNull(light.tooHeavy)
     }
 
     @Test fun slowForAnotherReasonIsNotTheScenes() {
@@ -68,13 +106,13 @@ class WallpaperLoadTest {
     }
 
     /** Makes the living layer's first picture at [rowMs] a row, its results 3 frames late; returns the longest band after the first few, ms. */
-    private fun make(l: WallpaperLoad, rowMs: (Int) -> Double): Double {
+    private fun make(l: WallpaperLoad, rows: Int = Wallpaper.Live.LIVING_H, rowMs: (Int) -> Double): Double {
         val late = ArrayDeque<Pair<Int, Double>>()
         var row = 0
         var longest = 0.0
         var frame = 0
-        while (row < Wallpaper.Live.LIVING_H) {
-            val n = l.rows(WallpaperLoad.Band.LIVING, minOf(Wallpaper.LivingLayer.FIRST_ROWS, Wallpaper.Live.LIVING_H - row))
+        while (row < rows) {
+            val n = l.rows(WallpaperLoad.Band.LIVING, minOf(Wallpaper.LivingLayer.FIRST_ROWS, rows - row))
             val ms = (row until row + n).sumOf(rowMs)
             late.addLast(n to ms)
             if (late.size > 3) late.removeFirst().let { l.onBand(WallpaperLoad.Band.LIVING, it.first, it.second) }

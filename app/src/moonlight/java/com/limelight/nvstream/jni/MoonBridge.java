@@ -418,5 +418,12 @@ public class MoonBridge {
 
     public static native boolean guessControllerHasShareButton(int vendorId, int productId);
 
+    // Pocket XR: the phone's microphone, sent to a Pocket XR host (microphone.h).
+    public static native long micOpen();
+
+    public static native int micSend(long handle, short[] samples);
+
+    public static native void micClose(long handle);
+
     public static native void init();
 }

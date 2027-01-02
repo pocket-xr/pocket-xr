@@ -711,6 +711,9 @@ int LiSendKeyboardEvent2(short keyCode, char keyAction, char modifiers, char fla
 // This function queues an UTF-8 encoded text to be sent to the remote server.
 int LiSendUtf8TextEvent(const char *text, unsigned int length);
 
+// Pocket XR: a packet of the phone's microphone (ControlStream.c). Returns 0 when sent.
+int LiSendPocketXrMicrophone(const void* data, int length);
+
 // Button flags
 #define A_FLAG     0x1000
 #define B_FLAG     0x2000

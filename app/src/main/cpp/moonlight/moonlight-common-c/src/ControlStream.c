@@ -1701,6 +1701,28 @@ int sendInputPacketOnControlStream(unsigned char* data, int length, uint8_t chan
     return 0;
 }
 
+// Pocket XR: one packet of the phone's microphone, for Pocket XR's own host on a Mac (0x5058 is not a message of
+// Moonlight's or Sunshine's; the caller sends it only to a host that says it takes it). Unreliable: a late word is
+// worth nothing. The caller stops before LiStopConnection(), which ends the control stream and its mutex.
+int LiSendPocketXrMicrophone(const void* data, int length) {
+    if (stopping || !encryptedControlStream || length <= 0 || length > 240) {
+        return -1;
+    }
+    // ENet leaves out unreliable packets at random when the round trip grows (its throttle), which Wi-Fi does all the
+    // time: words would go missing on a network that carries the video. The voice is about 40 kbps, so none are left out.
+    PltLockMutex(&enetMutex);
+    bool connected = peer != NULL && peer->state == ENET_PEER_STATE_CONNECTED;
+    if (connected) {
+        peer->packetThrottleDeceleration = 0;
+        peer->packetThrottle = peer->packetThrottleLimit;
+    }
+    PltUnlockMutex(&enetMutex);
+    if (!connected) {
+        return -1;
+    }
+    return sendMessageAndForget(0x5058, (short)length, data, CTRL_CHANNEL_MICROPHONE, 0, false) ? 0 : -1;
+}
+
 // Called by the input stream to flush queued packets before a batching wait
 void flushInputOnControlStream(void) {
     if (AppVersionQuad[0] >= 5) {

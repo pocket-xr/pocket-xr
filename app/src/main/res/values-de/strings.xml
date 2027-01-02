@@ -492,7 +492,7 @@
     <string name="hands_reset_text">Die Entwickler-Ausrichtung geht zurück auf den Kamerastrahl. Hand-Einrichtung, Berechtigungen und Start mit der Brille bleiben.</string>
     <string name="hands_tick_always">Hake bei der Abfrage beim Anschließen „Immer“ an</string>
     <string name="hands_remember_glasses">Brille merken</string>
-    <string name="hands_mic_reason">Pocket XR braucht die Mikrofonberechtigung, damit Android sich deine Brille merken kann. Es nimmt nie etwas auf.</string>
+    <string name="hands_mic_reason">Pocket XR braucht die Mikrofonberechtigung, damit Android sich deine Brille merken kann. Es nimmt nie etwas auf, außer du schaltest das Mikrofon für einen PC-Bildschirm ein.</string>
     <string name="hands_got_it">OK</string>
     <string name="hands_allow_mic">Mikrofon erlauben</string>
     <string name="hands_with_glasses">Hände mit der Brille</string>

@@ -57,10 +57,17 @@ class SpaceStore(context: Context) {
      * only ever brings it back ([com.hayeco.flipspaces.core.spatial.GravityAxes]). A tested model's is; so is the XBX A01's
      * and A01+'s, which share the AIR model: worn upright, the A01+'s raw accelerometer read 0.00, 0.00, 1.00 g, the Air's
      * own layout, steady across reconnects. Before this, two Space starts read gravity on another axis (why is not known) and
-     * the check saved "y down, z front" and then "y front, z up" for them.
+     * the check saved "y down, z front" and then "y front, z up" for them. The VITURE Luma Ultra's is known too when the
+     * Glasses Bridge reads it ([com.hayeco.flipspaces.core.spatial.VitureDevices.layoutKnown]).
      */
     val layoutKnown: Boolean
-        get() = model.layoutKnown || xrealUsbProduct()?.let(com.hayeco.flipspaces.core.spatial.AirMcuHeartbeat::required) == true
+        get() = model.layoutKnown || xrealUsbProduct()?.let(com.hayeco.flipspaces.core.spatial.AirMcuHeartbeat::required) == true ||
+            (model == com.hayeco.flipspaces.core.spatial.GlassesModel.VITURE && vitureLayoutKnown())
+
+    private fun vitureLayoutKnown(): Boolean {
+        val product = vitureProduct ?: return false
+        return com.hayeco.flipspaces.core.spatial.VitureDevices.layoutKnown(product, GlassesBridgeLink.takes(appContext, product), vitureAxes)
+    }
 
     /** 0.5.91: the Aura keeps its keys from 0.5.26; every other model has its own screen sizes. */
     private fun screenKey(sbs: Boolean): String = perModel(if (sbs) KEY_SCREEN_3D else KEY_SCREEN_2D)

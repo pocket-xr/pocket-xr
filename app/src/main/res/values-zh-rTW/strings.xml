@@ -484,7 +484,7 @@
     <string name="hands_reset_text">開發人員指向設定會恢復為相機射線。手部設定、權限和隨眼鏡啟動的設定會保留。</string>
     <string name="hands_tick_always">在插入提示中勾選「一律」</string>
     <string name="hands_remember_glasses">記住你的眼鏡</string>
-    <string name="hands_mic_reason">Pocket XR 需要麥克風權限，Android 才能記住你的眼鏡。它絕對不會錄音。</string>
+    <string name="hands_mic_reason">Pocket XR 需要麥克風權限，Android 才能記住你的眼鏡。除非你為 PC 螢幕開啟「麥克風」，否則它絕對不會錄音。</string>
     <string name="hands_got_it">知道了</string>
     <string name="hands_allow_mic">允許使用麥克風</string>
     <string name="hands_with_glasses">隨眼鏡使用手部追蹤</string>

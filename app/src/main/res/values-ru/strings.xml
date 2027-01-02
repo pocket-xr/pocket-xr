@@ -508,7 +508,7 @@
     <string name="hands_reset_text">Наведение для разработчиков возвращается к лучу камеры. Настройка рук, разрешения и запуск вместе с очками сохраняются.</string>
     <string name="hands_tick_always">Отметьте «Всегда» в запросе при подключении</string>
     <string name="hands_remember_glasses">Запомнить ваши очки</string>
-    <string name="hands_mic_reason">Pocket XR нужно разрешение на микрофон, чтобы Android мог запомнить ваши очки. Он никогда ничего не записывает.</string>
+    <string name="hands_mic_reason">Pocket XR нужно разрешение на микрофон, чтобы Android мог запомнить ваши очки. Он ничего не записывает, пока вы не включите микрофон для экрана ПК.</string>
     <string name="hands_got_it">Понятно</string>
     <string name="hands_allow_mic">Разрешить микрофон</string>
     <string name="hands_with_glasses">Руки вместе с очками</string>

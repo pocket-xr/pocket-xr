@@ -193,4 +193,26 @@ class SpaceOnScreenTest {
         assertEquals(SpaceSurface.WINDOW, SpaceSurfacePlan.choose(DesktopFullscreen.DEFAULT_DISPLAY, freeform = true, holdSettled = true))
         assertEquals(SpaceSurface.PRESENTATION, SpaceSurfacePlan.choose(54, freeform = false, holdSettled = true, forced = true, windowOnly = true))
     }
+
+    /** Mike's Flip 7, 31 December 2026, after Steady mode: Android had the Space in 24123, its layer was in DeX's hidden Desk. */
+    @Test
+    fun aSpaceWhoseLayerWentBackToTheDeskIsLostHoweverManyFramesItDraws() {
+        val child = "        │  │  │  └─ Task=24122#65894 pid=5a0 uid=3e8  [flags(0x4000)]\n"
+        fun dump(inHolder: Boolean) = "Layer Hierarchy\n ROOT\n" +
+            " └─ Display 756 name=\"XREAL 1 Ultra\"#65840 pid=5a0 uid=3e8  [flags(0x2)]\n" +
+            "        │  │  ├─ Task=24118#65846 pid=5a0 uid=3e8  [flags(0x1)]\n" +
+            "        │  │  │  ├─ Task=24119#65847 pid=5a0 uid=3e8  [flags(0x1)]\n" +
+            "        │  │  ├─ Task=24123(FlipSpaces Space)#65899 pid=5a0 uid=3e8  [flags(0x0)]\n" + (if (inHolder) child else "") +
+            "        │  │  ├─ Task=24121(MinimizedDesk_24120)#65866 pid=5a0 uid=3e8  [flags(0x1)]\n" +
+            "        │  │  ├─ Task=24120(Desk)#65851 pid=5a0 uid=3e8  [flags(0x4001)]\n" + (if (inHolder) "" else child) +
+            "Offscreen Hierarchy\n ROOT\n ├─ Decor container of Task=24122#65903 pid=996\n"
+        val lost = SurfaceFlingerLayers.heldElsewhere(dump(false), 24122, 24123)
+        assertEquals("; the Space's layer is in task 24120, not in its full screen task 24123", lost)
+        assertTrue(OnScreen.layerLost("${OnScreen.PREFIX_NOT}no layer of the Space$lost"))
+        assertFalse("still seen", OnScreen.layerLost("${OnScreen.PREFIX_COMPOSED}SurfaceView$lost"))
+        assertEquals("", SurfaceFlingerLayers.heldElsewhere(dump(true), 24122, 24123))
+        assertEquals("can't be told", "", SurfaceFlingerLayers.heldElsewhere("nothing", 24122, 24123))
+        assertFalse(OnScreen.layerLost("${OnScreen.PREFIX_NOT}no layer of the Space"))
+        assertFalse(OnScreen.layerLost(null))
+    }
 }

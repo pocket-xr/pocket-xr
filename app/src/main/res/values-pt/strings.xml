@@ -500,7 +500,7 @@
     <string name="hands_reset_text">A mira de desenvolvedor volta ao raio da câmera. A configuração das mãos, as permissões e iniciar com os óculos continuam.</string>
     <string name="hands_tick_always">Marque Sempre no aviso ao conectar</string>
     <string name="hands_remember_glasses">Lembrar dos seus óculos</string>
-    <string name="hands_mic_reason">O Pocket XR precisa da permissão de microfone para o Android lembrar dos seus óculos. Ele nunca grava.</string>
+    <string name="hands_mic_reason">O Pocket XR precisa da permissão de microfone para o Android lembrar dos seus óculos. Ele nunca grava, a não ser que ative Microfone num ecrã de PC.</string>
     <string name="hands_got_it">Entendi</string>
     <string name="hands_allow_mic">Permitir microfone</string>
     <string name="hands_with_glasses">Mãos com os óculos</string>

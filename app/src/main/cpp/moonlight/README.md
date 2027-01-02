@@ -11,6 +11,12 @@ GPLv3, the same licence as Pocket XR (`LICENSE-moonlight-android.txt`).
 - **`moonlight-common-c`:** [moonlight-common-c](https://github.com/moonlight-stream/moonlight-common-c) at
   874ac95, the commit moonlight-android pins, with its `enet` and `nanors` submodules.
 
+## What Pocket XR adds
+
+The phone's microphone for a PC screen on a Mac with Pocket XR: `microphone.c`/`.h` (Opus, 20 ms a packet), the three
+`mic` functions at the end of `simplejni.c`, and in `moonlight-common-c` `LiSendPocketXrMicrophone` (`ControlStream.c`,
+`Limelight.h`) with its own ENet channel (`Limelight-internal.h`). Keep these when updating from Moonlight.
+
 ## How it's built
 
 `../CMakeLists.txt` builds `libmoonlight-core.so` the way moonlight-android's `Android.mk` does.

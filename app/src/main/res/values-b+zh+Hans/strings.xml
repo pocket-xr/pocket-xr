@@ -484,7 +484,7 @@
     <string name="hands_reset_text">开发者瞄准恢复为摄像头射线。手部设置、权限和随眼镜启动保持不变。</string>
     <string name="hands_tick_always">在插入提示中勾选“始终”</string>
     <string name="hands_remember_glasses">记住你的眼镜</string>
-    <string name="hands_mic_reason">Pocket XR 需要麦克风权限，Android 才能记住你的眼镜。它从不录音。</string>
+    <string name="hands_mic_reason">Pocket XR 需要麦克风权限，Android 才能记住你的眼镜。除非你为 PC 屏幕打开“麦克风”，否则它从不录音。</string>
     <string name="hands_got_it">知道了</string>
     <string name="hands_allow_mic">允许使用麦克风</string>
     <string name="hands_with_glasses">随眼镜使用手部追踪</string>

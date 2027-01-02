@@ -98,6 +98,15 @@
     <string name="pc_screen_mouse_moves">Movimentos</string>
     <string name="pc_screen_precise">Ponteiro preciso</string>
     <string name="pc_screen_clipboard">Partilhar área de transferência</string>
+    <string name="pc_screen_microphone">Microfone</string>
+    <string name="pc_screen_microphone_help">Envia o que os óculos ou o telemóvel ouvem para um Mac com Pocket XR, para que as apps de lá te ouçam. O Mac precisa do BlackHole, um microfone virtual gratuito: escolhe-o como microfone na app. As alterações aplicam-se na próxima ligação.</string>
+    <string name="pc_screen_microphone_denied">A tua voz não é enviada. Permite o microfone ao Pocket XR nas definições do Android.</string>
+    <string name="pc_screen_microphone_no_device">A tua voz não é enviada. Instala o BlackHole no Mac e liga de novo.</string>
+    <string name="pc_screen_microphone_not_here">A tua voz não é enviada. Este computador precisa do Pocket XR para Mac mais recente.</string>
+    <string name="pc_screen_microphone_ask">Usar o teu microfone neste Mac?</string>
+    <string name="pc_screen_microphone_ask_help">A tua voz vai para o Mac enquanto este ecrã está ligado, para que as apps de lá te ouçam. Na app do Mac, escolhe BlackHole como microfone. Podes mudar isto depois em %1$s.</string>
+    <string name="pc_screen_microphone_ask_yes">Usar microfone</string>
+    <string name="pc_screen_microphone_ask_no">Agora não</string>
     <string name="pc_screen_stats">Estatísticas no ecrã</string>
     <string name="pc_screen_off">Não</string>
     <string name="pc_screen_on">Sim</string>

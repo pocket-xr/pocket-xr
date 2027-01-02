@@ -500,7 +500,7 @@
     <string name="hands_reset_text">La mira sviluppatore torna al raggio della fotocamera. Configurazione delle mani, autorizzazioni e avvio con gli occhiali restano.</string>
     <string name="hands_tick_always">Spunta Sempre nella richiesta al collegamento</string>
     <string name="hands_remember_glasses">Ricorda i tuoi occhiali</string>
-    <string name="hands_mic_reason">Pocket XR ha bisogno dell\'autorizzazione al microfono perché Android possa ricordare i tuoi occhiali. Non registra mai.</string>
+    <string name="hands_mic_reason">Pocket XR ha bisogno dell\'autorizzazione al microfono perché Android possa ricordare i tuoi occhiali. Non registra mai, a meno che tu non attivi Microfono per uno schermo PC.</string>
     <string name="hands_got_it">Ho capito</string>
     <string name="hands_allow_mic">Consenti microfono</string>
     <string name="hands_with_glasses">Mani con gli occhiali</string>

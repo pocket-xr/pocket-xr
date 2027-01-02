@@ -484,7 +484,7 @@
     <string name="hands_reset_text">개발자 조준은 카메라 광선으로 돌아가요. 손 설정, 권한, 글래스와 함께 시작은 그대로 유지돼요.</string>
     <string name="hands_tick_always">연결 시 나오는 창에서 항상을 선택하세요</string>
     <string name="hands_remember_glasses">글래스 기억하기</string>
-    <string name="hands_mic_reason">Android가 글래스를 기억하려면 Pocket XR에 마이크 권한이 필요해요. 녹음은 절대 하지 않아요.</string>
+    <string name="hands_mic_reason">Android가 글래스를 기억하려면 Pocket XR에 마이크 권한이 필요해요. PC 화면의 마이크를 켜지 않는 한 녹음은 절대 하지 않아요.</string>
     <string name="hands_got_it">확인</string>
     <string name="hands_allow_mic">마이크 허용</string>
     <string name="hands_with_glasses">글래스와 함께 손 사용</string>

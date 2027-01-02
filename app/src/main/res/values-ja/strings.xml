@@ -484,7 +484,7 @@
     <string name="hands_reset_text">開発者向けの照準はカメラの光線に戻ります。ハンドの設定、権限、グラスとの同時起動はそのままです。</string>
     <string name="hands_tick_always">接続時の確認で「常に」にチェック</string>
     <string name="hands_remember_glasses">グラスを記憶</string>
-    <string name="hands_mic_reason">Android がグラスを記憶できるように、Pocket XR にはマイクの権限が必要です。録音は一切しません。</string>
+    <string name="hands_mic_reason">Android がグラスを記憶できるように、Pocket XR にはマイクの権限が必要です。PC 画面の「マイク」をオンにしない限り、録音は一切しません。</string>
     <string name="hands_got_it">OK</string>
     <string name="hands_allow_mic">マイクを許可</string>
     <string name="hands_with_glasses">グラスとハンド</string>

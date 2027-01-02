@@ -742,6 +742,7 @@ class XrLauncher {
         press = null
         dragStartScroll = null
         hoveredKeys = emptySet()
+        aimedKeys = emptySet()
         menuHoverRow = null
     }
 
@@ -935,10 +936,38 @@ class XrLauncher {
         return hitAt(pt?.first, pt?.second)
     }
 
+    /**
+     * Unreleased (a tester: two icons "jump in place"): what a pointer at ([x], [y]) dp is on, for hover and presses: as
+     * [hitAt], but the item it was on keeps it until it is [HOLD_DP] past that item's edge. With Cursor follows head off,
+     * the cursor rests where Recentre put it, the launcher's exact middle. With an even number of pinned apps (or round
+     * buttons) that is the line between two of them, and rounding put it on one or the other from frame to frame.
+     */
+    private fun aimAt(x: Float?, y: Float?): LauncherHit {
+        val hit = hitAt(x, y)
+        if (x == null || y == null || aimedKeys.isEmpty()) return hit
+        if (hit != LauncherHit.Empty && hit !is LauncherHit.Item) return hit
+        if (hit is LauncherHit.Item && hit.placed.item.key in aimedKeys) return hit
+        val kept = placed().lastOrNull { p ->
+            if (p.item.key !in aimedKeys || p.alpha < HIT_ALPHA) return@lastOrNull false
+            val r = if (p.item is LauncherItem.Button) LauncherGrid.buttonHit(p.rect) else p.rect
+            DpRect(r.x - HOLD_DP, r.y - HOLD_DP, r.w + 2f * HOLD_DP, r.h + 2f * HOLD_DP).contains(x, y)
+        }
+        return if (kept != null) LauncherHit.Item(kept) else hit
+    }
+
+    private fun aimOf(ray: Ray, nowMs: Long): LauncherHit = pointOf(ray, nowMs).let { aimAt(it?.first, it?.second) }
+
+    /** The items the rays were on at the last [hover], a pressed one too ([hoveredKeys] leaves that out). */
+    private var aimedKeys: Set<String> = emptySet()
+
     // ---- hover ----
 
-    /** Every frame with the rays that aim now: the hovered icons ease to 1.1, the rest back to 1. */
-    fun hover(rays: List<Ray>, nowMs: Long) {
+    /**
+     * Every frame with the rays that aim now: the hovered icons ease to 1.1, the rest back to 1. [drawnMs] is the clock the
+     * icons are drawn on ([iconScale]): the renderer draws for when the glasses show the frame, about 40 ms on, and an ease
+     * begun at [nowMs] was already half done in the first frame drawn.
+     */
+    fun hover(rays: List<Ray>, nowMs: Long, drawnMs: Long = nowMs) {
         val keys = HashSet<String>()
         var row: Int? = null
         var button: String? = null
@@ -946,7 +975,7 @@ class XrLauncher {
         var turn: Boolean? = null
         if (isOpen && press?.dragging != true && dragStartScroll == null) {
             for (r in rays) {
-                when (val h = hit(r, nowMs)) {
+                when (val h = aimOf(r, nowMs)) {
                     is LauncherHit.Item -> {
                         keys += h.placed.item.key
                         if (h.placed.item is LauncherItem.Button) button = h.placed.item.key
@@ -958,6 +987,7 @@ class XrLauncher {
                 }
             }
         }
+        aimedKeys = HashSet(keys)
         // A press is a hover exit for the pressed item; the open menu's icon stays at 1.1.
         (press?.hit as? LauncherHit.Item)?.let { keys -= it.placed.item.key }
         menu?.takeIf { it.closingMs == null }?.let { keys += it.itemKey }
@@ -966,8 +996,8 @@ class XrLauncher {
         turnHovered = turn
         menuHoverRow = row
         if (button == null) hoverButtonSince = null else if (hoverButtonSince?.first != button) hoverButtonSince = button to nowMs
-        for (k in keys) hoverScale.getOrPut(k) { Eased(1f) }.target(HOVER_SCALE, nowMs, HOVER_MS, CubicBezier.HOVER)
-        for ((k, e) in hoverScale) if (k !in keys) e.target(1f, nowMs, HOVER_MS, CubicBezier.HOVER)
+        for (k in keys) hoverScale.getOrPut(k) { Eased(1f) }.target(HOVER_SCALE, drawnMs, HOVER_MS, CubicBezier.HOVER)
+        for ((k, e) in hoverScale) if (k !in keys) e.target(1f, drawnMs, HOVER_MS, CubicBezier.HOVER)
     }
 
     val hovered: Set<String> get() = hoveredKeys
@@ -987,7 +1017,7 @@ class XrLauncher {
         focusKey = null
         val pt = pointOf(ray, nowMs)
         val menuOpen = menu?.closingMs == null && menu != null
-        press = Press(source, pt?.first, pt?.second, hitAt(pt?.first, pt?.second), nowMs, menuOpen)
+        press = Press(source, pt?.first, pt?.second, aimAt(pt?.first, pt?.second), nowMs, menuOpen)
     }
 
     /** What the pointer did since the press, or a swipe or wheel ([LauncherInput]). */
@@ -1113,7 +1143,7 @@ class XrLauncher {
 
     /** A right click on an app opens its menu at once; elsewhere it closes an open menu. */
     private fun secondary(ray: Ray, nowMs: Long): List<XrLauncherAction> {
-        val hit = hit(ray, nowMs)
+        val hit = aimOf(ray, nowMs)
         if (hit is LauncherHit.Item && hit.placed.item is LauncherItem.App) {
             openMenu(hit.placed, nowMs)
         } else if (hit !is LauncherHit.MenuRow && hit != LauncherHit.MenuCard) {
@@ -1323,6 +1353,9 @@ class XrLauncher {
 
         const val HOVER_SCALE = 1.1f
         const val HOVER_MS = 200L
+
+        /** How far past an item's edge a pointer goes before it lets the item go: 0.3 degrees where the launcher opens on a Luma. */
+        const val HOLD_DP = 12f
         const val TOOLTIP_MS = 700L
 
         /** Wheel units a page turn takes. */

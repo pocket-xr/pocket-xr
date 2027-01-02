@@ -500,7 +500,7 @@
     <string name="hands_reset_text">La visée développeur revient au rayon de la caméra. La configuration des mains, les autorisations et le démarrage avec les lunettes sont conservés.</string>
     <string name="hands_tick_always">Cochez Toujours dans la demande au branchement</string>
     <string name="hands_remember_glasses">Mémoriser vos lunettes</string>
-    <string name="hands_mic_reason">Pocket XR a besoin de l\'autorisation du micro pour qu\'Android mémorise vos lunettes. Il n\'enregistre jamais.</string>
+    <string name="hands_mic_reason">Pocket XR a besoin de l\'autorisation du micro pour qu\'Android mémorise vos lunettes. Il n\'enregistre jamais, sauf si vous activez Micro pour un écran de PC.</string>
     <string name="hands_got_it">J\'ai compris</string>
     <string name="hands_allow_mic">Autoriser le micro</string>
     <string name="hands_with_glasses">Mains avec les lunettes</string>

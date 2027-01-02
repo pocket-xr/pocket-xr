@@ -98,6 +98,15 @@
     <string name="pc_screen_mouse_moves">移动</string>
     <string name="pc_screen_precise">精确指针</string>
     <string name="pc_screen_clipboard">共享剪贴板</string>
+    <string name="pc_screen_microphone">麦克风</string>
+    <string name="pc_screen_microphone_help">把眼镜或手机听到的声音发送到装有 Pocket XR 的 Mac，让那里的应用能听到你。Mac 需要安装免费的虚拟麦克风 BlackHole，并在应用中选它作为麦克风。更改在下次连接时生效。</string>
+    <string name="pc_screen_microphone_denied">你的声音没有发送。请在 Android 设置中允许 Pocket XR 使用麦克风。</string>
+    <string name="pc_screen_microphone_no_device">你的声音没有发送。请在 Mac 上安装 BlackHole，然后重新连接。</string>
+    <string name="pc_screen_microphone_not_here">你的声音没有发送。这台电脑需要最新的 Mac 版 Pocket XR。</string>
+    <string name="pc_screen_microphone_ask">要在这台 Mac 上使用你的麦克风吗？</string>
+    <string name="pc_screen_microphone_ask_help">此屏幕连接期间，你的声音会发送到这台 Mac，让那里的应用能听到你。请在 Mac 的应用中选 BlackHole 作为麦克风。以后可在“%1$s”中更改。</string>
+    <string name="pc_screen_microphone_ask_yes">使用麦克风</string>
+    <string name="pc_screen_microphone_ask_no">暂不</string>
     <string name="pc_screen_stats">在屏幕上显示统计</string>
     <string name="pc_screen_off">关</string>
     <string name="pc_screen_on">开</string>

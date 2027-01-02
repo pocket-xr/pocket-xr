@@ -9,6 +9,7 @@
 #include "minisdl.h"
 #include "controller_type.h"
 #include "controller_list.h"
+#include "microphone.h"
 
 JNIEXPORT void JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_sendMouseMove(JNIEnv *env, jclass clazz, jshort deltaX, jshort deltaY) {
@@ -270,4 +271,27 @@ JNIEXPORT jboolean JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_guessControllerHasShareButton(JNIEnv *env, jclass clazz, jint vendorId, jint productId) {
     // Xbox Series X controllers have a share button
     return SDL_IsJoystickXboxSeriesX(vendorId, productId);
+}
+
+// Unreleased: the phone's microphone (microphone.h). The handle belongs to one thread, PcScreenMicrophone's.
+JNIEXPORT jlong JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_micOpen(JNIEnv *env, jclass clazz) {
+    return (jlong)(intptr_t)pxMicOpen();
+}
+
+// Encodes and sends one frame (PX_MIC_FRAME samples). 1 sent, 0 not sent, negative an Opus error.
+JNIEXPORT jint JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_micSend(JNIEnv *env, jclass clazz, jlong handle, jshortArray samples) {
+    jshort pcm[PX_MIC_FRAME];
+    uint8_t packet[PX_MIC_MAX_PACKET];
+    if (handle == 0 || (*env)->GetArrayLength(env, samples) < PX_MIC_FRAME) return 0;
+    (*env)->GetShortArrayRegion(env, samples, 0, PX_MIC_FRAME, pcm);
+    int n = pxMicPacket((PxMic*)(intptr_t)handle, pcm, packet);
+    if (n < 0) return n;
+    return LiSendPocketXrMicrophone(packet, n) == 0 ? 1 : 0;
+}
+
+JNIEXPORT void JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_micClose(JNIEnv *env, jclass clazz, jlong handle) {
+    if (handle != 0) pxMicClose((PxMic*)(intptr_t)handle);
 }

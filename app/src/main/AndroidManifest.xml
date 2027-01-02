@@ -22,7 +22,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- 0.5.1: never used to record. The glasses have a microphone, and for such a USB device
+    <!-- Records only with Microphone turned on for a PC screen (PcScreenMicrophone). Asked for since 0.5.1 for another
+         reason: the glasses have a microphone, and for such a USB device
          Android hides the "Always open Pocket XR" box on its plug-in prompt unless the app
          holds RECORD_AUDIO, so without it Mike was asked at every plug-in. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

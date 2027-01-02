@@ -35,6 +35,8 @@ internal object PcScreenParked {
         val streamW: Int,
         val streamH: Int,
         val shapedToWindow: Boolean,
+        /** The computer's answer about the microphone ([PcScreenMicrophone.TAG_NAME]). */
+        val micOffer: String?,
         /** Stops the connection and ends the session on the PC (a thread of its own). */
         val end: () -> Unit,
     )
