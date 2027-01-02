@@ -259,11 +259,20 @@ class WallpaperGl(private val context: Context) {
 
     /**
      * The scene's living layer is more than this phone can make in time: made lighter from here on, if the scene looks right
-     * that way. Only before it is shown, as its pictures start over. False if it has to be held still instead.
+     * that way. Its pictures start over. Unreleased: also once it is shown, when the Space falls behind with it (C. R.'s S20:
+     * Aurora went straight to a still picture); its first picture shows until the lighter one is ready. False if it has to be
+     * held still instead.
      */
     private fun goLight(l: WallpaperLoader.Loaded.Painted): Boolean {
-        if (light || shownMs != 0L || !l.motion || !l.scene.lightens) return false
+        if (light || !l.motion || !l.scene.lightens) return false
         val why = load.tooHeavy
+        if (shownMs != 0L) {
+            WallpaperLoader.lighten(l.scene)
+            freeLive()
+            line = makeLive(l) + "; started over with its living layer made lighter: $why"
+            lightWhy = why
+            return true
+        }
         light = true
         try {
             makeLiving(l)
@@ -283,9 +292,9 @@ class WallpaperGl(private val context: Context) {
         return true
     }
 
-    /** The scene just finished goes to its file, if making it took long enough to be worth that. A still picture always: it also says the scene is too heavy. */
+    /** The scene just finished goes to its file, if making it took long enough to be worth that. A still picture or a lighter scene always: it also says what this phone can't do. */
     private fun save(l: WallpaperLoader.Loaded.Painted, now: Long) {
-        if (!stillShown && now - bakeStartMs < SceneFile.WORTH_MS) return
+        if (!stillShown && !light && now - bakeStartMs < SceneFile.WORTH_MS) return
         saver?.cancel()
         val kind = if (stillShown) SceneFile.Kind.STILL else if (light) SceneFile.Kind.LIGHT else SceneFile.Kind.MOVING
         saver = l.store.Saver(l.scene, l.sources.key, kind) { part ->
@@ -592,7 +601,7 @@ class WallpaperGl(private val context: Context) {
             val every = l.scene.livingS
             // Found too heavy before: straight to its still picture.
             wantStill = l.scene in WallpaperLoader.held.value
-            val from = l.store.toRead(l.scene, src.key, wantStill)
+            val from = l.store.toRead(l.scene, src.key, wantStill, l.scene in WallpaperLoader.lightened)
             light = from == SceneFile.Kind.LIGHT || from != SceneFile.Kind.MOVING && l.scene in WallpaperLoader.lightened
             val ridgeProg = link(src.bakeVertex, src.bakeRidges)
             for (p in listOf(liveProg, bakeSkyProg, livingProg, ridgeProg)) {

@@ -38,6 +38,7 @@ class WallpaperGlStorageTest {
 
     @Before fun empty() {
         scenes.deleteRecursively()
+        org.robolectric.util.ReflectionHelpers.setField(WallpaperLoader, "lightened", emptySet<Wallpaper.Scene>())
         WallpaperLoader.held.value.forEach { WallpaperLoader.tryAgain(context, it) }
         WallpaperLoader.request(context, Wallpaper.Settings())
         until { WallpaperLoader.held.value.isEmpty() && WallpaperLoader.loaded is WallpaperLoader.Loaded.None }
@@ -88,7 +89,7 @@ class WallpaperGlStorageTest {
         val gl = WallpaperGl(context).apply { init() }
         pick(gl, Wallpaper.Scene.SILK)
         frames(gl, 2.9) { said("shown as a still picture") }
-        frames(gl, 0.0) { files().any { it.startsWith("silk-") && it.endsWith(".still") } }
+        frames(gl, 0.0) { files().any { it.startsWith("silk-") && it.endsWith(".held") } }
         pick(gl, Wallpaper.Scene.STUDIO)
         pick(gl, Wallpaper.Scene.SILK)
         frames(gl, 2.9) { said("read from storage") || said("shown as a still picture") }
@@ -102,12 +103,12 @@ class WallpaperGlStorageTest {
         // 40 frames a second; then changed at once, before the still picture can be written.
         frames(gl, 0.01, frameMs = 20.0, everyMs = 25) { said("shown as a still picture") }
         pick(gl, Wallpaper.Scene.STUDIO)
-        assertFalse(files().toString(), files().any { it.startsWith("night_sky") && it.endsWith(".still") })
+        assertFalse(files().toString(), files().any { it.startsWith("night_sky") && it.endsWith(".held") })
         pick(gl, Wallpaper.Scene.NIGHT_SKY)
         val from = lines.size
         frames(gl, 0.5) { said("shown as a still picture") }
         assertTrue(lines.toString(), lines.drop(from).any { it.contains("read from storage") })
-        frames(gl, 0.0) { files().any { it.endsWith(".still") } }
+        frames(gl, 0.0) { files().any { it.endsWith(".held") } }
         assertTrue(files().toString(), files().any { it.endsWith(".moving") })
         // Motion off and on: it moves again, from its file.
         WallpaperLoader.tryAgain(context, Wallpaper.Scene.NIGHT_SKY)
@@ -130,6 +131,29 @@ class WallpaperGlStorageTest {
         pick(gl, Wallpaper.Scene.AURORA)
         frames(gl, 0.7) { said("read from storage") || said("ready in") }
         assertTrue(lines.last(), said("with its lighter living layer"))
+    }
+
+    @Test fun auroraFallingBehindOnceShownGoesOnMovingLighter() {
+        // C. R.'s S20, 2 January 2027: made and moving at full size, then given up for good as a still picture.
+        val gl = WallpaperGl(context).apply { init() }
+        pick(gl, Wallpaper.Scene.AURORA)
+        frames(gl, 0.5) { files().any { it.startsWith("aurora-") && it.endsWith(".moving") } }
+        // What 1.9.14 left behind isn't read.
+        val old = files().single().removeSuffix(".moving") + ".still"
+        File(scenes, old).writeBytes(ByteArray(10))
+        frames(gl, 0.5, frameMs = 20.0, everyMs = 25) { lines.any { it.contains("started over with its living layer made lighter") } }
+        frames(gl, 0.5) { said("living 1280x512 every 2 s") }
+        frames(gl, 0.5) { files().any { it.endsWith(".light") } && files().size == 1 }
+        assertTrue(WallpaperLoader.held.value.isEmpty())
+        // The next start of the app.
+        org.robolectric.util.ReflectionHelpers.setField(WallpaperLoader, "lightened", emptySet<Wallpaper.Scene>())
+        val next = WallpaperGl(context).apply { init() }
+        pick(next, Wallpaper.Scene.STUDIO)
+        pick(next, Wallpaper.Scene.AURORA)
+        frames(next, 0.5) { said("read from storage") || said("ready in") }
+        assertTrue(lines.last(), said("with its lighter living layer"))
+        // Too heavy even so: a still picture, as before.
+        frames(next, 0.5, frameMs = 20.0, everyMs = 25) { said("shown as a still picture") }
     }
 
     @Implements(GLES20::class)

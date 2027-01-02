@@ -525,6 +525,9 @@ class SpaceActivity : Activity() {
         }
     }
 
+    /** This Space left a Presentation that worked ([leavePresentation]). */
+    private var presentationLeft = false
+
     /** Bridge test 6: a Presentation was held back while a protected app was in front ([checkSurface]). */
     private var presentationHeldForProtected = false
 
@@ -591,6 +594,7 @@ class SpaceActivity : Activity() {
         view = fresh
         runCatching { p.dismiss() }
         presentation = null
+        presentationLeft = true
         Log.i(MODE_TAG, "the Space left its Presentation on display $openedOn ($why): back in its own window, so DeX windows can come in front")
         reportDisplaySize()
     }
@@ -2297,6 +2301,9 @@ class SpaceActivity : Activity() {
         GlassesWarp.recheckChrome = null
         GlassesWarp.chromeOverRecord = false
         main.removeCallbacksAndMessages(null)
+        // Unreleased (C. R.'s S20: after Exit and a new start the white bar was back until Netflix was opened and closed): one
+        // that drew the Space until it closed, or until an app needed its window, worked, so the next Space on these glasses may take one again.
+        if (isFinishing && (presentation != null || presentationLeft) && !fallbacks.wasRestarted(openedOn)) presentationTried.remove(openedOn)
         presentation?.let { runCatching { it.dismiss() } }
         presentation = null
         runCatching { getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(displays) }

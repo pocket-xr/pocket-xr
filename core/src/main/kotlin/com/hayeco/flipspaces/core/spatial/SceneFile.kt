@@ -55,16 +55,21 @@ object SceneFile {
     enum class Kind(val ending: String) {
         MOVING("moving"),
         LIGHT("light"),
-        STILL("still"),
+        /** "still" in 1.9.14, which gave scenes up too soon ([WallpaperLoad.SETTLE_MS]): those files are not read, so each gets another try. */
+        STILL("held"),
         ;
 
         companion object {
             /**
              * Which of the files that are there to read, null for none. A scene [held] still whose still picture isn't there
              * is read moving and the still picture made from that, in a second and not in ten.
+             * One [lightened] since it was saved is not read as it was before.
              */
-            fun toRead(held: Boolean, there: (Kind) -> Boolean): Kind? =
-                (if (held) listOf(STILL, MOVING, LIGHT) else listOf(MOVING, LIGHT)).firstOrNull(there)
+            fun toRead(held: Boolean, lightened: Boolean = false, there: (Kind) -> Boolean): Kind? = when {
+                held -> listOf(STILL, MOVING, LIGHT)
+                lightened -> listOf(LIGHT)
+                else -> listOf(MOVING, LIGHT)
+            }.firstOrNull(there)
         }
     }
 

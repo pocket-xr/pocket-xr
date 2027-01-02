@@ -105,6 +105,7 @@ object AppExit {
         main.post {
             Log.i(TAG, "Exit Pocket XR ($from): closing the Space, hands, head tracking and the ready service")
             keep(app, true)
+            GlassesAutoOpen.exited()
             com.hayeco.flipspaces.pointer.PointerHub.exitChanged()
             SpaceActivity.alive()?.let { space ->
                 SpaceSession.active = false
